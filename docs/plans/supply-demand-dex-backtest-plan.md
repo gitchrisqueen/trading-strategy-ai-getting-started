@@ -166,18 +166,18 @@ This section applies only if section 6 passes and the owner decides to go on. No
 
 One issue and one PR per task. A task starts when the tasks it depends on are merged.
 
-| ID | Task | Depends on |
-|---|---|---|
-| B0 | Mark the earlier results as not valid. Notice at the top of the strategy README. No code change. | none |
-| B1 | Reproducible environment. Replace the `../trade-executor` path dependency with a pinned version, or document the sibling checkout. Smoke notebook that loads the DEX and Binance data and prints date ranges and gap counts. | API key |
-| B2 | Rulebook-correct pure functions in `strategy_core.py`, with a no-lookahead test. | none |
-| B3 | DEX cost model with a 0x, 1x, 2x sweep and break-even win rate per run. | B1 |
-| B4 | `create_indicators` for multi-timeframe zones with closed-bar alignment. | B1, B2 |
-| B5 | `decide_trades` for V1, with a trade log. | B3, B4 |
-| B6 | Baselines: buy-and-hold and random entry (1,000 seeds). | B5 |
-| B7 | Walk-forward runner with a final holdout and a ledger of parameter sets. | B5 |
-| B8 | Go/no-go report for V1, with V2 as a robustness check. | B6, B7 |
-| B9 | Only if B8 passes: V3 shorts. | B8 |
-| B10 | Only if B8 passes and the owner decides: live readiness. | B8 |
+| ID | Issue | Task | Depends on |
+|---|---|---|---|
+| B0 | #43 | Mark the earlier results as not valid. Notice at the top of the strategy README. No code change. | none |
+| B1 | #44 | Reproducible environment. Replace the `../trade-executor` path dependency with a pinned version, or document the sibling checkout. Smoke notebook that loads the DEX and Binance data and prints date ranges and gap counts. | API key (#42) |
+| B2 | #45 | Rulebook-correct pure functions in `strategy_core.py`, with a no-lookahead test. | none |
+| B3 | #46 | DEX cost model with a 0x, 1x, 2x sweep and break-even win rate per run. | B1 |
+| B4 | #47 | `create_indicators` for multi-timeframe zones with closed-bar alignment. | B1, B2 |
+| B5 | #48 | `decide_trades` for V1, with a trade log. | B3, B4 |
+| B6 | #49 | Baselines: buy-and-hold and random entry (1,000 seeds). | B5 |
+| B7 | #50 | Walk-forward runner with a final holdout and a ledger of parameter sets. | B5 |
+| B8 | #51 | Go/no-go report for V1, with V2 as a robustness check. | B6, B7 |
+| B9 | #52 | Only if B8 passes: V3 shorts. | B8 |
+| B10 | #53 | Only if B8 passes and the owner decides: live readiness. | B8 |
 
 Further variants may be added from a separate research pass. Any new variant goes through the same B5 to B8 harness and the same go/no-go gate.
