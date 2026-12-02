@@ -15,11 +15,11 @@ Related plan and rulebook from the sister trading-app repo:
 
 What the earlier results were:
 
-- Positive results came from synthetic data only. See PR #13, #14, #15, #16 and #17.
+- Positive results came from synthetic data only. See PR #13, #14 and #16, whose descriptions mention synthetic price series. PR #17 then added a real historical futures data loader.
 - On 2026-01-01 the work moved to Binance USDT-M perpetual futures (PR #15, PR #18). The README now says the strategy is not intended for spot-only markets.
 - Real-data runs filled almost no orders:
   - PR #24 reports 76 orders placed and 0 filled for BTC, and a run of 185 placed and 0 filled.
-  - PR #29 reports 32,077 orders placed and 10 filled.
+  - PR #29 quotes a pre-fix state of 32,077 orders placed and 10 filled (`orders_placed = 32077`, `filled = 10`). Its own result is 257 orders placed.
   - PR #32 reports 79 orders placed and 0 filled.
   - PR #40, the last PR, reports 0 orders placed.
 - `WINDOW_PROVENANCE_AND_FUNNEL.md` reports 327 orders placed and 13 filled in total across the symbols in that run.
@@ -75,7 +75,7 @@ Assumptions. These are assumptions, not measurements. Task B3 measures them.
 | 1d on DEX majors | 4.0% | 0.04R | 0.065R | 26.5% | 35.2% | 25% |
 | 4h, 0.30% pool | 2.0% | 0.35R | 0.40R | 34.6% | 45.9% | 25% |
 
-At 15m, costs take 40% to 75% of each winner's R. The win rates in the synthetic runs (28% to 36%) would lose money. At 4h and above, costs fall below 10% of R, so the strategy's own edge decides the result.
+At 15m, costs take 40% to 75% of each winner's R. The win rates in `TEST_RESULTS.md` (28.57% and 36.36% on two symbols; this plan has not confirmed their data source) would lose money. At 4h and above on 0.05% majors, costs fall below 10% of R, so the strategy's own edge decides the result.
 
 Sizing also fits spot at 4h. A 1% risk on a 2% stop is 0.5x equity notional. At 15m, 2% risk on a 0.4% stop needs 5x.
 
@@ -103,7 +103,7 @@ Failure modes to measure:
 - Long-only loses in bear markets unless the curve and trend gates keep it out.
 - The market-swap entry fills above proximal, which cuts realized R.
 - A price feed that lags can gap a stop through distal.
-- The zone edge may be small. Osler (2000, FRBNY Economic Policy Review) found published support and resistance levels held 60.8% of the time against 56.2% for random levels.
+- The zone edge may be small or absent. The plan cites no published figure for it.
 
 ### V2: robustness check
 
@@ -159,7 +159,7 @@ This section applies only if section 6 passes and the owner decides to go on. No
 
 ## 8. What the owner must supply
 
-- For backtests: a free Trading Strategy API key. Sign up at https://tradingstrategy.ai/trading-view/api. The framework docs say the key is free. They say trade-executor reads it from the `TRADING_STRATEGY_API_KEY` environment variable. Notebooks prompt for it. See the [setup page](https://tradingstrategy.ai/docs/programming/setting-up-development-environment/index.html). It is needed from B1.
+- For backtests: a free Trading Strategy API key. Sign up at https://tradingstrategy.ai/trading-view/api. The sign-up page offers a free API key for a newsletter sign-up. The repo's CI workflow reads the key from the `TRADING_STRATEGY_API_KEY` environment variable. It is needed from B1.
 - For live: the items in section 7.
 
 ## 9. Tasks
