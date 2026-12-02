@@ -1,5 +1,7 @@
 # Supply & Demand V1 Trading Strategy
 
+> **Notice: earlier results are not valid.** Results reported earlier for this strategy came from synthetic data, or from runs on real data that filled almost no orders. Known defects in the backtester make them unreliable. They include curve and trend gating that never runs, freshness scores that use future data, and higher-timeframe bars used before they close. The strategy has not been validated on DEX markets or on any real data. See the [DEX backtest plan](../../docs/plans/supply-demand-dex-backtest-plan.md) for the defects and the validation plan.
+
 ## Overview
 
 The Supply & Demand (S&D) V1 strategy is a zone-based trading approach that identifies institutional supply and demand areas through price action patterns, then trades retracements back into these zones.
