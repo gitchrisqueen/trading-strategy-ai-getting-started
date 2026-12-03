@@ -294,7 +294,7 @@ uv venv --python 3.14 .venv
 uv pip install --python .venv/bin/python -r requirements-framework.txt
 ```
 
-To check that your key and the market data work, run `notebooks/supply_demand/data-smoke.ipynb`. Its results are in [docs/data-coverage.md](docs/data-coverage.md).
+To check that your key and the market data work, run `notebooks/supply_demand/data-smoke.ipynb`; the exact command is in [docs/environment.md](docs/environment.md). Its results are in [docs/data-coverage.md](docs/data-coverage.md).
 
 # Strategy backtest notebook structure
 

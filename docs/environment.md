@@ -41,7 +41,49 @@ The framework brings Jupyter, pandas and the data client. Start Jupyter from the
 .venv/bin/python -m jupyter lab
 ```
 
-The `poetry install` route installs only the repository's other dependencies (lightgbm, torch-geometric and so on). It was not part of the proof run.
+### Run the data smoke notebook without a browser
+
+Run from the repository root. The key goes in the environment, never in a file; use your own way of supplying it (a shell prompt that does not
+save history, or a secrets manager's run command) in place of the placeholder. `--output-dir` keeps the committed notebook unchanged; without it
+`nbconvert` would write the new outputs into a copy named like the input.
+
+```shell
+TRADING_STRATEGY_API_KEY=<your key> \
+BASE_BINANCE_API_URL=https://data-api.binance.vision \
+.venv/bin/python -m jupyter nbconvert --to notebook --execute notebooks/supply_demand/data-smoke.ipynb \
+  --output-dir /tmp/smoke-out --output smoke-run.ipynb --ExecutePreprocessor.timeout=1800
+```
+
+The notebook finds `data_tools` by walking up from its own folder, so the command works from any folder inside the checkout. A first run downloads
+the data; later runs use the cache (`TS_CACHE_PATH` sets where).
+
+### Other dependencies of this repository
+
+`poetry install` and the uv environment above are two separate routes. Do not run `poetry install` into the uv environment. The repository's own helper
+scripts (`jupyter-execute-agent`, `notebook-static-server`) need both the framework and the packages in `pyproject.toml`
+(for example `nbclient ^0.10`, which the framework environment holds at 0.11.0). To add them to the uv environment:
+
+```shell
+uv pip install --python .venv/bin/python -e .
+```
+
+A dry run of that command on 2026-12-03 resolved with one change to the framework environment (nbclient 0.11.0 to 0.10.4) and added lightgbm and torch-geometric.
+It was only a dry run: those two helper scripts were not run against it.
+
+## Roll back this change
+
+The previous setup was a path dependency on a sibling `../trade-executor` checkout, listed in `pyproject.toml` and `poetry.lock`.
+To go back to it, revert the merge commit of the pull request that introduced `requirements-framework.txt`:
+
+```shell
+git revert <squash merge commit sha>
+git clone --recursive https://github.com/tradingstrategy-ai/trade-executor.git ../trade-executor
+poetry install
+```
+
+The revert restores the old `pyproject.toml` and `poetry.lock`. To stay on the pin and move it instead, change the commit in `requirements-framework.txt`
+and rebuild the virtual environment from scratch (`rm -r .venv` and the install steps above). If the pinned upstream commit ever disappears, install any
+commit that declares `Python >=3.11,<3.15` the same way.
 
 ## Trading Strategy API key
 

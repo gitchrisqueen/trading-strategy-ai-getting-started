@@ -1,6 +1,6 @@
 """Coverage and gap statistics for a candle series.
 
-Used by ``notebooks/supply-demand/data-smoke.ipynb`` and covered by
+Used by ``notebooks/supply_demand/data-smoke.ipynb`` and covered by
 ``tests/test_gap_report.py``. It needs only pandas, so it runs without the
 Trading Strategy framework or an API key.
 

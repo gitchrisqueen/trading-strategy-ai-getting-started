@@ -58,7 +58,7 @@ So the history is long enough in every series. Three things in the data weaken t
 
 1. **Both pools trade much less now.** The holdout would be the last 12 months, which are the thinnest: WETH volume in 2025 is about 6% of 2023, and the WBTC pool's median TVL over the last 90 days is $83k.
    The plan's own threshold for adding pairs is $20M of liquidity. These pools are far below it today. Fills at the plan's assumed 3 bps price impact are not credible at that size, so the cost model (task B3) will need to read the pool's TVL.
-2. **The data set only has USDC.e pools.** All seven pools above are quoted in USDC.e (the bridged token, `0xff970a61a04b1ca14834a43f5de4533ebddb5cc8`). No pool quoted in native
+2. **The data set only has USDC.e pools.** All seven pools the data set lists (six of them loaded, shown above) are quoted in USDC.e (the bridged token, `0xff970a61a04b1ca14834a43f5de4533ebddb5cc8`). No pool quoted in native
    Arbitrum USDC (`0xaf88d065e77c8cc2239327c5edb3a432268e5831`) was found, and trading has probably moved to those. Whether a native-USDC pool exists in the data set under another name is not checked here.
 3. **The first candles of the WETH pool have implausible prices** (a 4h candle closing at 1,603 on 2021-08-31 is followed by one closing at 3,527 eight hours later, then candles near 3,400 to 3,500). The data is raw and not cleaned. The first weeks should not be used for training.
 
