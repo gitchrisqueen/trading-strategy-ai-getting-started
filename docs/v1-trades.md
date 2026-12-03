@@ -13,10 +13,12 @@ default parameters.
 |---|---|---|
 | `strategies/supply_demand_v1/v1_rules.py` | Every V1 rule as a pure function: long-only screen, both entry triggers, score, stop, target, size and cap, breakeven, technical trail, R accounting | No |
 | `strategies/supply_demand_v1/trial_ledger.py` | The append-only trial ledger | No |
+| `strategies/supply_demand_v1/decision_funnel.py` | The decision funnel: one reason per 4h decision, counted by month (task B05a) | No |
+| `strategies/supply_demand_v1/stop_overshoot.py` | Where each stop exit filled, and the 1m sensitivity (task B05a) | Its run command only |
 | `strategies/supply_demand_v1/v1_backtest.py` | Universe, `decide_trades`, the trade log, the run command | Yes (imports it inside functions) |
 | `strategies/supply_demand_v1/trials/*.jsonl` | One ledger file per writer: one line per backtest run | No |
 | `docs/results/b05/` | Trade log (CSV) and summary (JSON) of every run, named after its ledger line | No |
-| `tests/test_v1_rules.py`, `tests/test_v1_no_lookahead.py`, `tests/test_partial_data_flags.py`, `tests/test_trial_ledger.py` | Unit tests, run by the `unit-tests` check | No |
+| `tests/test_v1_rules.py`, `tests/test_v1_no_lookahead.py`, `tests/test_partial_data_flags.py`, `tests/test_trial_ledger.py`, `tests/test_decision_funnel.py`, `tests/test_stop_overshoot.py` | Unit tests, run by the `unit-tests` check | No |
 
 ## The rules
 
@@ -168,7 +170,8 @@ One row per position, in `docs/results/b05/<writer>-<time>-<mode>-trades.csv`; t
 The summary holds the trade count, trades per month, the exit counts, mean gross R, mean net R at 1x and 2x, the win rate (share
 of priced closed trades with net R at 1x above 0), the B03 break-even win rate for the run (the plan's formula with the run's mean
 `c_win`, `c_loss` and mean target R; V1's targets vary per trade, so this is an approximation), the unpriced count, and the count
-of each reason a zone was not bought.
+of each reason a zone was not bought (`skipped`: one count per zone whose trigger fired; `table_not_buy` counts every demand zone of a
+decision the table stopped), and the decision funnel (`funnel`, task B05a below).
 
 ## The trial ledger
 
@@ -225,12 +228,150 @@ What the numbers say, and what they do not:
 
 - **Too few trades to judge.** About 23 trades a year on one pair. The go/no-go gate (plan section 6) needs at least 100
   out-of-sample trades; at this rate the walk-forward test folds before the holdout would give well under 100. No trade opened after
-  February 2024 in either mode; the run did not look into why.
+  February 2024 in either mode: the decision table said Wait at every decision from 2024-03-01 on (task B05a, below).
 - **Stops gap through.** 10 of the 12 stop exits in each mode realised worse than -1.05R gross (worst -3.28R, limit mode), because the
-  framework checks stops at 15m opens (above). The mean stop exit is -1.49R gross (limit) and -1.36R (confirmation), not -1R.
+  framework checks stops at 15m opens (above). Task B05a measured where that comes from (below): not from gaps in the 15m series. The mean stop exit is -1.49R gross (limit) and -1.36R (confirmation), not -1R.
 - **The break-even win rate is not the plan's 3R figure.** Targets at the opposing zone are often far (mean planned target 9.18R
   and 7.76R), so the formula, fed the mean target, gives a low break-even rate. Realised target exits averaged 4.3R gross. Treat
   the break-even figure as indicative only.
 - Costs took about 0.2R per trade at 1x (mean gross minus mean net at 1x), with the native pool's TVL.
 - The smoke run (ledger line 2, 2023-06-11 to 2023-08-01, limit mode) is a subset of this window and is kept only because every
   run is recorded; it is not a separate result.
+
+## Task B05a: the decision funnel, the missing entries after February 2024 and the stop overshoot
+
+Measured on 2026-12-03, not reproduced by CI. Same window (2023-06-11 to 2024-06-10), same default parameters, same pair and pools as
+the B05 results above. Nothing after 2024-06-10 was loaded.
+
+### The decision funnel
+
+Every 4h decision (one pair at one decision time) now gets exactly one reason in the run summary (`funnel`): the gate that stopped it,
+or `entered`. `v1_rules.decide_cycle` names the reason and `decision_funnel.py` counts it, in total and by month. The reasons follow the
+code path, in this order:
+
+| Reason | Meaning |
+|---|---|
+| `no_price` | The framework had no price for the pair at T |
+| `position_open` | The pair has a position; V1 only manages its stop |
+| `no_indicator_row` | No indicator row, or no curve, at T |
+| `no_demand_zone` | No active 4h demand zone |
+| `curve_unknown` | Table Wait: no fresh weekly supply above price or no fresh weekly demand below it (spec section 6) |
+| `trend_unknown` | Table Wait: the daily trend is unknown |
+| `curve_high` | Table Wait: High in the curve, where demand is never bought |
+| `equilibrium_downtrend` | Table Wait: Equilibrium with a downtrend |
+| `no_trigger` | No demand zone's entry trigger fired |
+| `zone_already_traded` | The zone that triggered was bought before |
+| `no_opposing_supply` | Score under the minimum with no fresh 4h supply zone above the zone (the opposing-zone filter: the profit zone scores 0, so the other three enhancers give at most 7 against 8) |
+| `score_below_minimum` | Score under the minimum with an opposing zone |
+| `partial_data` | A bar the decision rests on was built from partial data |
+| `fill_at_or_below_stop`, `no_size` | The signal could not be planned at the price at T |
+| `entered` | A trade was opened |
+
+When several zones trigger, the decision takes the reason of the zone that got furthest. The cost model is not a gate: a trade it
+cannot price is still taken and counted in `unpriced`. A test checks that the reasons add up to the decisions, in total and by month,
+and that every decision of a long synthetic run has exactly one reason.
+
+**The funnel only observes.** A frozen copy of the B05 screen in `tests/test_decision_funnel.py` gives the same signals as the new
+one on synthetic data, and the rerun with the funnel (ledger `strategies/supply_demand_v1/trials/b05a-decision-funnel.jsonl`,
+lines 1 and 2, code commit `5ee7ca4`) wrote trade logs byte-for-byte equal to B05's (sha256 `f5802c24...` limit, `5cab535e...`
+confirmation; a unit test compares the two ledgers). No trade and no number of the B05 results changed. The rerun's files are
+`docs/results/b05/b05a-decision-funnel-20261203T082331Z-*`; the B05 files are kept.
+
+Funnel, emulated limit entry (2,190 decisions, 23 entries):
+
+| Month | `position_open` | `curve_unknown` | `curve_high` | `equilibrium_downtrend` | `no_trigger` | `zone_already_traded` | `score_below_minimum` | `entered` | Decisions |
+|---|---|---|---|---|---|---|---|---|---|
+| 2023-06 | 42 | 0 | 56 | 0 | 17 | 0 | 3 | 2 | 120 |
+| 2023-07 | 105 | 0 | 11 | 0 | 55 | 0 | 9 | 6 | 186 |
+| 2023-08 | 61 | 0 | 22 | 11 | 65 | 2 | 22 | 3 | 186 |
+| 2023-09 | 0 | 0 | 180 | 0 | 0 | 0 | 0 | 0 | 180 |
+| 2023-10 | 52 | 0 | 67 | 0 | 50 | 0 | 16 | 1 | 186 |
+| 2023-11 | 138 | 0 | 30 | 0 | 11 | 0 | 0 | 1 | 180 |
+| 2023-12 | 108 | 0 | 0 | 0 | 61 | 0 | 13 | 4 | 186 |
+| 2024-01 | 54 | 0 | 8 | 36 | 68 | 0 | 17 | 3 | 186 |
+| 2024-02 | 106 | 0 | 3 | 18 | 41 | 0 | 3 | 3 | 174 |
+| 2024-03 | 0 | 84 | 102 | 0 | 0 | 0 | 0 | 0 | 186 |
+| 2024-04 | 0 | 180 | 0 | 0 | 0 | 0 | 0 | 0 | 180 |
+| 2024-05 | 0 | 102 | 84 | 0 | 0 | 0 | 0 | 0 | 186 |
+| 2024-06 | 0 | 54 | 0 | 0 | 0 | 0 | 0 | 0 | 54 |
+| **Total** | **666** | **420** | **563** | **65** | **368** | **2** | **83** | **23** | **2,190** |
+
+Confirmation entry (2,190 decisions, 22 entries): `position_open` 649, `curve_unknown` 420, `curve_high` 579,
+`equilibrium_downtrend` 65, `no_trigger` 414, `zone_already_traded` 2, `score_below_minimum` 39, `entered` 22. From March 2024 on its
+months are the same as the limit table's. Every other reason (`no_price`, `no_indicator_row`, `no_demand_zone`, `trend_unknown`,
+`no_opposing_supply`, `partial_data`, `fill_at_or_below_stop`, `no_size`) is 0 in both modes. The opposing-zone filter removed no
+setup in this window: every zone that triggered and scored under 8 had a fresh supply zone above it.
+
+### Why no trade opened after February 2024: the rules, not a defect
+
+The last position closed on 2024-02-29 (in both modes). From 2024-03-01 to the end of the window, all 606 decisions in each mode
+(186 + 180 + 186 + 54) are a Wait from the decision table: `curve_high` 186 and `curve_unknown` 420. No position was open, every row
+had demand zones (33 to 34 fresh ones on average each month), no price was missing and no flag was stuck. The weekly curve explains it
+(indicator rows of the run; prices are Binance 4h closes):
+
+- Until 2024-02-28 the curve read the 2021 weekly supply zone (proximal 3,828.27, base week 2021-11-08) above price and the weekly
+  demand zone at 2,289.79 below it. Its upper third starts at 3,315.44. ETH rose through it on 2024-02-28 (price 3,348.39): **High
+  in the curve**, where the table never buys demand.
+- In the week of 2024-03-11 price traded into that supply zone (high 4,093.92 on 2024-03-12). From the next decision after that weekly bar
+  closed (2024-03-17 20:00) the zone counts a visit and is no longer fresh. No other fresh weekly supply zone was above price, so the
+  curve is **unknown** (spec section 6: no fallback to a zone that is not fresh), which is Wait.
+- On 2024-05-12 a new weekly supply zone (proximal 3,136.41, base week 2024-04-01) became the nearest fresh supply above price. With
+  demand at 2,289.79 the range's upper third starts at 2,854.20; May's lowest 4h close was 2,869.71, so the curve read **High**
+  until price traded into the new zone in the week of 2024-05-20 and it, too, stopped being fresh (**unknown** again from 2024-05-26).
+
+So a long-only variant waited through the rally to new highs because the spec's curve has no fresh supply to measure against, or puts
+price in the top third. That is the rules working as written. No fix and no defect rerun was made. Whether a curve with no supply
+above price should read High (the practitioner's "price discovery") instead of unknown is a question for the rulebook, not a bug;
+both readings give Wait for a demand zone. The same rule kept September 2023 out (180 `curve_high`): the nearest fresh weekly demand
+below price was a 2018 zone at 124.50, so price sat in the top third of a range of 124.50 to 1,830.28. These are facts for the B07
+walk-forward and the B08 report: in a long trend the variant can stop trading for months.
+
+### The stop overshoot: 15-minute checks, not gaps
+
+`stop_overshoot.py` takes each exit at the initial stop (12 per mode) and finds the 15m candle whose open triggered it. Overshoot is
+the stop minus the fill, in R (so a stop exit's gross R is -1 minus the overshoot). Output:
+`docs/results/b05/b05a-stop-overshoot.csv` (one row per stop exit) and `.json` (the summaries).
+
+| | Emulated limit | Confirmation |
+|---|---|---|
+| Stop exits | 12 | 12 |
+| Overshoot above 0.05R (exit worse than -1.05R) | 10 | 10 |
+| Overshoot, min / median / mean / max (R) | 0.029 / 0.241 / 0.492 / 2.284 | 0.029 / 0.290 / 0.364 / 1.176 |
+| Trigger candle equals the logged exit time | 12 | 12 |
+| 15m candles missing just before the trigger | 0 in all 12 | 0 in all 12 |
+| The candle before traded through the stop (low at or under it, open above it) | 12 | 12 |
+| **Sensitivity**: overshoot at the first 1m open under the stop, median / mean (R) | 0.067 / 0.282 | 0.107 / 0.199 |
+| **Sensitivity**: total overshoot, 15m to 1m (R) | 5.90 to 3.39 | 4.37 to 2.38 |
+| **Sensitivity**: share of the overshoot that the 1m check removes | 42.6% | 45.5% |
+| **Sensitivity**: exits still worse than -1.05R at 1m | 6 | 7 |
+
+- **None of the overshoot comes from gaps in the 15m series.** No trigger candle followed a missing 15m candle. In every case price
+  went through the stop inside the previous 15m candle, and the fill waited for the next open.
+- **About 43% to 45% of it comes from checking only every 15 minutes.** On the same pool's 1m candles (the data set has 1m and 5m
+  candles for the proxy pool), filling at the first 1m open at or under the stop cuts the mean stop exit from -1.49R to -1.28R
+  (limit) and from -1.36R to -1.20R (confirmation).
+- **The rest is real price movement through the stop between two 1m opens.** No 1m candle was missing before any 1m fill. The worst
+  case (limit, entry 2023-07-20 16:00) had a stop 0.50% under entry, and price fell from above the stop to 1.97R under it within one
+  minute; a tight stop on a 4h zone turns a small move into a large R.
+- At 1m the overshoot is larger than at 15m for 2 limit and 3 confirmation exits: a 1m open dipped under the stop and price recovered
+  by the next 15m open.
+
+The sensitivity is not a backtest and is not in the trial ledger: it re-prices only these 24 exits. It does not find trades that
+exited at the target or at breakeven but whose price touched a 1m open under the stop earlier; with a 1m check some of those would have
+been stop exits too, so it understates what a finer check would cost on winners. The stop rule is unchanged.
+
+### Reviewer notes from B05 closed here
+
+- The count of setups removed by the opposing-zone filter is in the output: `no_opposing_supply`, in the funnel and in `skipped`
+  (0 in this window). The B05 summaries counted those setups under `score_below_minimum`; in this window the two are the same, because
+  every low score had an opposing zone.
+- `pool_fee_bps` in `v1_backtest.py` is annotated as returning `(fee in basis points, pair id)`, which is what it returns.
+
+Run the overshoot analysis from the repository root (needs the framework environment and the key in the environment):
+
+```shell
+TRADING_STRATEGY_API_KEY=<your key> .venv/bin/python -m strategies.supply_demand_v1.stop_overshoot \
+  --trades docs/results/b05/b05a-decision-funnel-20261203T082331Z-limit-trades.csv \
+           docs/results/b05/b05a-decision-funnel-20261203T082331Z-confirmation-trades.csv \
+  --out docs/results/b05/b05a-stop-overshoot.csv
+```
