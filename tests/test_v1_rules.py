@@ -340,3 +340,26 @@ def test_summary_counts_unpriced_and_open_trades_apart():
     empty = r.summarise([], 30)
     assert empty["trades"] == 0 and empty["mean_r_net_1x"] is None and empty["win_rate_net_1x"] is None
     assert math.isclose(r.summarise([], 0)["trades"], 0)
+
+
+# --- the framework wiring's pure parts -------------------------------------------
+
+def test_backtest_module_imports_without_the_framework_and_maps_parameters():
+    from strategies.supply_demand_v1 import v1_backtest as b
+
+    p = b.rule_parameters({"risk_pct": 0.005, "entry_mode": "confirmation", "distal_span": "entire_structure",
+                           "long_only": True, "cycle_duration": "ignored", "initial_cash": 1})
+    assert p.risk_pct == 0.005 and EntryMode(p.entry_mode) == EntryMode.CONFIRMATION and p.long_only
+    assert b.V1_DEFAULTS.long_only and b.V1_DEFAULTS.risk_pct == 0.01
+    assert [pool.price_pool for pool in b.DEFAULT_POOLS] == ["0xc31e54c7a869b9fcbecc14363cf510d1c41fa443"]
+    assert [pool.cost_pool for pool in b.DEFAULT_POOLS] == ["0xc6962004f452be9203591991d15f6b388e09e8d0"]
+
+
+def test_backtest_refuses_the_final_holdout():
+    from strategies.supply_demand_v1 import v1_backtest as b
+
+    b.check_window(pd.Timestamp("2023-06-11"), pd.Timestamp("2024-06-10"))
+    with pytest.raises(SystemExit, match="holdout"):
+        b.check_window(pd.Timestamp("2023-06-11"), pd.Timestamp.now() - pd.Timedelta(days=30))
+    with pytest.raises(SystemExit):
+        b.check_window(pd.Timestamp("2024-06-10"), pd.Timestamp("2023-06-11"))

@@ -1,0 +1,30 @@
+{
+  "trades": 22,
+  "open_at_end": 0,
+  "trades_per_month": 1.8345890410958905,
+  "unpriced": 0,
+  "exits": {
+    "stop": 12,
+    "target": 8,
+    "breakeven_stop": 2
+  },
+  "mean_r_gross": 0.8067901163203351,
+  "mean_r_net_1x": 0.6148017473540531,
+  "mean_r_net_2x": 0.4228133783877714,
+  "win_rate_net_1x": 0.36363636363636365,
+  "win_rate_gross": 0.36363636363636365,
+  "break_even": {
+    "target_r": 7.757529531091237,
+    "c_win": 0.14731142601406488,
+    "c_loss": 0.2069670106384012,
+    "p_break_even_1x": 0.13688801979297538,
+    "p_gross": 0.11418745394460514
+  },
+  "skipped": {
+    "table_not_buy": 75814,
+    "score_below_minimum": 47,
+    "zone_already_traded": 5
+  },
+  "cycles": 2190,
+  "final_equity": 11721.805035576854
+}
