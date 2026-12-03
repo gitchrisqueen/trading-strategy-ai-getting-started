@@ -182,7 +182,9 @@ From Python, `baselines.compare(rows, series, model)` returns the same dictionar
 **One in-sample window, default parameters, one pair. This is not evidence of an edge.** Window 2023-06-11 to 2024-06-10 (the first
 walk-forward training window; no test fold and nothing after 2024-06-10 was read). Trade logs: the committed B05 files
 `docs/results/b05/b05-decide-trades-v1-20261203T073544Z-{limit,confirmation}-trades.csv` (23 and 22 closed trades; the newest committed
-logs at the time of the run). Output: `docs/results/b06/b06-baselines-20261203T083600Z-{limit,confirmation}-baselines.json`; ledger
+logs at the time of the run). The rerun that task #70 committed later (`docs/results/b05/b05a-decision-funnel-20261203T082331Z-{limit,confirmation}-trades.csv`)
+holds the same trades: every column of the B05 logs is equal, row by row (checked on 2026-12-03 after merging master), so the
+demonstration was not rerun. Output: `docs/results/b06/b06-baselines-20261203T083600Z-{limit,confirmation}-baselines.json`; ledger
 lines 3 and 4 of `strategies/supply_demand_v1/trials/b06-baselines.jsonl`. Lines 1 and 2 are the first run of the same code before the
 output gained the holding-time, cost-per-trade and entry-price diagnostics (their numbers are the same; nothing was tuned between the
 runs, which differ only in what is reported); they are kept because every run is recorded.
