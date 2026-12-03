@@ -269,3 +269,28 @@ def test_the_funnel_changes_no_signal_of_the_b05_screen(mode, min_score):
             traded.add(now[0][0])
     if min_score == 4.0:
         assert seen >= 3, "the scenario must contain signals"
+
+
+# --- the committed rerun: the funnel changed no trade -------------------------------
+
+def test_the_funnel_rerun_reproduced_the_b05_trade_logs_byte_for_byte():
+    import json
+    from pathlib import Path
+
+    trials = Path(__file__).resolve().parents[1] / "strategies" / "supply_demand_v1" / "trials"
+
+    def lines(name):
+        return [json.loads(x) for x in (trials / name).read_text().splitlines() if x.strip()]
+
+    b05 = {r["entry_mode"]: r for r in lines("b05-decide-trades-v1.jsonl") if r["seq"] in (3, 4)}
+    b05a = {r["entry_mode"]: r for r in lines("b05a-decision-funnel.jsonl") if r["seq"] in (1, 2)}
+    assert set(b05) == set(b05a) == {"limit", "confirmation"}
+    for mode in b05:
+        old, new = b05[mode], b05a[mode]
+        assert new["status"] == "finished" and new["window"] == old["window"]
+        assert new["param_hash"] == old["param_hash"]
+        assert new["trade_log"]["sha256"] == old["trade_log"]["sha256"], mode
+        funnel = new["summary"]["funnel"]
+        assert sum(funnel["total"].values()) == funnel["decisions"] == new["summary"]["cycles"]
+        assert funnel["total"][f.ENTERED] == new["summary"]["trades"] + new["summary"]["open_at_end"]
+        assert sum(sum(m.values()) for m in funnel["by_month"].values()) == funnel["decisions"]
