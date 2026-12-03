@@ -79,10 +79,16 @@ Needs the framework environment (`docs/environment.md`) and an API key in the en
 ```shell
 TRADING_STRATEGY_API_KEY=<your key> \
 BASE_BINANCE_API_URL=https://data-api.binance.vision \
-.venv/bin/python scripts/sd_v1_indicator_load_proof.py --out-dir /tmp/sd-v1-load-proof
+.venv/bin/python scripts/sd_v1_indicator_load_proof.py --out-dir "$(mktemp -d)"
 ```
 
 It runs `run_backtest_inline` for WETH/USDC and WBTC/USDC twice (zones from the pools, then from Binance), with a `decide_trades` that
 reads the indicators of both pairs every cycle and places no trades, and prints what it read. Then it compares Binance-built and
 DEX-built indicators on the same decision times. The default window is 2022-11-01 to 2025-11-30. The script refuses an end date inside
 the last 12 months, the plan's final holdout.
+
+`--out-dir` gets the Binance candle files and the framework's indicator cache (`indicators-dex/`, `indicators-binance/`). The script
+empties both cache folders at the start of each run, so a run after a code or data change always recomputes. Use a private folder,
+such as the `mktemp -d` above, not a fixed path in a shared directory. With the data already cached, one full run took 492 seconds (about 8
+minutes) on a busy 8-core machine on 2026-12-03 (a first run also downloads the DEX and Binance candles); each of the two backtests prints its
+summary when it finishes.

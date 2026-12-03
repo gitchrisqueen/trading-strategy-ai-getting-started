@@ -14,7 +14,7 @@ environment as TRADING_STRATEGY_API_KEY; never put the key in a file. Binance mu
 through BASE_BINANCE_API_URL where api.binance.com is blocked. Run from the repository root:
 
     TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binance.vision \\
-        .venv/bin/python scripts/sd_v1_indicator_load_proof.py --out-dir /tmp/sd-v1-load-proof
+        .venv/bin/python scripts/sd_v1_indicator_load_proof.py --out-dir "$(mktemp -d)"
 
 The window must end at least 12 months before today: the last 12 months are the plan's final
 holdout (plan section 5) and nothing reads them here.
@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import os
+import shutil
 import sys
 import warnings
 from collections import Counter, defaultdict
@@ -91,6 +92,12 @@ def run(universe, client, parameters_class, start, end, label, storage_dir: Path
     from tradeexecutor.strategy.pandas_trader.indicator import DiskIndicatorStorage
     from tradeexecutor.strategy.parameters import StrategyParameters
 
+    # The framework keys its indicator cache on the universe and the parameter values, not on
+    # this repository's code or on the contents of a candle file. Empty the folder first, so
+    # every run recomputes its indicators and never reads a file an earlier run left behind.
+    if storage_dir.exists():
+        shutil.rmtree(storage_dir)
+    storage_dir.mkdir(parents=True)
     reads = defaultdict(list)
 
     def decide_trades(input):
@@ -113,7 +120,7 @@ def run(universe, client, parameters_class, start, end, label, storage_dir: Path
         start_at=start.to_pydatetime(),
         end_at=end.to_pydatetime(),
         max_workers=1,
-        # A fresh cache per run, under --out-dir, so no stale or shared indicator file is read
+        # Emptied above: a fresh cache per run, under --out-dir
         indicator_storage=DiskIndicatorStorage(storage_dir, universe_key=universe.get_cache_key()),
     )
     trades = len(list(result.state.portfolio.get_all_trades()))
@@ -145,6 +152,10 @@ def cross_check(dex_candles: dict, binance: dict, start, end):
         first = max(pd.Timestamp(start), dex.index[0] + pd.Timedelta(days=60))
         common = rows_dex.index.intersection(rows_bin.index)
         common = common[(common >= first) & (common < end)]
+        if len(common) == 0:
+            print(f"{base}/USDC: no decision time where both DEX and Binance rows exist from {first} "
+                  f"to {end}; check --cross-check-start and the Binance files")
+            continue
         d, n = rows_dex.loc[common], rows_bin.loc[common]
         both_curve = (d.curve != "unknown") & (n.curve != "unknown")
         both_trend = (d.trend != "unknown") & (n.trend != "unknown")
