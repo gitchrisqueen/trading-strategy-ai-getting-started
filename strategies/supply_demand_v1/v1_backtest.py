@@ -188,7 +188,7 @@ def load_liquidity(client, pair_id: int, end: pd.Timestamp) -> LiquiditySeries:
 
     tvl = client.fetch_tvl_by_pair_ids([pair_id], TimeBucket.d1, dt.datetime(2021, 1, 1), end.to_pydatetime(),
                                        query_type=OHLCVCandleType.tvl_v1)
-    tvl = tvl.sort_values("timestamp")
+    tvl = tvl.reset_index(drop=True).sort_values("timestamp")
     tvl = tvl[(tvl["close"] >= TVL_FLOOR_USD) & (pd.to_datetime(tvl["timestamp"]) < end)]
     return LiquiditySeries([pd.Timestamp(t).to_pydatetime() for t in tvl["timestamp"]],
                            [float(v) for v in tvl["close"]])
@@ -467,27 +467,38 @@ def main(argv: Optional[Sequence[str]] = None):
     del api_key
 
     pools = DEFAULT_POOLS
-    universe = load_universe(client, pools, start - pd.Timedelta(days=7), end)
-    load_signal_candles(pools, out_dir, pd.Timestamp(args.history_start), end)
-    costs, pool_names, cost_info = {}, {}, {}
-    for pair in universe.iterate_pairs():
-        pool = next(p for p in pools if p.price_pool == pair.pool_address.lower())
-        fee_bps, cost_pair_id = pool_fee_bps(client, pool.cost_pool)
-        cost_params = DexCostParams(pool_fee_bps=fee_bps)
-        costs[pair.internal_id] = DexCostModel(cost_params, load_liquidity(client, cost_pair_id, end))
-        pool_names[pair.internal_id] = pool.name
-        cost_info[pool.name] = {"framework_fee": float(pair.fee or 0), "cost_pool_fee_bps": fee_bps}
-    print("Pools:", {p.name: p.execution_note for p in pools}, cost_info)
-
     modes = [EntryMode.LIMIT, EntryMode.CONFIRMATION] if args.entry_mode == "both" else [EntryMode(args.entry_mode)]
+    records = {mode: {
+        "time": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "family": FAMILY,
+        "purpose": args.purpose, "git": git, "writer": writer, "entry_mode": mode.value,
+        "window": {"start": start.isoformat(), "end": end.isoformat()},
+        "pairs": [p.name for p in pools], "status": "failed", "stage": "setup",
+    } for mode in modes}
+    began = time.time()
+    try:
+        universe = load_universe(client, pools, start - pd.Timedelta(days=7), end)
+        load_signal_candles(pools, out_dir, pd.Timestamp(args.history_start), end)
+        costs, pool_names, cost_info, cost_params = {}, {}, {}, None
+        for pair in universe.iterate_pairs():
+            pool = next(p for p in pools if p.price_pool == pair.pool_address.lower())
+            fee_bps, cost_pair_id = pool_fee_bps(client, pool.cost_pool)
+            cost_params = DexCostParams(pool_fee_bps=fee_bps)
+            costs[pair.internal_id] = DexCostModel(cost_params, load_liquidity(client, cost_pair_id, end))
+            pool_names[pair.internal_id] = pool.name
+            cost_info[pool.name] = {"framework_fee": float(pair.fee or 0), "cost_pool_fee_bps": fee_bps}
+        print("Pools:", {p.name: p.execution_note for p in pools}, cost_info)
+    except BaseException as e:
+        # A run that fails before the backtest starts is still a trial: one line per requested mode
+        for record in records.values():
+            record["error"] = {"name": type(e).__name__, "message": trial_ledger.redact(str(e))[:500]}
+            record["wall_seconds"] = round(time.time() - began, 1)
+            trial_ledger.append(ledger_path, json.loads(json.dumps(record, default=str)))
+        raise
+
     for mode in modes:
         began = time.time()
-        record: Dict[str, Any] = {
-            "time": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "family": FAMILY,
-            "purpose": args.purpose, "git": git, "writer": writer, "entry_mode": mode.value,
-            "window": {"start": start.isoformat(), "end": end.isoformat()},
-            "pairs": [p.name for p in pools], "status": "failed",
-        }
+        record = records[mode]
+        record["stage"] = "backtest"
         try:
             log, summary, values = run_one(client, universe, pools, out_dir, out_dir, mode, start, end,
                                            args.initial_cash, costs, pool_names)
@@ -497,7 +508,7 @@ def main(argv: Optional[Sequence[str]] = None):
             log_path = log_dir / f"{stem}-trades.csv"
             pd.DataFrame(log).to_csv(log_path, index=False)
             (log_dir / f"{stem}-summary.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
-            record.update(status="finished", summary=summary,
+            record.update(status="finished", stage="done", summary=summary,
                           trade_log={"path": str(log_path.relative_to(REPO)) if log_path.is_relative_to(REPO)
                                      else log_path.name,
                                      "sha256": hashlib.sha256(log_path.read_bytes()).hexdigest()})
@@ -507,10 +518,8 @@ def main(argv: Optional[Sequence[str]] = None):
             raise
         finally:
             record["wall_seconds"] = round(time.time() - began, 1)
-            record = json.loads(json.dumps(record, default=str))
-            written = trial_ledger.append(ledger_path, record)
+            written = trial_ledger.append(ledger_path, json.loads(json.dumps(record, default=str)))
             print(f"ledger line {written['seq']} ({record['status']}) in {ledger_path.name}")
-
 
 if __name__ == "__main__":
     main(sys.argv[1:])
