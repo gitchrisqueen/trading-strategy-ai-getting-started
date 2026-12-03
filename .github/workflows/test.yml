@@ -1,55 +1,49 @@
-name: Automated notebook tests
+name: Unit tests
+
+# Pull requests and pushes to master run only the fork's own unit tests.
+# The upstream notebook suite is a manual run: see notebooks.yml.
 
 on:
   push:
     branches: [ master ]
   pull_request:
     branches: [ master ]
-  repository_dispatch:
-    # See trade-executor docker.yml workflow where this event is dispatched
-    types: [ trade-executor-released ]
 
-env:
-  TRADING_STRATEGY_API_KEY: ${{ secrets.TRADING_STRATEGY_API_KEY }}
-  BASE_BINANCE_API_URL: ${{ vars.BASE_BINANCE_API_URL }}
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  unit-tests:
     runs-on: ubuntu-latest
-    container:
-      # Use specific tag if triggered by trade-executor release; otherwise use latest
-      image: ghcr.io/tradingstrategy-ai/trade-executor:${{ github.event.client_payload.image_tag || 'latest' }}
+    timeout-minutes: 10
 
     steps:
-      - name: Checkout getting-started repo
-        uses: actions/checkout@v5
-
-      - name: Cache Poetry dependencies
-        # Using actions/cache to cache poetry deps instead of setup-python since
-        # our trade-executor image already has python/poetry installed.
-        uses: actions/cache@v4
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          path: /github/home/.cache/pypoetry
-          key: ${{ runner.os }}-poetry-${{ hashFiles('**/poetry.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-poetry-
+          persist-credentials: false
 
-      - name: Link trade-executor from container
-        # The trade-executor image has the source at /usr/src/trade-executor
-        # Our pyproject.toml expects it at ../trade-executor relative to the checkout dir
-        run: |
-          ln -s /usr/src/trade-executor ../
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: .github/unit-test-requirements.txt
 
-      - name: Create API key settings file
-        # The notebooks initialize Trading Strategy client with Client.create_jupyter_client()
-        # which prompts the user for their API key unless it's already saved in a settings file.
-        # We create that file here so the notebooks can run non-interactively.
-        run: |
-          mkdir -p $HOME/.tradingstrategy
-          echo "{\"api_key\": \"${TRADING_STRATEGY_API_KEY}\"}" > $HOME/.tradingstrategy/settings.json
+      - name: Install test dependencies
+        run: pip install -r .github/unit-test-requirements.txt
 
-      - name: Install getting-started dependencies
-        run: poetry install --with=test
-
-      - name: Run notebook tests
-        run: poetry run pytest
+      - name: Run unit tests
+        # Every test file except these three, which the plain runner cannot run:
+        #   tests/test_notebooks.py               executes the notebooks (manual suite, notebooks.yml)
+        #   tests/test_jupyter_execute_agent.py   imports the trade-executor framework
+        #   tests/test_notebook_static_server.py  imports the trade-executor framework
+        run: >
+          python -m pytest tests -q
+          --ignore=tests/test_notebooks.py
+          --ignore=tests/test_jupyter_execute_agent.py
+          --ignore=tests/test_notebook_static_server.py

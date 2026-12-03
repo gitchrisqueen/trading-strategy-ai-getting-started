@@ -1,0 +1,66 @@
+name: Notebook tests (manual)
+
+# The upstream notebook suite (about 11 minutes, inside the trade-executor image).
+# It never runs automatically: start it from the Actions tab ("Run workflow").
+# Needs the TRADING_STRATEGY_API_KEY secret and the BASE_BINANCE_API_URL variable.
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: trade-executor image tag
+        required: false
+        default: latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  notebook-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/tradingstrategy-ai/trade-executor:${{ inputs.image_tag || 'latest' }}
+    env:
+      TRADING_STRATEGY_API_KEY: ${{ secrets.TRADING_STRATEGY_API_KEY }}
+      BASE_BINANCE_API_URL: ${{ vars.BASE_BINANCE_API_URL }}
+
+    steps:
+      - name: Checkout getting-started repo
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Cache Poetry dependencies
+        # Using actions/cache to cache poetry deps instead of setup-python since
+        # our trade-executor image already has python/poetry installed.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /github/home/.cache/pypoetry
+          key: ${{ runner.os }}-poetry-${{ hashFiles('**/poetry.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-poetry-
+
+      - name: Link trade-executor from container
+        # The trade-executor image has the source at /usr/src/trade-executor
+        # Our pyproject.toml expects it at ../trade-executor relative to the checkout dir
+        run: |
+          ln -s /usr/src/trade-executor ../
+
+      - name: Create API key settings file
+        # The notebooks initialize Trading Strategy client with Client.create_jupyter_client()
+        # which prompts the user for their API key unless it's already saved in a settings file.
+        # We create that file here so the notebooks can run non-interactively.
+        run: |
+          mkdir -p $HOME/.tradingstrategy
+          echo "{\"api_key\": \"${TRADING_STRATEGY_API_KEY}\"}" > $HOME/.tradingstrategy/settings.json
+
+      - name: Install getting-started dependencies
+        run: poetry install --with=test
+
+      - name: Run notebook tests
+        run: poetry run pytest
