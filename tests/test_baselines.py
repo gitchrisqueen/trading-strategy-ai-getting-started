@@ -284,6 +284,70 @@ def test_replay_reports_a_logged_entry_that_is_not_in_the_series():
     assert report.total == 1 and report.reproduced == 0 and "not in the price series" in report.not_reproduced[0].why
 
 
+# --- an entry at a decision time with no 15m candle (task B08) ----------------------------------------
+# A DEX 15m series has no candle for a quarter hour with no swap. The framework prices an entry at decision time T
+# with the open of the 4h candle at T: the first swap in [T, T + 4h), which is the open of the first 15m candle at or
+# after T inside that 4h candle.
+
+def test_an_entry_at_a_decision_time_with_no_candle_is_placed_on_the_first_candle_of_its_4h_candle():
+    opens = np.arange(100.0, 164.0)
+    s = series_from(opens, drop=range(16, 21))  # 04:00 to 05:00 missing; 05:15 is the first candle after 04:00
+    t = START + pd.Timedelta(hours=4)
+    with pytest.raises(KeyError):
+        s.index_of(t)  # the exact lookup stays strict
+    i, moved = s.entry_index_of(t)
+    assert moved and s.times_ts[i] == START + 21 * M15 and s.open[i] == 121.0
+    assert s.entry_index_of(START + pd.Timedelta(hours=8)) == (s.index_of(START + pd.Timedelta(hours=8)), False)
+
+
+def test_an_entry_with_no_candle_in_its_4h_candle_or_off_a_decision_time_is_still_an_error():
+    s = series_from(np.full(64, 100.0), drop=range(16, 32))  # the whole 4h candle at 04:00 is missing
+    with pytest.raises(KeyError, match="no 15m candle opens"):
+        s.entry_index_of(START + pd.Timedelta(hours=4))
+    s = series_from(np.full(64, 100.0), drop=(17,))
+    with pytest.raises(KeyError, match="not a 4h decision time"):
+        s.entry_index_of(START + pd.Timedelta(hours=4, minutes=15))
+
+
+def drop_entry_candle(s, rows, k):
+    """``s`` without the candle row ``k`` entered on, and the rows with row ``k`` logged as the framework logs it there:
+    entry time the decision time, entry price the open of the next candle, exit by the simulator from that candle."""
+    i0 = s.index_of(rows[k]["entry_time"])
+    keep = np.arange(len(s)) != i0
+    frame = pd.DataFrame({"open": s.open[keep], "high": s.high[keep], "low": s.low[keep], "close": s.close[keep]},
+                         index=s.times_ts[keep])
+    gapped = b.PriceSeries.from_frame(frame)
+    j = gapped.index_of(s.times_ts[i0 + 1])
+    row = dict(rows[k])
+    entry = float(gapped.open[j])
+    r = b.simulate_long_exit(gapped, j, row["initial_stop"], row["target"], entry_price=entry)
+    assert r is not None
+    if k + 1 < len(rows):
+        assert r.exit_time <= pd.Timestamp(rows[k + 1]["entry_time"])  # still one position at a time
+    row.update(entry_price=entry, exit_time=r.exit_time.isoformat(), exit_price=r.exit_price, exit_reason=r.reason,
+               gross_r=r.gross_r)
+    return gapped, rows[:k] + [row] + rows[k + 1:], s.times_ts[i0 + 1]
+
+
+def test_compare_places_an_entry_with_no_candle_where_the_framework_priced_it_and_counts_it():
+    s = walk(12, days=150)
+    rows = strategy_rows(s, model())
+    gapped, rows, placed_at = drop_entry_candle(s, rows, 0)
+    placed = b._placed_from_log(rows[0], gapped)
+    assert placed.entry_moved and gapped.times_ts[placed.entry_index] == placed_at
+    assert gapped.open[placed.entry_index] == rows[0]["entry_price"]
+    assert placed.result.hold == pd.Timestamp(rows[0]["exit_time"]) - pd.Timestamp(rows[0]["entry_time"])
+    out = b.compare(rows, gapped, model(), seeds=20, base_seed=1)
+    assert out["strategy"]["trades"] == len(rows)  # nothing dropped
+    moved = [{"position_id": 1, "entry_time": rows[0]["entry_time"], "placed_at": placed_at.isoformat()}]
+    assert out["strategy"]["entries_moved"] == {"count": 1, "trades": moved}
+    assert out["replay"]["entries_moved"] == moved
+    assert out["replay"]["reproduced"] == out["replay"]["total"] == len(rows)
+    assert any("no 15m candle" in w for w in out["warnings"])
+    full = b.compare(strategy_rows(s, model()), s, model(), seeds=20, base_seed=1)
+    assert full["strategy"]["entries_moved"] == {"count": 0, "trades": []}
+
+
 # --- metrics ---------------------------------------------------------------------------------------
 
 def test_equity_metrics_by_hand():
