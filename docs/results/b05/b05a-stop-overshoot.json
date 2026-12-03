@@ -1,0 +1,44 @@
+{
+  "b05a-decision-funnel-20261203T082331Z-limit-trades.csv": {
+    "stops": 12,
+    "past_threshold": 10,
+    "threshold_r": 0.05,
+    "overshoot_r_total": 5.90285638676517,
+    "overshoot_r_mean": 0.4919046988970975,
+    "quantiles_r": {
+      "min": 0.02880730090560055,
+      "p25": 0.16566779463824455,
+      "median": 0.24134033796570337,
+      "p75": 0.5131675918011621,
+      "max": 2.2839720691181538
+    },
+    "with_missing_15m_before": 0,
+    "overshoot_r_after_missing_15m": 0.0,
+    "crossed_inside_previous": 12,
+    "with_1m": 12,
+    "overshoot_r_15m_on_1m_trades": 5.90285638676517,
+    "overshoot_r_1m": 3.389554207225966,
+    "sampling_share": 0.4257772872764267
+  },
+  "b05a-decision-funnel-20261203T082331Z-confirmation-trades.csv": {
+    "stops": 12,
+    "past_threshold": 10,
+    "threshold_r": 0.05,
+    "overshoot_r_total": 4.371079344799946,
+    "overshoot_r_mean": 0.36425661206666216,
+    "quantiles_r": {
+      "min": 0.02880730090560055,
+      "p25": 0.16798664822763182,
+      "median": 0.29013594146204924,
+      "p75": 0.5168205040643687,
+      "max": 1.1755769512477536
+    },
+    "with_missing_15m_before": 0,
+    "overshoot_r_after_missing_15m": 0.0,
+    "crossed_inside_previous": 12,
+    "with_1m": 12,
+    "overshoot_r_15m_on_1m_trades": 4.371079344799946,
+    "overshoot_r_1m": 2.3840758833385567,
+    "sampling_share": 0.45457959115412255
+  }
+}
