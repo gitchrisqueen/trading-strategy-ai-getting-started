@@ -148,8 +148,18 @@ the random runs hold for a shorter time than the strategy, and the lone trades s
   decision time costs 6.6% to enter at 1x. Buy-and-hold pays that; the 0x rows show it without. Random trades entered on the first day
   pay it too (about 0.3% of draws).
 - **The execution prices are the USDC.e proxy pool's** ([v1-trades.md](./v1-trades.md)), the same series the strategy used for fills.
-- **No holdout.** Nothing after 2024-06-10 is requested or read: `fetch` asks the API for the window and cuts the result to it, `run` refuses
+- **No holdout.** By default nothing after 2024-06-10 is requested or read (`--end` may move the window, never into the final 12 months): `fetch` asks the API for the window and cuts the result to it, `run` refuses
   a candle file with a candle outside it, and both refuse an end date inside the final 12 months.
+- **Two modes, one hypothesis.** The limit and confirmation runs share most of their trades, so their percentiles are not independent looks.
+  Count them as one when tallying the gate across trials.
+- **Drawdown and Sharpe.** Both use the 4h marks (opens), not intrabar lows, so drawdowns are understated for the strategy and for
+  buy-and-hold alike; the strategy is flat about 69% of the time, which lowers its volatility and so raises its Sharpe relative to a
+  position held all the time. There is no confidence interval on the strategy's own mean net R: only its percentile and p-value are given.
+  The Kolmogorov-Smirnov critical value assumes independent samples, and random holds within a run are not, so read it as a rough guide.
+- **Reruns.** The ledger records the code commit and the sha256 of every input and output, not the numpy or pandas version; the seeded
+  random stream is only guaranteed within one numpy version. The two data files are not committed, so a rerun needs a fresh `fetch`
+  and a key; compare the new files' sha256 with the ledger line before comparing numbers. `compare` raises `ValueError` for a trade
+  log with no priced closed trade and `WindowTooCrowded` when a window cannot hold the trades: a caller (B07, per fold) must handle both.
 - **Time.** Measured once by hand on 2026-12-03, not reproduced by CI: 1,000 seeds for each of two entry modes took about 30 seconds in total
   on a loaded host.
 
@@ -159,14 +169,19 @@ the random runs hold for a shorter time than the strategy, and the lone trades s
 needs only pandas and numpy. From the repository root:
 
 ```shell
+DATA="$(mktemp -d)"
 TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binance.vision \
-.venv/bin/python -m strategies.supply_demand_v1.run_baselines fetch --data-dir "$(mktemp -d)"
+.venv/bin/python -m strategies.supply_demand_v1.run_baselines fetch --data-dir "$DATA"   # prints the data dir
 
-.venv/bin/python -m strategies.supply_demand_v1.run_baselines run --data-dir <the folder fetch wrote> \
+.venv/bin/python -m strategies.supply_demand_v1.run_baselines run --data-dir "$DATA" \
   --trade-log limit=docs/results/b05/<limit trade log>.csv \
   --trade-log confirmation=docs/results/b05/<confirmation trade log>.csv \
   --purpose "<why this run>"
 ```
+
+Supply the key without leaving it in shell history (a secrets manager's run command, or an environment file you source). `TS_CACHE_PATH`
+sets where the data client caches downloads. The ledger and output files are named after the current branch unless `--writer` is given:
+pass `--writer b06-baselines` to append to this task's ledger file from another branch.
 
 `run` refuses uncommitted code unless `--allow-dirty` is given (recorded), writes `docs/results/b06/<writer>-<time>-<mode>-baselines.json`
 and appends one line per mode to `strategies/supply_demand_v1/trials/<writer>.jsonl`. The ledger line holds the headline numbers, the

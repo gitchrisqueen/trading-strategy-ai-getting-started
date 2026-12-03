@@ -4,15 +4,17 @@ Two steps, so the second needs neither the framework nor a key:
 
     # 1. fetch: framework environment and an API key in the environment (never in a file). Writes the 15m candles
     #    of the execution pool for the window and the cost pool's daily TVL to --data-dir.
+    DATA="$(mktemp -d)"
     TRADING_STRATEGY_API_KEY=<key> BASE_BINANCE_API_URL=https://data-api.binance.vision \\
-        .venv/bin/python -m strategies.supply_demand_v1.run_baselines fetch --data-dir "$(mktemp -d)"
+        .venv/bin/python -m strategies.supply_demand_v1.run_baselines fetch --data-dir "$DATA"
 
     # 2. run: pure Python. Reads those files and one trade log per entry mode, writes one JSON file per mode and
     #    appends one ledger line per mode.
-    .venv/bin/python -m strategies.supply_demand_v1.run_baselines run --data-dir <same folder> \\
+    .venv/bin/python -m strategies.supply_demand_v1.run_baselines run --data-dir "$DATA" \\
         --trade-log limit=<trade log csv> --trade-log confirmation=<trade log csv> --purpose "<why this run>"
 
-Window guard: nothing after 2024-06-10 is requested or read, whatever the trade log says. The fetch asks the
+Window guard: by default nothing after 2024-06-10 is requested or read, whatever the trade log says; --end may
+move it, but never into the final 12 months. The fetch asks the
 API for the window only and cuts the result to it; ``run`` refuses a candle file that holds a candle outside it.
 See docs/v1-baselines.md.
 """
@@ -86,6 +88,7 @@ def fetch(args) -> None:
                                                "end": end.isoformat()}, indent=2) + "\n")
     print(f"15m candles: {len(frame)} from {frame['timestamp'].min()} to {frame['timestamp'].max()}; "
           f"TVL samples: {len(tvl)}; pool fee {fee_bps} bps")
+    print(f"data dir: {out.resolve()}")
 
 
 def load_inputs(data_dir: Path, start: pd.Timestamp, end: pd.Timestamp):
