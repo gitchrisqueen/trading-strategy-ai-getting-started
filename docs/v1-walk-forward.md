@@ -21,7 +21,7 @@ folds, the holdout, the parameter sets, the selection rule or the statistics of 
 judged, which the issue comment does not say. Reviewers asked for these additions; the readings of plan items 3 and 6 are the
 B07 builder's (the plan leaves their computation open), posted on issue #50
 ([comment](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/50#issuecomment-7374382571)) so the owner can
-change them before B08 runs. The owner had not replied when this was merged. Readings where the plan is silent are
+change them before B08 runs. As of 2026-12-03 the owner has not replied to it. Readings where the plan is silent are
 within the builder's remit for this task; changing one later means a pull request that changes the file, `PREREG_SHA256`, the
 test's `PINNED` and this table together, before B08 runs.
 
