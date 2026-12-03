@@ -44,8 +44,11 @@ class SupplyDemandParameters:
     (https://github.com/gitchrisqueen/trading-app/blob/master/wiki/TradingStrategyDoc_text_only.md,
     section 13) and the diagram rulebook
     (https://github.com/gitchrisqueen/trading-app/blob/master/wiki/StrategyRulesFromDiagrams.md).
-    Each comment says where a value comes from. "Research default" means the source gives
-    no value: it is a guess, untested.
+    Each rule parameter's comment says where its value comes from: "stated" (the source
+    gives it), "research default" (the source gives no value: a guess, untested), or "not
+    from the source" (an implementation choice). The blocks after "Trade Management" are not
+    rule functions of task B02; their values are implementation choices kept from earlier
+    code, not the source's, and later tasks revisit them.
     """
 
     # --- Candles (spec section 3) ---
@@ -101,23 +104,31 @@ class SupplyDemandParameters:
     # True turns every Sell cell of the decision table into Wait. The shared rules are unchanged.
     long_only: bool = False
 
-    # Trade Management (task B05 revisits these; not part of the B02 rule functions)
-    risk_pct: float = 0.02  # 2% of account per trade
-    breakeven_at_r: float = 2.0  # Move stop to BE at 2R
-    take_profit_at_r: float = 3.0  # Close position at 3R
-    min_reward_risk: float = 3.0  # Minimum R:R to consider trade
-    stop_buffer_pct: float = 0.001  # Buffer beyond distal for stop (0.1%)
+    # --- Trade Management. Not B02 rule functions: task B05 revisits these ---
+    # Not from the source: the md caps risk at 2% per trade; spec section 13's default is
+    # 0.01 (research default). 0.02 is the earlier code's value, kept until B05.
+    risk_pct: float = 0.02
+    breakeven_at_r: float = 2.0  # stated (md, Preset Plan #1: breakeven at 2R)
+    take_profit_at_r: float = 3.0  # stated (md, Preset Plan #1: take profit at 3R)
+    min_reward_risk: float = 3.0  # stated (md: target at least 3:1)
+    # Not from the source, and not spec section 12 item 19 (max(2 ticks, 0.1 x ATR)).
+    # The earlier code's 0.1% of price, kept until B05 sets the stop.
+    stop_buffer_pct: float = 0.001
 
-    # Multi-Timeframe Configuration. These defaults are not from the source; task B04 sets the
-    # timeframes (variant V1: weekly curve, daily trend, 4h zones).
+    # Multi-Timeframe Configuration. Not from the source (the md lists trader presets such as
+    # Daily / 60 / 15); task B04 sets the timeframes (variant V1: weekly curve, daily trend,
+    # 4h zones).
     htf_tf: str = "4h"  # Higher timeframe for curve analysis
     itf_tf: str = "1h"  # Intermediate timeframe for trend
     ltf_tf: str = "15m"  # Lower timeframe for zones and entry
     rtf_tf: Optional[str] = "5m"  # Refining timeframe (optional)
 
-    # Entry Mode
-    entry_mode: EntryMode = EntryMode.LIMIT  # LIMIT or CONFIRMATION
+    # Entry Mode: limit at the proximal line (spec section 10, research default, medium
+    # confidence). CONFIRMATION is the other mode.
+    entry_mode: EntryMode = EntryMode.LIMIT
 
+    # --- Not from the source: implementation choices kept from earlier code. Task B03 sets
+    # costs; task B05 sets order handling. ---
     # Trading Costs
     fees_bps: float = 10.0  # Trading fees in basis points (default 10 bps = 0.1%)
     slippage_bps: float = 5.0  # Slippage in basis points (default 5 bps = 0.05%)
@@ -125,18 +136,18 @@ class SupplyDemandParameters:
     # Limit Order Configuration
     ttl_bars: Optional[int] = 10  # Time-to-live in bars for limit orders (None = no expiry)
 
-    # RTF Entry Refinement Configuration
+    # RTF Entry Refinement Configuration (not in the source)
     rtf_refinement_enabled: bool = False  # Enable RTF entry refinement stage
     rtf_refinement_rule: str = "engulfing"  # "engulfing", "rejection", or "micro_break"
     rtf_refinement_lookback: int = 2  # Number of candles for refinement context
 
-    # RTF Rejection Rule Parameters (configurable thresholds)
+    # RTF Rejection Rule Parameters (not in the source)
     rejection_min_wick_ratio: float = 0.40  # Minimum wick/range ratio (default 0.40 = 40%)
     rejection_max_body_ratio: float = 0.50  # Maximum body/range ratio (default 0.50 = 50%)
     rejection_require_close_in_direction: bool = True  # Require close in directional half
     rejection_require_touch_zone: bool = True  # Require candle to touch zone boundary
 
-    # Zone Attempt Tracking & Cooldown
+    # Zone Attempt Tracking & Cooldown (not in the source)
     max_attempts_per_zone: int = 1  # Maximum order placement attempts per zone (1 = no retries)
     cooldown_bars: Optional[int] = None  # Cooldown period before allowing retry (None = no cooldown)
 
@@ -769,13 +780,22 @@ def curve_location(
 def curve_location_at(
     candles: Any,
     parameters: SupplyDemandParameters,
-    as_of_idx: Optional[int] = None
+    as_of_idx: Optional[int] = None,
+    price: Optional[float] = None
 ) -> CurveLocation:
-    """The curve on the HTF candles as of ``as_of_idx``; price is that candle's close (spec 12 item 6)."""
+    """The curve on the HTF candles as of ``as_of_idx``.
+
+    ``price`` is the current price. Spec section 12 item 6 makes it the close of the last
+    closed LTF candle; the caller passes that. When it is omitted, the close of the HTF
+    candle at ``as_of_idx`` stands in for it. That stand-in is not the spec's rule; it is
+    what a single-timeframe caller (and the golden fixtures, whose last HTF close is the
+    price) can supply.
+    """
     end = _as_of(candles, as_of_idx)
     if end < 0:
         return CurveLocation.UNKNOWN
-    price = candles[end]['close']
+    if price is None:
+        price = candles[end]['close']
     supply, demand = find_nearest_fresh_zones_htf(candles, price, parameters, end)
     return curve_location(price, supply, demand)
 
@@ -864,17 +884,21 @@ def classify_trend(
     tolerance: Optional[float] = None,
     atr_period: int = 14,
     equal_tolerance_atr: float = 0.25,
-    as_of_idx: Optional[int] = None
+    as_of_idx: Optional[int] = None,
+    pivot_len: int = 2
 ) -> TrendDirection:
     """Classify the last 2 of the given pivot highs and lows (spec section 7).
 
     ``tolerance`` defaults to ``equal_tolerance_atr`` x ATR as of ``as_of_idx`` (default: the
-    last candle given). Pivots after ``as_of_idx`` are ignored. Fewer than 2 pivots of a side
-    gives UNKNOWN. Returns a TrendDirection member, never a string.
+    last candle given). A pivot at index i is confirmed only once the ``pivot_len`` candles
+    after it have closed, so only pivots with i <= as_of_idx - pivot_len are used, whatever
+    list the caller passes. Fewer than 2 pivots of a side gives UNKNOWN. Returns a
+    TrendDirection member, never a string.
     """
     end = _as_of(candles, as_of_idx)
-    highs = [i for i in pivot_highs if i <= end]
-    lows = [i for i in pivot_lows if i <= end]
+    last_confirmed = end - pivot_len
+    highs = [i for i in pivot_highs if i <= last_confirmed]
+    lows = [i for i in pivot_lows if i <= last_confirmed]
     if len(highs) < 2 or len(lows) < 2:
         return TrendDirection.UNKNOWN
     if tolerance is None:
@@ -1319,7 +1343,8 @@ def calculate_body_and_range(
 
 def detect_pivot_highs_lows(
     candles: Any,
-    lookback: int = 5
+    lookback: int = 5,
+    as_of_idx: Optional[int] = None
 ) -> Tuple[List[int], List[int]]:
     """Detect pivot high and low points in price data
     
@@ -1329,19 +1354,25 @@ def detect_pivot_highs_lows(
     Args:
         candles: OHLC candle data
         lookback: Number of candles to look back/forward for confirmation
+        as_of_idx: last candle that may be read (default: the last candle given). Only
+            pivots confirmed by then (index <= as_of_idx - lookback) are returned.
     
     Returns:
         Tuple of (pivot_high_indices, pivot_low_indices)
+
+    Older strict-both-sides pivot rule, kept for the CSV backtester. The rulebook trend uses
+    ``find_confirmed_pivots``.
     """
     pivot_highs = []
     pivot_lows = []
+    n = _as_of(candles, as_of_idx) + 1
     
     # Need at least lookback*2 + 1 candles to detect a pivot
-    if len(candles) < lookback * 2 + 1:
+    if n < lookback * 2 + 1:
         return pivot_highs, pivot_lows
     
     # Scan for pivots (cannot detect in first/last 'lookback' candles)
-    for i in range(lookback, len(candles) - lookback):
+    for i in range(lookback, n - lookback):
         current_high = candles[i]['high']
         current_low = candles[i]['low']
         

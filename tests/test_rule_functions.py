@@ -59,6 +59,20 @@ class TestCurveEdges:
         assert core.classify_curve(130, 122, 92) == CurveLocation.HIGH   # above supply proximal
         assert core.classify_curve(80, 122, 92) == CurveLocation.LOW     # below demand proximal
 
+    def test_curve_at_takes_the_ltf_price(self):
+        rows = [
+            [110, 111, 100, 101], [101, 102, 91, 92], [92, 94, 89, 91], [91, 93, 88, 92],
+            [92, 102, 91, 101], [101, 112, 100, 111], [111, 123, 110, 122],
+            [122, 126, 120, 123], [123, 125, 119, 122], [122, 123, 112, 113],
+        ]
+        c = [{"open": o, "high": h, "low": l, "close": cl} for o, h, l, cl in rows]
+        p = core.SupplyDemandParameters()
+        # Supply proximal 122, demand proximal 92: the HTF close 113 is High
+        assert core.curve_location_at(c, p) == CurveLocation.HIGH
+        # The LTF close the caller passes decides instead (spec 12 item 6)
+        assert core.curve_location_at(c, p, price=97) == CurveLocation.LOW
+        assert core.curve_location_at(c, p, price=107) == CurveLocation.EQUILIBRIUM
+
     def test_unknown(self):
         assert core.classify_curve(100, None, 92) == CurveLocation.UNKNOWN
         assert core.classify_curve(100, 122, None) == CurveLocation.UNKNOWN

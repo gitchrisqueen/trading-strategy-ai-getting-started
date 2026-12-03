@@ -145,6 +145,22 @@ def test_pivots_and_trend(seed):
 
 
 @pytest.mark.parametrize("seed", SEEDS)
+def test_classify_trend_with_whole_series_pivots(seed):
+    """A caller may pass pivots found by scanning the whole series; classify_trend must still
+    use only pivots confirmed by T (index <= T - pivot_len)"""
+    def fn(c, t):
+        highs, lows = core.detect_pivot_highs_lows(c, PARAMS.pivot_len)  # no time bound on purpose
+        return core.classify_trend(highs, lows, c, as_of_idx=t, pivot_len=PARAMS.pivot_len)
+    three_ways(fn, seed)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_detect_pivot_highs_lows_as_of(seed):
+    three_ways(lambda c, t: core.detect_pivot_highs_lows(c, 2, t), seed)
+    three_ways(lambda c, t: core.detect_pivot_highs_lows(c, 5, t), seed)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
 def test_candle_classification(seed):
     # Per-candle functions: the flags up to T come from the candles up to T only
     three_ways(lambda c, t: (core.identify_boring_candles(c[:t + 1]),
