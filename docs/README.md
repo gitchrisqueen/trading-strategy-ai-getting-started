@@ -18,6 +18,7 @@ This directory contains comprehensive documentation for the Trading Strategy AI 
 - **[environment.md](./environment.md)** - Reproducible install with the pinned framework, API key rules, Binance host note
 - **[data-coverage.md](./data-coverage.md)** - Date range, candle count and gaps for the DEX and Binance series the supply/demand plan needs (2026-12-03)
 - **[mtf-indicators.md](./mtf-indicators.md)** - Weekly curve, daily trend and 4h zones for supply/demand variant V1, closed bars only, and how to run the indicator load proof
+- **[dex-cost-model.md](./dex-cost-model.md)** - DEX cost model (pool fee, price impact from TVL, gas, stop penalty), the 0x/1x/2x sweep, break-even win rate and pool capacity
 
 ### Repository Structure
 
