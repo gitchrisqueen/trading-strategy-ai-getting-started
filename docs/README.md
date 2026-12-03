@@ -22,6 +22,7 @@ This directory contains comprehensive documentation for the Trading Strategy AI 
 - **[v1-trades.md](./v1-trades.md)** - Variant V1 trade rules (`decide_trades`), the trade log, the trial ledger and how to run the backtest; one in-sample run (2026-12-03)
 - **[v1-baselines.md](./v1-baselines.md)** - Buy-and-hold and random-entry baselines (1,000 seeds) for V1, the exit replay check, how each number is computed, its limits and one in-sample run (2026-12-03)
 - **[v1-walk-forward.md](./v1-walk-forward.md)** - The pre-registered walk-forward design for V1 (folds, holdout lock, selection rule, statistics), the runner, how B08 runs it once, its limits and a mechanics demonstration (2026-12-03); no out-of-sample result
+- **[v1-go-no-go.md](./v1-go-no-go.md)** - The V1 go/no-go report (task B08): verdict no-go, the section 6 gate item by item, metrics by fold and year, costs, baselines, limits and both runs (2026-12-03); holdout and V2 not run
 - **[dex-venue-survey.md](./dex-venue-survey.md)** - Venue and liquidity survey for V1: which Uniswap v3 pools on Arbitrum, Base and Ethereum mainnet can carry it, the selection criteria and the recommendation (2026-12-03)
 
 ### Repository Structure
