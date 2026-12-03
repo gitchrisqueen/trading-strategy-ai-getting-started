@@ -181,7 +181,7 @@ Then commit the ledger file (`strategies/supply_demand_v1/trials/<branch>.jsonl`
 
 **How long.** The real run is 24 backtests, on training windows of 12 to 27 months and test windows of 3 months, then the
 statistics. On the machine used for the demonstration (8 shared cores) a backtest took 47 to 69 seconds for 3 to 9 months, B05's
-took 64 to 98 seconds for 12 months, and the demonstration's statistics (3 series, 1,000 random seeds per span) took about 80
+took 64 to 98 seconds for 12 months, and the demonstration's statistics (3 series, 1,000 random seeds per span) took under 40
 seconds. Estimate, not measured: 30 to 60 minutes in all. Progress: each backtest appends one line to the ledger file as it ends;
 a run with no new line for 10 minutes is worth checking.
 
@@ -228,21 +228,24 @@ There is no resume: a retry runs all 24 backtests again.
 
 **A mechanics check, not a result.** Every window lies inside 2023-06-11 to 2024-06-09, the in-sample window B05 already read
 (its end, 2024-06-10 00:00, is exclusive), with default parameters except the entry mode. Nothing after that was loaded; no test
-fold of the pre-registration and nothing in the final holdout was read. Configuration `walk_forward_demo.json` (sha256
-`b248746550e85a7fa7986a70bb2869eb5c261b2d90d093ca2ec52dc3d17fdb1a`): six months of training, then two test folds, 2023-12-11 to
-2024-03-10 and 2024-03-11 to 2024-06-09 (labelled short). Run `v1-walk-forward-demo-20261203T091640Z`, code commit `5826d4b` (branch commit);
-ledger `strategies/supply_demand_v1/trials/b07-walk-forward.jsonl`, lines 4 to 13; outputs in
-`docs/results/walk-forward/v1-walk-forward-demo-20261203T091640Z/`.
+fold of the pre-registration and nothing in the final holdout was read. Configuration `walk_forward_demo.json`: six months of
+training, then two test folds, 2023-12-11 to 2024-03-10 and 2024-03-11 to 2024-06-09 (labelled short). Ledger
+`strategies/supply_demand_v1/trials/b07-walk-forward.jsonl`; outputs in `docs/results/walk-forward/<run id>/`.
 
-An earlier attempt (lines 1 to 3, kept) stopped at its first backtest: the framework refuses a backtest whose end is after the
-universe's load end, and that version loaded the universe to one second before the end. The runner now loads it to the end and
-drops the candles that open there. The second run needed `--rerun-reason`, which line 4 records.
+| Ledger lines | Run | Code commit (branch) | Configuration sha256 | What happened |
+|---|---|---|---|---|
+| 1 to 3 | `v1-walk-forward-demo-20261203T091357Z` | `ff3f468` | `b2487465...` | Stopped at its first backtest: the framework refuses a backtest whose end is after the universe's load end, and that version loaded the universe to one second before the end. Fixed in `105ac61`: load to the end and drop the candles that open there |
+| 4 to 13 | `v1-walk-forward-demo-20261203T091640Z` | `5826d4b` | `b2487465...` | Finished; `--rerun-reason` recorded in line 4 |
+| 14 to 23 | `v1-walk-forward-demo-20261203T093650Z` | `b3e383b` | `f6ee43a6...` | Finished after review round 1 added the gate check, the `open_at_end` sensitivity and the leave-one-year-out figures (configuration gained `primary` and `gate`); reason recorded in line 14 |
+
+The two finished runs gave the same trades and the same figures, digit for digit. The figures below are from the last run.
 
 What it shows works:
 
 - **Order and ledger.** Per fold, both modes on training, the selection, then both modes on the test fold: 8 backtests, one line
   each, between a `started` and a `finished` line. Parameter sets tried, read from the ledger: 2 in this run and 2 across every
-  ledger file of the family; the hashes (`8b001e85...` limit, `e45e37c2...` confirmation) are those of the B05 runs.
+  ledger file of the family; the hashes (`8b001e85...` limit, `e45e37c2...` confirmation) are those of the B05 runs. A backtest
+  took 47 to 62 seconds and the whole run 7 minutes 41 seconds.
 - **Selection.** Fold 1: 13 training trades in each mode, mean net R at 1x 0.164 (limit) against -0.016 (confirmation): limit.
   Fold 2: 23 and 22 trades, 0.632 against 0.615: limit.
 - **Consistency with B05.** Fold 2's training window is B05's window up to 2024-03-10, and every B05 trade opened before March
@@ -251,6 +254,10 @@ What it shows works:
 - **A fold with no trade.** Fold 2's test window (March to June 2024) had no entry in either mode (the curve said Wait; B05a). It
   is reported with 0 trades, an empty bootstrap interval, baselines status `no_trades`, buy-and-hold still computed (-4.8% at 1x),
   and its 546 decisions in the funnel.
+- **The gate on the primary series** (selected, pooled): item 1 `fail` (bootstrap low -0.343), item 2 `fail` (94.7th
+  percentile), item 3 `undefined`, item 4 `fail` (10 trades), item 5 `pass` (drawdown 3.9%), item 6 `undefined`.
+- **Sensitivities.** No trade was open at a fold's end, so the `open_at_end` figure equals the closed-trade mean. Leaving 2023 out
+  leaves 6 trades with mean net R at 1x 2.214; leaving 2024 out leaves 4 with -0.214.
 
 | Series | Trades (fold 1 + 2) | Win rate | Mean net R at 1x | 95% bootstrap interval at 1x | Random-entry percentile at 1x | Max drawdown at 1% risk, 1x |
 |---|---|---|---|---|---|---|
