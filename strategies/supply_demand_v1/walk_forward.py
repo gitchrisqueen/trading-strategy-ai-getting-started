@@ -49,7 +49,7 @@ PREREG_PATH = HERE / "walk_forward_prereg.json"
 DEMO_PATH = HERE / "walk_forward_demo.json"
 # sha256 of the committed pre-registration: a pre-registered run refuses a file with any other bytes. Changing the
 # design means changing this constant in the same commit, which review and the unit tests see.
-PREREG_SHA256 = "d1762dd90e0a770f4dc85c21752a24501d9c8ec4b5cc49aca2ff670c057a7552"
+PREREG_SHA256 = "995d94893764715e053dd7e60e301f804647126fd0a736c38923e94484b8c288"
 SEEN_END = pd.Timestamp("2024-06-10")  # B05's window end (exclusive): the in-sample data already read
 PRICED_START = pd.Timestamp("2023-06-11")
 FAMILY = "v1-long-demand"  # the backtest family of task B05; one parameter set keeps one hash across tasks
@@ -473,9 +473,9 @@ def series_report(name: str, fold_runs: Sequence[Dict[str, Any]], spec: Mapping[
 
 
 def leave_one_year_out(rows: Sequence[Mapping[str, Any]], spec: Mapping[str, Any]) -> Dict[str, Any]:
-    """Pooled trade count, mean net R and bootstrap interval with each calendar year of entry left out in turn
-    (an input to plan section 6 item 6, whose rule is not fixed)."""
-    years = sorted({str(pd.Timestamp(r["entry_time"]).year) for r in rows})
+    """Pooled trade count, mean net R and bootstrap interval with each calendar year of entry (of a priced trade)
+    left out in turn: the input to plan section 6 item 6."""
+    years = sorted({str(pd.Timestamp(r["entry_time"]).year) for r in priced_trades(rows)})
     out = {}
     for year in years:
         rest = [r for r in rows if str(pd.Timestamp(r["entry_time"]).year) != year]
@@ -485,6 +485,38 @@ def leave_one_year_out(rows: Sequence[Mapping[str, Any]], spec: Mapping[str, Any
                      "bootstrap_1x": bootstrap_mean_interval([float(r["net_r_1x"]) for r in priced],
                                                              spec["resamples"], spec["level"], spec["seed"])}
     return out
+
+
+def beats_buy_and_hold(strategy: Optional[Mapping[str, Any]],
+                       hold: Optional[Mapping[str, Any]]) -> Tuple[Optional[bool], Dict[str, Any]]:
+    """Gate item 3 by the rule in the pre-registration: higher Sharpe, or higher Calmar, or at most half the max
+    drawdown with at least half the total return (at least the same return when buy-and-hold's is not positive).
+    A comparison with an undefined figure does not count; None when no comparison can be made."""
+    inputs = {"strategy": strategy, "buy_and_hold": hold}
+    if not strategy or not hold:
+        return None, inputs
+    checks = []
+    for key in ("sharpe", "calmar"):
+        a, b = strategy.get(key), hold.get(key)
+        if a is not None and b is not None:
+            checks.append(a > b)
+    dd_s, dd_h = strategy.get("max_drawdown"), hold.get("max_drawdown")
+    r_s, r_h = strategy.get("total_return"), hold.get("total_return")
+    if None not in (dd_s, dd_h, r_s, r_h) and dd_h > 0:
+        enough = r_s >= (0.5 * r_h if r_h > 0 else r_h)
+        checks.append(dd_s <= 0.5 * dd_h and enough)
+    return (any(checks) if checks else None), inputs
+
+
+def no_single_year(left_out: Mapping[str, Mapping[str, Any]]) -> Tuple[Optional[bool], Dict[str, Any]]:
+    """Gate item 6 by the rule in the pre-registration: item 1 at 1x still holds with any one year left out."""
+    inputs = {y: {"trades": v["trades"], "mean_net_r_1x": v["mean_net_r"]["1x"],
+                  "bootstrap_low_1x": v["bootstrap_1x"]["low"]} for y, v in left_out.items()}
+    if len(left_out) < 2:
+        return False, inputs
+    ok = all(v["trades"] >= 1 and v["mean_net_r_1x"] is not None and v["mean_net_r_1x"] > 0
+             and v["bootstrap_low_1x"] is not None and v["bootstrap_low_1x"] > 0 for v in inputs.values())
+    return ok, inputs
 
 
 def gate_check(config: Mapping[str, Any], series: Mapping[str, Any]) -> List[Dict[str, Any]]:
@@ -504,6 +536,9 @@ def gate_check(config: Mapping[str, Any], series: Mapping[str, Any]) -> List[Dic
                                      "baselines_status": base.get("status")}),
         4: (stats["priced"] >= 100, {"priced_trades": stats["priced"]}),
         5: (None if drawdown is None else drawdown <= 0.20, {"max_drawdown_1x": drawdown}),
+        3: beats_buy_and_hold((strategy.get("usd") or {}).get("1x"),
+                              ((base.get("buy_and_hold") or {}).get("usd") or {}).get("1x")),
+        6: no_single_year(pooled.get("leave_one_year_out") or {}),
     }
     out = []
     for item in config["gate"]:

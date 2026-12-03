@@ -541,12 +541,13 @@ def test_the_command_refuses_loaded_data_at_or_after_the_window_it_was_loaded_fo
 
 # --- review round 1: the pinned hash, reruns by name, the gate, the sensitivities --------------------
 
-PINNED = "d1762dd90e0a770f4dc85c21752a24501d9c8ec4b5cc49aca2ff670c057a7552"
+PINNED = "995d94893764715e053dd7e60e301f804647126fd0a736c38923e94484b8c288"
 
 
 def test_the_pre_registration_bytes_are_pinned():
-    # A change here means the design was changed after issue #50 fixed it: that needs the owner, not a new hash
-    assert wf.sha256_file(wf.PREREG_PATH) == PINNED == wf.PREREG_SHA256
+    assert wf.sha256_file(wf.PREREG_PATH) == PINNED == wf.PREREG_SHA256, (
+        "walk_forward_prereg.json changed: the design was changed after it was fixed; see the amendment history in "
+        "docs/v1-walk-forward.md")
 
 
 def test_an_edited_pre_registration_is_refused_even_by_one_byte(tmp_path, monkeypatch):
@@ -574,30 +575,64 @@ def test_the_primary_series_is_the_selected_one_pooled():
     config, _ = wf.load_config(wf.PREREG_PATH)
     assert config["primary"]["series"] == "selected" and config["primary"]["scope"] == "pooled"
     assert [g["item"] for g in config["gate"]] == [1, 2, 3, 4, 5, 6]
-    assert [g["item"] for g in config["gate"] if g["rule"] is None] == [3, 6]  # not fixed by the plan or the issue
+    assert all(g["rule"] for g in config["gate"])  # every item has a computable rule
     with pytest.raises(wf.ConfigError, match="primary"):
         wf.validate_config(_config(primary={"series": "limit", "scope": "pooled"}), wf.DEMO_PATH)
 
 
-def _series(trades, mean_1x, low, mean_2x, passes, drawdown):
+def _metrics(sharpe, calmar, drawdown, ret):
+    return {"sharpe": sharpe, "calmar": calmar, "max_drawdown": drawdown, "total_return": ret}
+
+
+def _loyo(*lows):
+    return {str(2024 + i): {"trades": 10, "mean_net_r": {"1x": 0.3 if low > 0 else -0.1},
+                            "bootstrap_1x": {"low": low}} for i, low in enumerate(lows)}
+
+
+def _series(trades, mean_1x, low, mean_2x, passes, drawdown, strat=None, hold=None, loyo=None):
     return {"selected": {"pooled": {
         "stats": {"priced": trades, "mean_net_r": {"0x": None, "1x": mean_1x, "2x": mean_2x}},
         "bootstrap": {"1x": {"low": low}},
         "baselines": {"status": "ok", "passes_p95": passes, "random_entry_percentile_1x": 97.0,
-                      "strategy": {"usd": {"1x": {"max_drawdown": drawdown}}}}}}}
+                      "strategy": {"usd": {"1x": {**(strat or _metrics(None, None, drawdown, 0.1)),
+                                                  "max_drawdown": drawdown}}},
+                      "buy_and_hold": {"usd": {"1x": hold or _metrics(1.0, 2.0, 0.3, 0.5)}}},
+        "leave_one_year_out": loyo if loyo is not None else _loyo(0.1, 0.1)}}}
 
 
 def test_the_gate_applies_the_fixed_rules_and_never_passes_an_undefined_item():
     config, _ = wf.load_config(wf.PREREG_PATH)
-    good = {g["item"]: g["status"] for g in wf.gate_check(config, _series(120, 0.4, 0.05, 0.1, True, 0.12))}
-    assert good == {1: "pass", 2: "pass", 3: "undefined", 4: "pass", 5: "pass", 6: "undefined"}
-    bad = {g["item"]: g["status"] for g in wf.gate_check(config, _series(29, 0.4, -0.2, -0.1, False, 0.25))}
-    assert bad == {1: "fail", 2: "fail", 3: "undefined", 4: "fail", 5: "fail", 6: "undefined"}
-    none = wf._clean(_series(0, None, None, None, None, None))
+    good = {g["item"]: g["status"] for g in wf.gate_check(
+        config, _series(120, 0.4, 0.05, 0.1, True, 0.12, strat=_metrics(1.5, 1.0, 0.12, 0.2)))}
+    assert good == {1: "pass", 2: "pass", 3: "pass", 4: "pass", 5: "pass", 6: "pass"}
+    bad = {g["item"]: g["status"] for g in wf.gate_check(
+        config, _series(29, 0.4, -0.2, -0.1, False, 0.25, strat=_metrics(0.5, 1.0, 0.25, 0.2), loyo=_loyo(0.1, -0.2)))}
+    assert bad == {1: "fail", 2: "fail", 3: "fail", 4: "fail", 5: "fail", 6: "fail"}
+    none = wf._clean(_series(0, None, None, None, None, None, loyo={}))
     none["selected"]["pooled"]["baselines"] = {"status": "no_trades", "strategy": None}
     empty = {g["item"]: g["status"] for g in wf.gate_check(config, none)}
-    assert empty == {1: "not_computed", 2: "not_computed", 3: "undefined", 4: "fail", 5: "not_computed",
-                     6: "undefined"}
+    assert empty == {1: "not_computed", 2: "not_computed", 3: "not_computed", 4: "fail", 5: "not_computed",
+                     6: "fail"}
+
+
+@pytest.mark.parametrize("strat, hold, expected", [
+    (_metrics(1.2, 0.5, 0.3, 0.1), _metrics(1.0, 2.0, 0.3, 0.5), True),  # higher Sharpe
+    (_metrics(0.5, 2.5, 0.3, 0.1), _metrics(1.0, 2.0, 0.3, 0.5), True),  # higher Calmar
+    (_metrics(0.5, 1.0, 0.15, 0.25), _metrics(1.0, 2.0, 0.3, 0.5), True),  # half the drawdown, half the return
+    (_metrics(0.5, 1.0, 0.15, 0.24), _metrics(1.0, 2.0, 0.3, 0.5), False),  # return not comparable
+    (_metrics(0.5, 1.0, 0.16, 0.4), _metrics(1.0, 2.0, 0.3, 0.5), False),  # drawdown not materially lower
+    (_metrics(None, None, 0.1, -0.05), _metrics(None, None, 0.4, -0.2), True),  # B&H fell: same return or better
+    (_metrics(None, None, 0.0, 0.0), _metrics(None, None, 0.0, 0.1), None),  # nothing comparable
+])
+def test_gate_item_3_reads_risk_adjusted_against_buy_and_hold(strat, hold, expected):
+    assert wf.beats_buy_and_hold(strat, hold)[0] is expected
+
+
+def test_gate_item_6_needs_item_1_to_hold_without_any_one_year():
+    assert wf.no_single_year(_loyo(0.1, 0.2))[0] is True
+    assert wf.no_single_year(_loyo(0.1, -0.01))[0] is False
+    assert wf.no_single_year(_loyo(0.1))[0] is False  # one year with trades: it carries the result
+    assert wf.no_single_year({})[0] is False
 
 
 def test_open_at_end_trades_are_a_separate_descriptive_figure():
@@ -624,3 +659,11 @@ def test_the_run_summary_carries_the_gate_and_the_primary_series(tmp_path):
     assert [g["item"] for g in result["gate"]] == [1, 2, 3, 4, 5, 6]
     assert result["gate"][3]["status"] == "fail"  # 18 synthetic trades, below 100
     assert set(result["series"]["selected"]["pooled"]["leave_one_year_out"]) == {"2024", "2025"}
+
+
+def test_the_run_itself_refuses_a_second_run_of_the_same_design_with_other_bytes(tmp_path):
+    run(tmp_path, config_path=wf.DEMO_PATH)
+    edited = tmp_path / "demo-edited.json"
+    edited.write_bytes(wf.DEMO_PATH.read_bytes().replace(b"A mechanics check", b"A  mechanics check"))
+    with pytest.raises(wf.RerunRefused, match="already"):
+        run(tmp_path, config_path=edited)

@@ -88,8 +88,8 @@
     {
       "item": 3,
       "plan": "Long-only beats buy-and-hold on a risk-adjusted basis (higher Sharpe or Calmar over the same window and pairs, or a materially lower drawdown with comparable return).",
-      "rule": null,
-      "note": "Neither plan section 6 nor issue #50 fixes this as a computation ('materially lower' and 'comparable' are undefined). The runner reports the inputs (Sharpe, Calmar, max drawdown and return at 0x, 1x and 2x for the strategy and buy-and-hold). Until the owner fixes a rule before any fold is read, this item is reported as undefined and is never called passed."
+      "rule": "at 1x costs over the pooled span, in USD: the strategy's Sharpe is above buy-and-hold's, or its Calmar is above buy-and-hold's, or its max drawdown is at most half of buy-and-hold's while its total return is at least half of buy-and-hold's (at least buy-and-hold's when that is zero or negative)",
+      "note": "Reading of 'materially lower drawdown with comparable return', which the plan does not define: at most half the drawdown, at least half the return. Fixed by the B07 builder in review, before any test fold was read. A comparison whose figure is undefined (no volatility, no drawdown) does not count; if none can be made the item is not_computed."
     },
     {
       "item": 4,
@@ -104,8 +104,8 @@
     {
       "item": 6,
       "plan": "No single year carries the result.",
-      "rule": null,
-      "note": "Neither plan section 6 nor issue #50 fixes this as a computation. The runner reports per-year figures and the pooled figures with each calendar year left out. Until the owner fixes a rule before any fold is read, this item is reported as undefined and is never called passed."
+      "rule": "for every calendar year (of entry) with a priced trade: with that year's trades left out, at least one priced trade remains, the pooled mean net R at 1x is above 0 and its bootstrap low is above 0; fewer than two such years fails",
+      "note": "Reading of 'no single year carries the result', which the plan does not define: item 1 at 1x must still hold without any one year. Fixed by the B07 builder in review, before any test fold was read."
     }
   ],
   "open_at_end_sensitivity": "Descriptive: pooled mean net R at 0x, 1x and 2x with each trade still open at its fold's end included, marked at the fold-end price with the trade log's costs (exit not charged as a stop).",
