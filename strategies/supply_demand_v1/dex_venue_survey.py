@@ -6,13 +6,14 @@ Arbitrum, Base and Ethereum mainnet, and reports which could carry V1. It runs n
 strategy result. Costs come from `dex_cost_model` and `dex_cost_sweep`, which this module calls and does not
 copy.
 
-The selection criteria are fixed here, in `SurveyCriteria`, before any result is read, and are applied by
-`evaluate` and `select_per_asset` without looking at costs:
+The selection criteria are in `SurveyCriteria` and are applied by `evaluate` and `select_per_asset` without
+looking at costs. The author states that criteria 1 and 2 were chosen before the results were read; the 30-sample
+rule in criterion 2 was added after the first review round:
 
 1. Priced history: the window in which a pool has both a 4h candle and a usable TVL sample is at least
    12 months of training + 4 test folds of 3 months + 12 months of final holdout = 36 months.
 2. Liquidity: the median daily TVL of every calendar year that the window touches is at least $20M (the
-   plan's section 6, item 4).
+   plan's section 6, item 4), each median on at least 30 daily samples.
 
 A pool that meets both qualifies. For each asset the qualifying pool with the highest worst-year median TVL is
 chosen (ties: longer window, then key). A cross pool (WBTC/WETH) is considered only when no dollar pool

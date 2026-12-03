@@ -323,6 +323,8 @@ On Arbitrum gas is 1.1% to 1.6% of cost for the native pool at $0.05 and 0.6% to
 ## Limits
 
 - **TVL is not in-range liquidity.** Uniswap v3 liquidity is concentrated. The data gives total value locked per day, and no tick data. A $23M pool may hold far less liquidity near the price, or more. The concentration factors 10 and 50 only show how far the answer moves. A keyless public source for the pool's in-range liquidity (an RPC read of the pool's current liquidity and ticks) would settle this; it is a follow-up and was not built here.
+- **The result depends on the floor.** The native pool's worst year (2023) is $23.0M, so it passes at $20M and would fail at $30M on that year alone; it passes at a $15M floor too. No other pool is within reach of $20M under the default query.
+- **Volume is pool volume, not capacity.** The yearly volume column is the median of daily sums of 4h candle volume; it says nothing about volume at an executable price.
 - **The floor is a plan value, not derived from order size.** With the model's price impact, a $5,000 swap in a $20M pool costs about 5 bps per swap (2 x 5,000 / 20,000,000), against a stop of 200 bps.
 - **The break-even figures are a lower bound on cost, not a forecast.** The price-impact term uses total TVL, with no in-range liquidity (B03's model), and the sweep prices each pool alone.
 - **Venue choice used holdout-period TVL, and one pool was picked out of 70.** The criteria read the whole window, including the final 12 months, so the chosen pool's holdout-period liquidity is by construction not independent evidence. Any later V1 result should say so.

@@ -618,7 +618,7 @@ def test_the_sample_rule_is_inclusive_and_skipped_when_counts_are_unknown():
 
 
 def test_build_stats_records_the_sample_counts_and_applies_the_rule():
-    # a pool with deep TVL for 4 years, window starting Dec 22 2022: 2022 has only 9 samples in the window
+    # a pool with deep TVL for 4 years, window starting Dec 22 2022: 2022 has only 10 samples in the window
     data = series(D(2022, 12, 21), 1500, 40_000_000)
     cand = stats_for(D(2024, 1, 1), D(2024, 1, 2), {}).candidate
     s = build_stats(cand, data)
@@ -636,3 +636,13 @@ def test_rank_key_orders_fee_tiers_as_numbers_not_strings():
 
     ordered = sorted(verdicted(pool(30), pool(5)), key=lambda sv: rank_key(*sv))
     assert [s.candidate.fee_bps for s, _ in ordered] == [5, 30]
+
+
+def test_a_single_sample_calendar_year_fails_the_sample_rule():
+    base = stats_for(D(2022, 12, 31), D(2026, 12, 31), {y: 40e6 for y in range(2022, 2027)})
+    one = CandidateStats(**{**base.__dict__, "yearly_samples": {2022: 1, 2023: 365, 2024: 366, 2025: 365, 2026: 364}})
+    v = evaluate(one)
+    assert not v.liquidity_ok and v.failing_years == (2022,)
+    # and through the real counting: one sample in the first calendar year of the window
+    stamps = [D(2022, 12, 31) + i * DAY for i in range(1500)]
+    assert samples_by_year(stamps, [40e6] * 1500, D(2022, 12, 31), D(2022, 12, 31) + 1500 * DAY)[2022] == 1
