@@ -161,12 +161,38 @@ def sd_mtf_indicator(
     pair=None,
     base_timeframe: str = "4h",
     zone_candles_path: Optional[str] = None,
-    **parameter_values,
+    boring_body_ratio: float = 0.50,
+    min_legin_candles: int = 1,
+    min_base_candles: int = 1,
+    min_legout_candles: int = 1,
+    allow_continuation: bool = False,
+    distal_span: str = DistalSpan.BASE_PLUS_FIRST_LEGOUT.value,
+    invalidate_depth: float = 0.50,
+    atr_period: int = 14,
+    pivot_len: int = 2,
+    equal_tolerance_atr: float = 0.25,
 ) -> pd.DataFrame:
-    """The framework's per-pair OHLCV indicator function (``IndicatorSource.ohlcv``)."""
+    """The framework's per-pair OHLCV indicator function (``IndicatorSource.ohlcv``).
+
+    The framework passes only arguments the function names, so every parameter in
+    ``INDICATOR_PARAMETERS`` is an explicit argument here. The defaults are never used by
+    ``create_indicators``, which passes all of them.
+    """
     zone_candles = None
     if zone_candles_path:
         zone_candles = read_zone_candles(zone_candles_path, pair.base.token_symbol)
+    parameter_values = {
+        "boring_body_ratio": boring_body_ratio,
+        "min_legin_candles": min_legin_candles,
+        "min_base_candles": min_base_candles,
+        "min_legout_candles": min_legout_candles,
+        "allow_continuation": allow_continuation,
+        "distal_span": distal_span,
+        "invalidate_depth": invalidate_depth,
+        "atr_period": atr_period,
+        "pivot_len": pivot_len,
+        "equal_tolerance_atr": equal_tolerance_atr,
+    }
     return sd_mtf_frame(open, high, low, close, base_timeframe, zone_candles, **parameter_values)
 
 

@@ -44,7 +44,7 @@ from strategies.supply_demand_v1.framework_indicators import (  # noqa: E402
 
 # Binance spot symbol whose candles stand in for each DEX pair's base token (plan section 4)
 BINANCE_SYMBOL = {"WETH": "ETHUSDT", "WBTC": "BTCUSDT"}
-HOLDOUT = pd.Timedelta(days=365)
+HOLDOUT = pd.Timedelta(365, unit="D")
 
 
 def parse_args():
@@ -86,8 +86,9 @@ def load_binance(out_dir: Path, start, end) -> dict:
     return frames
 
 
-def run(universe, client, parameters_class, start, end, label):
+def run(universe, client, parameters_class, start, end, label, storage_dir: Path):
     from tradeexecutor.backtest.backtest_runner import run_backtest_inline
+    from tradeexecutor.strategy.pandas_trader.indicator import DiskIndicatorStorage
     from tradeexecutor.strategy.parameters import StrategyParameters
 
     reads = defaultdict(list)
@@ -112,6 +113,8 @@ def run(universe, client, parameters_class, start, end, label):
         start_at=start.to_pydatetime(),
         end_at=end.to_pydatetime(),
         max_workers=1,
+        # A fresh cache per run, under --out-dir, so no stale or shared indicator file is read
+        indicator_storage=DiskIndicatorStorage(storage_dir, universe_key=universe.get_cache_key()),
     )
     trades = len(list(result.state.portfolio.get_all_trades()))
     print(f"\n== {label}: run_backtest_inline finished, trades placed: {trades}")
@@ -177,7 +180,7 @@ def main():
     api_key = os.environ.get("TRADING_STRATEGY_API_KEY")
     if not api_key:
         raise SystemExit("Set TRADING_STRATEGY_API_KEY in the environment.")
-    cache_path = os.environ.get("TS_CACHE_PATH")
+    cache_path = Path(os.environ["TS_CACHE_PATH"]) if os.environ.get("TS_CACHE_PATH") else None
     client = Client.create_live_client(api_key=api_key, cache_path=cache_path, settings_path=None)
     del api_key
 
@@ -207,8 +210,8 @@ def main():
         zone_candles_path = str(out_dir / "{base}.parquet")
 
     print(f"\nDecision window {start.date()} to {end.date()} (ends at least 12 months before today)")
-    run(universe, client, DexZones, start, end, "zones from the DEX pools")
-    run(universe, client, BinanceZones, start, end, "zones from Binance spot")
+    run(universe, client, DexZones, start, end, "zones from the DEX pools", out_dir / "indicators-dex")
+    run(universe, client, BinanceZones, start, end, "zones from Binance spot", out_dir / "indicators-binance")
     cross_check(dex_candles, binance, pd.Timestamp(args.cross_check_start), end)
 
 

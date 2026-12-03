@@ -118,3 +118,14 @@ def test_other_zone_candles_replace_the_pair_candles(candles, monkeypatch):
                            pair=Pair(), zone_candles_path="candles/{base}USDT.parquet")
     assert read == ["candles/WETHUSDT.parquet"]
     pd.testing.assert_frame_equal(out, frame_for(other))
+
+
+def test_the_indicator_function_names_every_parameter():
+    """The framework passes only arguments a function names, so none may hide in **kwargs."""
+    import inspect
+
+    args = inspect.signature(sd_mtf_indicator).parameters
+    assert set(INDICATOR_PARAMETERS) <= set(args)
+    assert not any(p.kind == p.VAR_KEYWORD for p in args.values())
+    defaults = indicator_parameters(core.SupplyDemandParameters())
+    assert {name: args[name].default for name in INDICATOR_PARAMETERS} == defaults
