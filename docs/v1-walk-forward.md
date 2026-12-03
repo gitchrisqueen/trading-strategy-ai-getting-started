@@ -1,0 +1,170 @@
+# Variant V1 walk-forward: the pre-registered design and the runner (task B07)
+
+The [plan](./plans/supply-demand-dex-backtest-plan.md) judges variant V1 only on out-of-sample results (sections 5 and 6, as
+amended in section 10). This task builds the machine that produces those results and commits, before any test fold is read,
+exactly what will be run and how it will be scored. **It contains no out-of-sample result.** The one run of the design is task
+B08 ([#51](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/51)), which writes the go/no-go report.
+
+The design was fixed in the issue comment
+["Design fixed for this task before any test fold is read"](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/50#issuecomment-7373005919)
+and is committed as `strategies/supply_demand_v1/walk_forward_prereg.json`. The runner reads its configuration from that
+file and records the file's sha256 in every ledger line and in the run summary, so a later change to the design is visible.
+
+| File | What it holds | Needs the framework |
+|---|---|---|
+| `strategies/supply_demand_v1/walk_forward_prereg.json` | The pre-registration: folds, holdout, the two parameter sets, the selection rule, the statistics and their seeds | No |
+| `strategies/supply_demand_v1/walk_forward_demo.json` | The demonstration configuration (inside the window already seen; a mechanics check) | No |
+| `strategies/supply_demand_v1/holdout.py` | The holdout lock: the start date 2025-12-03 and the checks, no override | No |
+| `strategies/supply_demand_v1/walk_forward.py` | Configuration checks, the selection rule, the statistics, the run loop and its ledger lines | No |
+| `strategies/supply_demand_v1/run_walk_forward.py` | The command: the B05 backtest (`v1_backtest.run_one`) and the price series for the baselines | Yes (imports it inside functions) |
+| `docs/results/walk-forward/<run id>/` | Per backtest, the trade log and summary; per run, `walk-forward-summary.json` | No |
+| `tests/test_walk_forward.py` | Unit tests on synthetic data and a fake backtester, run by the `unit-tests` check | No |
+
+## The design (pre-registered)
+
+Dates are UTC calendar days and both ends of a range are inclusive. In code a window is half-open, `[start, end)`: the fold
+"2024-06-11 to 2024-09-10" runs from 2024-06-11 00:00 to 2024-09-11 00:00.
+
+**Windows.** The priced window starts 2023-06-11, the first usable liquidity sample of the cost pool
+([dex-venue-survey.md](./dex-venue-survey.md)). The final holdout starts 2025-12-03 and is refused by every window (below).
+Folds are anchored: training always starts 2023-06-11 and ends where the test fold starts.
+
+| Fold | Training | Test | Note |
+|---|---|---|---|
+| 1 | 2023-06-11 to 2024-06-10 | 2024-06-11 to 2024-09-10 | |
+| 2 | 2023-06-11 to 2024-09-10 | 2024-09-11 to 2024-12-10 | |
+| 3 | 2023-06-11 to 2024-12-10 | 2024-12-11 to 2025-03-10 | |
+| 4 | 2023-06-11 to 2025-03-10 | 2025-03-11 to 2025-06-10 | |
+| 5 | 2023-06-11 to 2025-06-10 | 2025-06-11 to 2025-09-10 | |
+| 6 | 2023-06-11 to 2025-09-10 | 2025-09-11 to 2025-12-02 | short (83 days); counted in the out-of-sample totals |
+
+**Parameter sets: two, and no more.** Entry mode `limit` and entry mode `confirmation`, every other parameter at the V1 default
+(`v1_backtest.V1_DEFAULTS`, [v1-trades.md](./v1-trades.md)). These are the two modes the plan compares.
+
+**Selection per fold.** On the fold's training window only: the mode with the higher mean net R at 1x costs. If either mode has
+fewer than 10 training trades, or the two means are equal, the fold uses `limit`. "Training trades" are the priced closed trades
+(the trades the mean rests on): a trade the cost model could not price, or one still open at the end, is not counted.
+
+**Series reported.** The selected walk-forward series (each fold's test run in its selected mode) and each mode held fixed over
+every fold. All three come from the same backtests: every fold runs both modes on its training window and both modes on its test
+window, so each fold is four backtests and the real run is 24. All 24 are in the ledger, and the count of parameter sets tried
+(2) is read from it.
+
+**Numbers produced for B08** (in `walk-forward-summary.json`, for each of the three series):
+
+| Figure | Per fold | Per year | Pooled |
+|---|---|---|---|
+| Trade count, win rate (net R at 1x above 0), mean net R at 0x, 1x and 2x, exits by reason | yes | yes | yes |
+| Decision funnel (reasons in total and by month, [v1-trades.md](./v1-trades.md)) | yes | yes | yes |
+| 95% bootstrap interval of mean net R, at 0x, 1x and 2x | yes | yes | yes |
+| Random-entry percentile of mean net R (1,000 seeds, base seed 49), p-value, passes the 95th percentile | yes | no | yes |
+| Buy-and-hold over the same span, in USD and in the asset, at 0x, 1x and 2x | yes | no | yes |
+| Strategy equity metrics at 1% risk: max drawdown, Sharpe, Calmar, at 0x, 1x and 2x | yes | no | yes |
+
+## How each number is computed
+
+- **Trade statistics** come from `v1_rules.summarise` (the B05 run summary) on the test trade logs, plus the mean net R at 0x.
+  Net figures use priced closed trades only; trades open at the end of a fold (`open_at_end`) and unpriced trades are counted and
+  left out, never filled. A year is the calendar year of the entry time; a year's funnel is the decisions in that year.
+- **Bootstrap.** 10,000 resamples with replacement of the per-trade net R, each the size of the sample, from
+  `numpy.random.default_rng(50)`; the interval is the 2.5th and 97.5th percentiles of the resampled means (percentile method,
+  numpy's linear interpolation). The same seed is used for every figure, so each is reproducible on its own. With no trade the
+  interval is empty (`null`), never zero; with one trade it is that trade's value.
+- **Random entry, buy-and-hold and drawdown** come from `baselines.compare` (task B06, [v1-baselines.md](./v1-baselines.md)) on
+  the 15m candles of the execution pool inside the span, with the cost model as of the span's end. Its account sizes each trade at
+  1% risk and compounds, so its max drawdown is the drawdown at 1% risk. Pooled, the span is the whole out-of-sample period
+  (2024-06-11 to 2025-12-02) and the trades are all folds' trades; the account compounds across folds.
+- **When the baselines cannot run.** Each block has a `status`: `ok`; `no_trades` (no priced closed trade: there is no trade count
+  or stop distance for random entries to copy, so no random run); `too_crowded` (`WindowTooCrowded`: the span cannot hold that many
+  random trades); `value_error` or another exception's name, with its message. In every case buy-and-hold, and the strategy's own
+  account when it has trades, are still computed, and the fold stays in the report. Pooled figures include every fold (the block
+  `includes` lists the folds, those with no priced trade, and the short ones); a fold whose own baselines failed does not change
+  the pooled baselines, which are computed once on the whole span.
+
+## The holdout lock
+
+`holdout.HOLDOUT_START` is 2025-12-03 00:00 UTC. `holdout.check_window` refuses any window whose end is after it or whose start
+is on or after it; `holdout.check_times` refuses loaded data with a timestamp on or after it. They are called:
+
+- when a configuration is checked (every fold's training and test window), and again before each backtest;
+- in the data path of the backtest: `v1_backtest.check_window` (also used by `run_baselines`), `load_universe` (before loading,
+  and on the 4h and 15m candles it loaded), `load_signal_candles` and `load_liquidity`. Before this task the backtest refused only
+  the last 365 days counted from the day of the run, which would have reached into the holdout as the calendar moved on.
+
+No flag, environment variable or argument moves the date; a configuration whose `holdout_start` differs is refused. The runner
+also requests data only up to one second before each window's end, and refuses loaded data at or after that end, so the last fold
+(ending at the holdout start) reads nothing on or after 2025-12-03. Two further rules keep the honest numbers the only ones:
+
+- A configuration of kind `pre-registered` must be the committed file itself, and runs only on committed code (no
+  `--allow-dirty`). A configuration of kind `demo` must end before 2024-06-10, the end of the window B05 already read.
+- A second run of a configuration whose sha256 already has a `started` line in any ledger file is refused unless
+  `--rerun-reason` is given; the reason and the earlier runs are recorded in the new run's `started` line. A run that is killed
+  leaves its `started` line, so it cannot be repeated silently.
+
+## The trial ledger
+
+The runner writes to `strategies/supply_demand_v1/trials/<writer>.jsonl` (the writer defaults to the branch name), with the
+B05 format ([v1-trades.md](./v1-trades.md)). For one run:
+
+1. a `started` line (family `v1-walk-forward`, role `run`) with the run id, the configuration path and sha256, and any rerun
+   reason;
+2. one line per backtest (family `v1-long-demand`, as B05): role `train` or `test`, the fold, the window, the entry mode, the full
+   parameters and `param_hash`, the status, the run summary and the trade log's path and sha256; a test line says whether its
+   mode was selected. A backtest that fails is recorded as `failed` with the error, and the run stops;
+3. a `finished` (or `failed`) line with the number of backtests, the count of parameter sets tried, and the summary file's path
+   and sha256.
+
+The count of parameter sets tried is the number of distinct `param_hash` values among the run's backtest lines
+(`walk_forward.count_parameter_sets`), and also across every backtest line of the family in all ledger files. The hashes do not
+include the window, so the B05 runs of the same mode carry the same hash.
+
+## Run it
+
+Needs the framework environment ([environment.md](./environment.md)) and an API key in the environment, never in a file. From the
+repository root, on committed code.
+
+**The demonstration** (a mechanics check inside the window already seen; not a result):
+
+```shell
+TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binance.vision \
+.venv/bin/python -m strategies.supply_demand_v1.run_walk_forward \
+  --config strategies/supply_demand_v1/walk_forward_demo.json --out-dir "$(mktemp -d)" \
+  --purpose "<why this run>"
+```
+
+**The pre-registered run (task B08 only, once):**
+
+```shell
+TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binance.vision \
+.venv/bin/python -m strategies.supply_demand_v1.run_walk_forward \
+  --config strategies/supply_demand_v1/walk_forward_prereg.json --out-dir "$(mktemp -d)" \
+  --purpose "B08: the one out-of-sample run of the design pre-registered in B07"
+```
+
+Then commit the ledger file and the new folder in `docs/results/walk-forward/`. `--out-dir` holds the Binance candle files and the
+indicator cache. The real run is 24 backtests over windows of up to 27 months; on the machine used for the demonstration the
+backtests took about [DEMO_TIMING] each.
+
+## Limits
+
+- **Too few trades for the gate.** V1 traded about 1.9 times a month in sample, so the 17 months of test folds should give roughly
+  29 out-of-sample trades in a mode, against the gate's minimum of 100 (plan section 6, item 4, unchanged by the amendment). The
+  report will say the gate was not reached, whatever the other figures show.
+- **The selection step is close to a coin flip.** Two parameter sets, compared on a few dozen training trades whose mean net R has
+  a wide interval: which mode wins a fold says little about which is better. The fixed-mode series are reported beside the
+  selected one for that reason.
+- **The random-entry baseline is not matched on exposure or holding time** (reviewer note on
+  [PR #71](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/pull/71)): it copies the trade count, stop
+  distances and target R, not how long the strategy is in the market. See [v1-baselines.md](./v1-baselines.md).
+- **Execution prices come from a proxy pool**, the USDC.e WETH/USDC 0.05% pool, while costs come from the native-USDC pool
+  ([v1-trades.md](./v1-trades.md)). The difference between the two pools' prices was not measured.
+- **Each window is its own backtest.** A test fold starts flat with $10,000 and forgets which zones were bought before it (the "one
+  trade per zone" rule resets), and a position still open when a fold ends is left out of every figure as `open_at_end`, so a
+  trade that would cross a fold boundary is lost. The indicators still read the full Binance history from 2017, closed bars only.
+- **One pair.** WETH/USDC on Arbitrum only (plan section 10). The pooled figures are for that one pair.
+- **Long trends can stop V1 for months** (task B05a, [v1-trades.md](./v1-trades.md)): a fold with no trade is a likely outcome,
+  and is reported as such.
+
+## Demonstration, measured on [DEMO_DATE] (not reproduced by CI)
+
+[DEMO_RESULTS]

@@ -21,6 +21,7 @@ This directory contains comprehensive documentation for the Trading Strategy AI 
 - **[dex-cost-model.md](./dex-cost-model.md)** - DEX cost model (pool fee, price impact from TVL, gas, stop penalty), the 0x/1x/2x sweep, break-even win rate and pool capacity
 - **[v1-trades.md](./v1-trades.md)** - Variant V1 trade rules (`decide_trades`), the trade log, the trial ledger and how to run the backtest; one in-sample run (2026-12-03)
 - **[v1-baselines.md](./v1-baselines.md)** - Buy-and-hold and random-entry baselines (1,000 seeds) for V1, the exit replay check, how each number is computed, its limits and one in-sample run (2026-12-03)
+- **[v1-walk-forward.md](./v1-walk-forward.md)** - The pre-registered walk-forward design for V1 (folds, holdout lock, selection rule, statistics), the runner, how B08 runs it once, its limits and a mechanics demonstration (2026-12-03); no out-of-sample result
 - **[dex-venue-survey.md](./dex-venue-survey.md)** - Venue and liquidity survey for V1: which Uniswap v3 pools on Arbitrum, Base and Ethereum mainnet can carry it, the selection criteria and the recommendation (2026-12-03)
 
 ### Repository Structure
