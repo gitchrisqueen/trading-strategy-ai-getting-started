@@ -40,11 +40,11 @@ import warnings
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
-from . import trial_ledger, v1_rules as rules
+from . import decision_funnel, trial_ledger, v1_rules as rules
 from .dex_cost_model import (
     BreakEven,
     DexCostModel,
@@ -132,7 +132,8 @@ def pair_rows(client, pools: Sequence[V1Pool]) -> pd.DataFrame:
     return rows
 
 
-def pool_fee_bps(client, address: str) -> float:
+def pool_fee_bps(client, address: str) -> Tuple[float, int]:
+    """(fee in basis points, pair id) of the cost pool, found once by contract address."""
     df = client.fetch_pair_universe().to_pandas()
     row = df[df.address.str.lower() == address]
     if len(row) != 1:
@@ -216,6 +217,7 @@ class Book:
     traded: Dict[int, set] = dataclasses.field(default_factory=dict)
     skipped: Counter = dataclasses.field(default_factory=Counter)
     cycles: int = 0
+    funnel: decision_funnel.Funnel = dataclasses.field(default_factory=decision_funnel.Funnel)
 
 
 def read_row(indicators, pair) -> Optional[dict]:
@@ -247,11 +249,13 @@ def make_decide_trades(book: Book, m15: Dict[int, pd.DataFrame]):
                 price = float(input.pricing_model.get_mid_price(ts.to_pydatetime(), pair))
             except Exception:  # no candle within the framework's tolerance: no decision this cycle
                 book.skipped["no_price"] += 1
+                book.funnel.record(ts, decision_funnel.NO_PRICE)
                 continue
             row = read_row(input.indicators, pair)
             decision = rules.decide_cycle(ts, row, candles, price, portfolio.calculate_total_equity(),
                                           portfolio.get_cash(), open_pos, p, book.traded.get(pair.internal_id, set()))
             book.skipped.update(decision.skipped)
+            book.funnel.record(ts, decision.reason)
             if decision.new_stop is not None and position is not None:
                 pm.update_stop_loss(position, decision.new_stop)
                 book.entries[position.position_id]["stop_moves"].append(
@@ -414,6 +418,7 @@ def run_one(client, universe, pools, signal_dir: Path, out_dir: Path, mode: Entr
     summary = run_summary(log, start, end)
     summary["skipped"] = dict(book.skipped)
     summary["cycles"] = book.cycles
+    summary["funnel"] = book.funnel.summary()
     summary["final_equity"] = result.state.portfolio.calculate_total_equity()
     return log, summary, values
 

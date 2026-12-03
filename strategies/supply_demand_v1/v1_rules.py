@@ -29,6 +29,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
+from . import decision_funnel as funnel
 from .dex_cost_model import DexCostModel, price_impact_fraction
 from .strategy_core import (
     SupplyDemandParameters,
@@ -192,6 +193,7 @@ class Screen:
     """What the screen saw at one decision time; ``skipped`` counts reasons zones were not bought."""
     signals: List[EntrySignal] = field(default_factory=list)
     skipped: Dict[str, int] = field(default_factory=dict)
+    reason: str = ""  # the funnel reason when no signal passes (task B05a)
 
     def skip(self, reason: str) -> None:
         self.skipped[reason] = self.skipped.get(reason, 0) + 1
@@ -211,40 +213,57 @@ def screen_entries(
     decision table says Buy for the curve and trend at T (``decide_entry``, with ``long_only``); its
     entry trigger fired (``parameters.entry_mode``); its score reaches the minimum; it was not
     bought before (one trade per zone, ``max_attempts_per_zone`` 1); and no bar it, the curve or
-    the trend rests on was built from partial data. Each zone that fails is counted under one reason.
+    the trend rests on was built from partial data. Each zone that fails after its trigger fired is
+    counted under one reason in ``skipped``; a zone whose trigger did not fire is not counted.
+
+    ``reason`` is the decision's funnel reason when no signal passes (``decision_funnel``).
     """
     screen = Screen()
     if row is None or row.get("curve") is None:
-        screen.skip("no_indicator_row")
+        screen.skip(funnel.NO_INDICATOR_ROW)
+        screen.reason = funnel.NO_INDICATOR_ROW
         return screen
     zones = row.get("zones") or []
+    demand = [zone for zone in zones if zone["zone_type"] == "demand"]
+    if not demand:
+        screen.reason = funnel.NO_DEMAND_ZONE
+        return screen
+    # The table cell depends on the curve and the trend only, not on the zone
+    action, _ = decide_entry("demand", row["curve"], row["trend"], 10.0, parameters)
+    if action != Action.BUY:
+        for _ in demand:
+            screen.skip("table_not_buy")
+        screen.reason = funnel.table_wait_reason(row["curve"], row["trend"])
+        return screen
     traded = set(traded)
     mode = EntryMode(parameters.entry_mode)
     window = m15_window(m15, t, step) if mode == EntryMode.LIMIT else None
     atr = row.get("atr")
-    for zone in zones:
-        if zone["zone_type"] != "demand":
-            continue
-        action, _ = decide_entry("demand", row["curve"], row["trend"], 10.0, parameters)
-        if action != Action.BUY:
-            screen.skip("table_not_buy")
-            continue
+    reached = []
+    for zone in demand:
         fired = limit_touch(window, zone) if mode == EntryMode.LIMIT else confirmation_trigger(row, zone, t, step)
         if not fired:
             continue
         if zone_key(zone) in traded:
-            screen.skip("zone_already_traded")
+            screen.skip(funnel.ZONE_ALREADY_TRADED)
+            reached.append(funnel.ZONE_ALREADY_TRADED)
             continue
         breakdown = score_breakdown(zone, zones, atr, parameters)
         _, entry = decide_entry("demand", row["curve"], row["trend"], breakdown["total"], parameters)
         if entry is None:
-            screen.skip("score_below_minimum")
+            # No fresh supply zone above: the profit zone scores 0 (the opposing-zone filter)
+            why = (funnel.NO_OPPOSING_SUPPLY if opposing_supply(zones, zone["proximal"]) is None
+                   else funnel.SCORE_BELOW_MINIMUM)
+            screen.skip(why)
+            reached.append(why)
             continue
         if zone.get("partial") or row.get("curve_partial") or row.get("trend_partial"):
-            screen.skip("partial_data")
+            screen.skip(funnel.PARTIAL_DATA)
+            reached.append(funnel.PARTIAL_DATA)
             continue
         screen.signals.append(EntrySignal(zone, mode, breakdown, stop_price(zone, atr, parameters)))
     screen.signals.sort(key=lambda s: (-s.breakdown["total"], -s.zone["proximal"]))
+    screen.reason = funnel.furthest(reached)
     return screen
 
 
@@ -406,6 +425,7 @@ class CycleDecision:
     new_stop: Optional[float] = None
     stop_reason: str = ""  # "breakeven" or "trail"
     skipped: Dict[str, int] = field(default_factory=dict)
+    reason: str = ""  # the decision funnel's one reason for this decision (task B05a)
 
 
 def decide_cycle(
@@ -440,15 +460,22 @@ def decide_cycle(
                 moves.append((trail, "trail"))
         if moves:
             decision.new_stop, decision.stop_reason = max(moves)
+        decision.reason = funnel.POSITION_OPEN
         return decision
     screen = screen_entries(t, row, m15, parameters, traded, step)
     decision.skipped = dict(screen.skipped)
+    decision.reason = screen.reason
+    unplanned = []
     for signal in screen.signals:
         plan, why = plan_entry(signal, price, equity, row.get("zones") or [], parameters, cash)
         if plan is not None:
             decision.signal, decision.plan = signal, plan
+            decision.reason = funnel.ENTERED
             break
         decision.skipped[why] = decision.skipped.get(why, 0) + 1
+        unplanned.append(why)
+    if decision.plan is None and unplanned:
+        decision.reason = max(unplanned, key=funnel.REASONS.index)
     return decision
 
 
