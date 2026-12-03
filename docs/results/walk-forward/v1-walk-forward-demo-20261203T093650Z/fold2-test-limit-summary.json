@@ -1,0 +1,56 @@
+{
+  "trades": 0,
+  "open_at_end": 0,
+  "trades_per_month": 0.0,
+  "unpriced": 0,
+  "exits": {},
+  "mean_r_gross": null,
+  "mean_r_net_1x": null,
+  "mean_r_net_2x": null,
+  "win_rate_net_1x": null,
+  "win_rate_gross": null,
+  "break_even": null,
+  "skipped": {
+    "table_not_buy": 44594
+  },
+  "cycles": 546,
+  "funnel": {
+    "decisions": 546,
+    "total": {
+      "no_price": 0,
+      "position_open": 0,
+      "no_indicator_row": 0,
+      "no_demand_zone": 0,
+      "curve_unknown": 420,
+      "trend_unknown": 0,
+      "curve_high": 126,
+      "equilibrium_downtrend": 0,
+      "no_trigger": 0,
+      "zone_already_traded": 0,
+      "no_opposing_supply": 0,
+      "score_below_minimum": 0,
+      "partial_data": 0,
+      "fill_at_or_below_stop": 0,
+      "no_size": 0,
+      "entered": 0
+    },
+    "table_wait": 546,
+    "by_month": {
+      "2024-03": {
+        "curve_high": 42,
+        "curve_unknown": 84
+      },
+      "2024-04": {
+        "curve_unknown": 180
+      },
+      "2024-05": {
+        "curve_unknown": 102,
+        "curve_high": 84
+      },
+      "2024-06": {
+        "curve_unknown": 54
+      }
+    }
+  },
+  "final_equity": 10000.0
+}

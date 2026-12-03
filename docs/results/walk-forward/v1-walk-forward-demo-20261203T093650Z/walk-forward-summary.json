@@ -1,0 +1,4992 @@
+{
+  "run_id": "v1-walk-forward-demo-20261203T093650Z",
+  "label": "Mechanics check inside the in-sample window already read by B05: not a result and not out of sample.",
+  "purpose": "B07 mechanics check of the walk-forward runner inside the in-sample window already read by B05; not a result",
+  "git": {
+    "commit": "b3e383b3eba1926e32a73e2011eeedf693d22bd3",
+    "dirty": false
+  },
+  "config": {
+    "path": "strategies/supply_demand_v1/walk_forward_demo.json",
+    "sha256": "f6ee43a6d8273b82b53a636884c53f610a77ebd4f727fc704b1313c7e189a120",
+    "kind": "demo",
+    "source": "https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/50#issuecomment-7373005919"
+  },
+  "holdout_start": "2025-12-03T00:00:00",
+  "rerun_reason": "review round 1 added the gate check, the open_at_end sensitivity and leave-one-year-out figures to the runner; this run shows them working on the same in-sample windows",
+  "folds": [
+    {
+      "fold": 1,
+      "train": {
+        "start": "2023-06-11T00:00:00",
+        "end": "2023-12-11T00:00:00"
+      },
+      "test": {
+        "start": "2023-12-11T00:00:00",
+        "end": "2024-03-11T00:00:00"
+      },
+      "short": false
+    },
+    {
+      "fold": 2,
+      "train": {
+        "start": "2023-06-11T00:00:00",
+        "end": "2024-03-11T00:00:00"
+      },
+      "test": {
+        "start": "2024-03-11T00:00:00",
+        "end": "2024-06-10T00:00:00"
+      },
+      "short": true
+    }
+  ],
+  "selection": [
+    {
+      "fold": 1,
+      "mode": "limit",
+      "why": "higher training mean net R at 1x: limit 0.163955 against confirmation -0.0159397",
+      "train_window": {
+        "start": "2023-06-11T00:00:00",
+        "end": "2023-12-11T00:00:00"
+      },
+      "train": {
+        "limit": {
+          "trades": 13,
+          "priced": 13,
+          "mean_net_r_1x": 0.16395466398073286
+        },
+        "confirmation": {
+          "trades": 13,
+          "priced": 13,
+          "mean_net_r_1x": -0.015939687773797475
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "mode": "limit",
+      "why": "higher training mean net R at 1x: limit 0.631877 against confirmation 0.614802",
+      "train_window": {
+        "start": "2023-06-11T00:00:00",
+        "end": "2024-03-11T00:00:00"
+      },
+      "train": {
+        "limit": {
+          "trades": 23,
+          "priced": 23,
+          "mean_net_r_1x": 0.6318767451722118
+        },
+        "confirmation": {
+          "trades": 22,
+          "priced": 22,
+          "mean_net_r_1x": 0.6148017473540531
+        }
+      }
+    }
+  ],
+  "parameter_sets_tried": {
+    "this_run": 2,
+    "family_all_ledgers": 2,
+    "hashes": {
+      "limit": "8b001e85fe8d9011ba660a85a471e9f869dcf884af3ee2cd7a9e4dd44da681b3",
+      "confirmation": "e45e37c25d880c3c16a92a335aa5d5996148cea931e594c069ce5f868da2cdce"
+    }
+  },
+  "backtests": 8,
+  "primary": {
+    "series": "selected",
+    "scope": "pooled",
+    "note": "The go/no-go gate of plan section 6 is judged on the selected walk-forward series pooled over every fold. The limit and confirmation series held fixed, the per-fold and per-year figures and the open_at_end sensitivity are descriptive and cannot pass the gate."
+  },
+  "gate": [
+    {
+      "item": 1,
+      "status": "fail",
+      "rule": "pooled mean net R at 1x > 0 and its bootstrap low > 0, and pooled mean net R at 2x >= 0",
+      "inputs": {
+        "mean_net_r_1x": 1.2430971621593225,
+        "bootstrap_low_1x": -0.34315166169814443,
+        "mean_net_r_2x": 1.136583032734684
+      }
+    },
+    {
+      "item": 2,
+      "status": "fail",
+      "rule": "pooled baselines passes_p95 (mean net R at 1x above the random runs' 95th percentile)",
+      "inputs": {
+        "random_entry_percentile_1x": 94.7,
+        "baselines_status": "ok"
+      }
+    },
+    {
+      "item": 3,
+      "status": "undefined",
+      "rule": null
+    },
+    {
+      "item": 4,
+      "status": "fail",
+      "rule": "pooled priced closed trades >= 100",
+      "inputs": {
+        "priced_trades": 10
+      }
+    },
+    {
+      "item": 5,
+      "status": "pass",
+      "rule": "pooled strategy max drawdown at 1x costs, 1% risk per trade, <= 0.20",
+      "inputs": {
+        "max_drawdown_1x": 0.039039260949325215
+      }
+    },
+    {
+      "item": 6,
+      "status": "undefined",
+      "rule": null
+    }
+  ],
+  "ledger": {
+    "file": "strategies/supply_demand_v1/trials/b07-walk-forward.jsonl"
+  },
+  "series": {
+    "selected": {
+      "series": "selected",
+      "folds": [
+        {
+          "fold": 1,
+          "mode": "limit",
+          "short": false,
+          "window": {
+            "start": "2023-12-11T00:00:00",
+            "end": "2024-03-11T00:00:00"
+          },
+          "stats": {
+            "trades": 10,
+            "priced": 10,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 3.34478021978022,
+            "win_rate_net_1x": 0.5,
+            "mean_r_gross": 1.3496112915839613,
+            "mean_net_r": {
+              "0x": 1.3496112915839613,
+              "1x": 1.2430971621593225,
+              "2x": 1.136583032734684
+            },
+            "exits": {
+              "stop": 5,
+              "target": 5
+            },
+            "days": 91.0,
+            "open_at_end_sensitivity": {
+              "trades": 10,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": 1.3496112915839613,
+                "1x": 1.2430971621593228,
+                "2x": 1.136583032734684
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 10,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.3496112915839613,
+              "low": -0.2360721328216236,
+              "high": 2.950069683090963,
+              "resampled_share_equal_to_mean": 0.0008
+            },
+            "1x": {
+              "n": 10,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.2430971621593228,
+              "low": -0.34315166169814443,
+              "high": 2.850691141653296,
+              "resampled_share_equal_to_mean": 0.0008
+            },
+            "2x": {
+              "n": 10,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.136583032734684,
+              "low": -0.45312876776774896,
+              "high": 2.7448530017023756,
+              "resampled_share_equal_to_mean": 0.0008
+            }
+          },
+          "funnel": {
+            "decisions": 546,
+            "total": {
+              "no_price": 0,
+              "position_open": 239,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 0,
+              "trend_unknown": 0,
+              "curve_high": 71,
+              "equilibrium_downtrend": 54,
+              "no_trigger": 143,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 29,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 10
+            },
+            "table_wait": 125,
+            "by_month": {
+              "2023-12": {
+                "no_trigger": 34,
+                "entered": 4,
+                "position_open": 79,
+                "score_below_minimum": 9
+              },
+              "2024-01": {
+                "no_trigger": 68,
+                "entered": 3,
+                "position_open": 54,
+                "curve_high": 8,
+                "score_below_minimum": 17,
+                "equilibrium_downtrend": 36
+              },
+              "2024-02": {
+                "score_below_minimum": 3,
+                "no_trigger": 41,
+                "equilibrium_downtrend": 18,
+                "entered": 3,
+                "position_open": 106,
+                "curve_high": 3
+              },
+              "2024-03": {
+                "curve_high": 60
+              }
+            }
+          },
+          "baselines": {
+            "status": "ok",
+            "message": "",
+            "seeds": 1000,
+            "base_seed": 49,
+            "random_entry_percentile": {
+              "0x": 90.1,
+              "1x": 89.8,
+              "2x": 90.0
+            },
+            "random_entry_percentile_1x": 89.8,
+            "p_value_1x": 0.1028971028971029,
+            "passes_p95": false,
+            "random_p95_1x": 1.4529712586450736,
+            "strategy": {
+              "trades": 10,
+              "usd": {
+                "0x": {
+                  "total_return": 0.13975761094074945,
+                  "max_drawdown": 0.03580840299757437,
+                  "sharpe": 4.2975122110879465,
+                  "annualised_return": 0.689951796134942,
+                  "calmar": 19.267873973091696,
+                  "marks": 546
+                },
+                "1x": {
+                  "total_return": 0.127809587345453,
+                  "max_drawdown": 0.039039260949325215,
+                  "sharpe": 3.9423725388469246,
+                  "annualised_return": 0.62000795878804,
+                  "calmar": 15.88165205260518,
+                  "marks": 546
+                },
+                "2x": {
+                  "total_return": 0.1160232761380009,
+                  "max_drawdown": 0.042261632626523896,
+                  "sharpe": 3.579008071642026,
+                  "annualised_return": 0.5531624840748504,
+                  "calmar": 13.088999399603864,
+                  "marks": 546
+                }
+              },
+              "excluded": {
+                "unpriced": 0,
+                "open_at_end": 0
+              }
+            },
+            "buy_and_hold": {
+              "status": "ok",
+              "usd": {
+                "0x": {
+                  "total_return": 0.6513199233602027,
+                  "max_drawdown": 0.1779797100994357,
+                  "sharpe": 3.874633565207867,
+                  "annualised_return": 6.476849392272679,
+                  "calmar": 36.39094247683694,
+                  "marks": 546
+                },
+                "1x": {
+                  "total_return": 0.6448195481622174,
+                  "max_drawdown": 0.1779797100994357,
+                  "sharpe": 3.8426310627673184,
+                  "annualised_return": 6.359494094071285,
+                  "calmar": 35.73156788781312,
+                  "marks": 546
+                },
+                "2x": {
+                  "total_return": 0.6383414920178692,
+                  "max_drawdown": 0.17797971009943556,
+                  "sharpe": 3.810384974045701,
+                  "annualised_return": 6.243922800495794,
+                  "calmar": 35.08221693926445,
+                  "marks": 546
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.003936472337085384,
+                  "max_drawdown": 0.003936472337085343,
+                  "sharpe": null,
+                  "annualised_return": -0.015695822136351012,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.00785942878707857,
+                  "max_drawdown": 0.007859428787078591,
+                  "sharpe": null,
+                  "annualised_return": -0.03115304047953882,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2023-12-11T00:00:00",
+                "price": 2351.7488096698207,
+                "cost_fraction": 0.0017115037418247601
+              },
+              "exit": {
+                "time": "2024-03-11T00:00:00",
+                "price": 3883.489664146416,
+                "cost_fraction": 0.002228783165988798
+              },
+              "costs": {
+                "0x": {
+                  "entry_fraction": 0.0,
+                  "exit_fraction": 0.0
+                },
+                "1x": {
+                  "entry_fraction": 0.0017115037418247601,
+                  "exit_fraction": 0.002228783165988798
+                },
+                "2x": {
+                  "entry_fraction": 0.0034230074836495202,
+                  "exit_fraction": 0.0044516593667561595
+                }
+              }
+            },
+            "replay": {
+              "reproduced": 10,
+              "total": 10
+            },
+            "warnings": [
+              "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.34 to 1.45 R (5th to 95th percentile).",
+              "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+              "Holding times differ (KS distance 0.34; median 106 h for the strategy, 47 h random)."
+            ],
+            "detail": {
+              "window": {
+                "first_decision": "2023-12-11T00:00:00",
+                "end": "2024-03-11T00:00:00",
+                "days": 91.0,
+                "decision_times": 545,
+                "candles": 8730
+              },
+              "starting_equity": 10000.0,
+              "strategy": {
+                "trades": 10,
+                "excluded": {
+                  "unpriced": 0,
+                  "open_at_end": 0
+                },
+                "mean_gross_r": 1.3496112915839613,
+                "mean_net_r": {
+                  "0x": 1.3496112915839613,
+                  "1x": 1.2432445328342763,
+                  "2x": 1.1373531533890935
+                },
+                "logged_mean_net_r_1x": 1.2430971621593228,
+                "total_return": {
+                  "0x": 0.13975761094074945,
+                  "1x": 0.127809587345453,
+                  "2x": 0.1160232761380009
+                },
+                "usd": {
+                  "0x": {
+                    "total_return": 0.13975761094074945,
+                    "max_drawdown": 0.03580840299757437,
+                    "sharpe": 4.2975122110879465,
+                    "annualised_return": 0.689951796134942,
+                    "calmar": 19.267873973091696,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": 0.127809587345453,
+                    "max_drawdown": 0.039039260949325215,
+                    "sharpe": 3.9423725388469246,
+                    "annualised_return": 0.62000795878804,
+                    "calmar": 15.88165205260518,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": 0.1160232761380009,
+                    "max_drawdown": 0.042261632626523896,
+                    "sharpe": 3.579008071642026,
+                    "annualised_return": 0.5531624840748504,
+                    "calmar": 13.088999399603864,
+                    "marks": 546
+                  }
+                },
+                "asset": {
+                  "0x": {
+                    "total_return": -0.30978994753390743,
+                    "max_drawdown": 0.37185526286797704,
+                    "sharpe": -2.675681636136173,
+                    "annualised_return": -0.7739754129752157,
+                    "calmar": -2.0813888904135447,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": -0.317025385940648,
+                    "max_drawdown": 0.373915890639397,
+                    "sharpe": -2.7625467548984615,
+                    "annualised_return": -0.7833301336171999,
+                    "calmar": -2.094936731032489,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": -0.3241628951783909,
+                    "max_drawdown": 0.3762095073773332,
+                    "sharpe": -2.8486430468886583,
+                    "annualised_return": -0.7922704601111743,
+                    "calmar": -2.1059288629740487,
+                    "marks": 546
+                  }
+                },
+                "exit_mix": {
+                  "stop": 5,
+                  "target": 5
+                },
+                "exposure": 0.44551282051282054
+              },
+              "random_entry": {
+                "seeds": 1000,
+                "base_seed": 49,
+                "trades_per_seed": 10,
+                "resampling_pool_size": 10,
+                "mean_net_r": {
+                  "0x": {
+                    "mean": 0.6532481208695828,
+                    "median": 0.6582478625637198,
+                    "std": 0.5394151050671173,
+                    "p05": -0.21147279679901995,
+                    "p50": 0.6582478625637198,
+                    "p95": 1.5644610680813582,
+                    "min": -0.9791007292648726,
+                    "max": 2.3550526775246534,
+                    "strategy": 1.3496112915839613,
+                    "strategy_percentile": 90.1,
+                    "p_value": 0.0999000999000999,
+                    "mc_se_of_percentile": 0.9444522221901968
+                  },
+                  "1x": {
+                    "mean": 0.5411306565934021,
+                    "median": 0.5467901682553913,
+                    "std": 0.5436999207614872,
+                    "p05": -0.33632346160478754,
+                    "p50": 0.5467901682553913,
+                    "p95": 1.4529712586450736,
+                    "min": -1.1016788744878132,
+                    "max": 2.246366188949948,
+                    "strategy": 1.2432445328342763,
+                    "strategy_percentile": 89.8,
+                    "p_value": 0.1028971028971029,
+                    "mc_se_of_percentile": 0.9570579919733181
+                  },
+                  "2x": {
+                    "mean": 0.4294785821696903,
+                    "median": 0.43311410685311447,
+                    "std": 0.5484571026108115,
+                    "p05": -0.45691482919260706,
+                    "p50": 0.43311410685311447,
+                    "p95": 1.3440195235866637,
+                    "min": -1.2238262676384235,
+                    "max": 2.1382555388180533,
+                    "strategy": 1.1373531533890935,
+                    "strategy_percentile": 90.0,
+                    "p_value": 0.1008991008991009,
+                    "mc_se_of_percentile": 0.9486832980505135
+                  }
+                },
+                "total_return": {
+                  "0x": {
+                    "mean": 0.06602236763349402,
+                    "median": 0.06461695343119622,
+                    "std": 0.05693568823512178,
+                    "p05": -0.022373882843632502,
+                    "p50": 0.06461695343119622,
+                    "p95": 0.1645843441059977,
+                    "min": -0.09478923599317801,
+                    "max": 0.259264408810421,
+                    "strategy": 0.13975761094074945,
+                    "strategy_percentile": 89.7
+                  },
+                  "1x": {
+                    "mean": 0.05417321895254855,
+                    "median": 0.05303733271806965,
+                    "std": 0.05679591895135828,
+                    "p05": -0.03465040479327581,
+                    "p50": 0.05303733271806965,
+                    "p95": 0.15185413666291783,
+                    "min": -0.10598350785776456,
+                    "max": 0.24600345751545416,
+                    "strategy": 0.127809587345453,
+                    "strategy_percentile": 89.8
+                  },
+                  "2x": {
+                    "mean": 0.04249027449590301,
+                    "median": 0.040905529965132525,
+                    "std": 0.056704800539803854,
+                    "p05": -0.04654422296973504,
+                    "p50": 0.040905529965132525,
+                    "p95": 0.13943058369518369,
+                    "min": -0.11701780987069144,
+                    "max": 0.23293509066280627,
+                    "strategy": 0.1160232761380009,
+                    "strategy_percentile": 89.8
+                  }
+                },
+                "holding_time": {
+                  "strategy_median_hours": 106.0,
+                  "random_median_hours": 47.0,
+                  "strategy_mean_hours": 97.3,
+                  "random_mean_hours": 73.31925,
+                  "random_p05_hours": 4.25,
+                  "random_p95_hours": 230.25,
+                  "ks_distance": 0.3386,
+                  "median_difference_hours": -59.0,
+                  "ks_critical_5pct": 0.4300697617828996,
+                  "random_single_trade_median_hours": 60.75,
+                  "random_single_trade_mean_hours": 95.63816475495308,
+                  "single_trade_draws": 3000
+                },
+                "exit_mix": {
+                  "breakeven_stop": 0.1067,
+                  "stop": 0.5277,
+                  "target": 0.3656
+                },
+                "exposure": {
+                  "strategy": 0.44551282051282054,
+                  "random_mean": 0.3357108516483516
+                },
+                "cost_r_per_trade_1x": {
+                  "strategy": 0.10636675874968504,
+                  "random_mean": 0.11211746427618079
+                },
+                "draws": {
+                  "trades_placed": 10000,
+                  "overlap": 7461,
+                  "total": 18153,
+                  "unpriced": 0,
+                  "unresolved": 692
+                },
+                "passes_p95": false
+              },
+              "buy_and_hold": {
+                "usd": {
+                  "0x": {
+                    "total_return": 0.6513199233602027,
+                    "max_drawdown": 0.1779797100994357,
+                    "sharpe": 3.874633565207867,
+                    "annualised_return": 6.476849392272679,
+                    "calmar": 36.39094247683694,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": 0.6448195481622174,
+                    "max_drawdown": 0.1779797100994357,
+                    "sharpe": 3.8426310627673184,
+                    "annualised_return": 6.359494094071285,
+                    "calmar": 35.73156788781312,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": 0.6383414920178692,
+                    "max_drawdown": 0.17797971009943556,
+                    "sharpe": 3.810384974045701,
+                    "annualised_return": 6.243922800495794,
+                    "calmar": 35.08221693926445,
+                    "marks": 546
+                  }
+                },
+                "asset": {
+                  "0x": {
+                    "total_return": 0.0,
+                    "max_drawdown": 0.0,
+                    "sharpe": null,
+                    "annualised_return": 0.0,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  },
+                  "1x": {
+                    "total_return": -0.003936472337085384,
+                    "max_drawdown": 0.003936472337085343,
+                    "sharpe": null,
+                    "annualised_return": -0.015695822136351012,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  },
+                  "2x": {
+                    "total_return": -0.00785942878707857,
+                    "max_drawdown": 0.007859428787078591,
+                    "sharpe": null,
+                    "annualised_return": -0.03115304047953882,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  }
+                },
+                "entry": {
+                  "time": "2023-12-11T00:00:00",
+                  "price": 2351.7488096698207,
+                  "cost_fraction": 0.0017115037418247601
+                },
+                "exit": {
+                  "time": "2024-03-11T00:00:00",
+                  "price": 3883.489664146416,
+                  "cost_fraction": 0.002228783165988798
+                },
+                "costs": {
+                  "0x": {
+                    "entry_fraction": 0.0,
+                    "exit_fraction": 0.0
+                  },
+                  "1x": {
+                    "entry_fraction": 0.0017115037418247601,
+                    "exit_fraction": 0.002228783165988798
+                  },
+                  "2x": {
+                    "entry_fraction": 0.0034230074836495202,
+                    "exit_fraction": 0.0044516593667561595
+                  }
+                }
+              },
+              "replay": {
+                "total": 10,
+                "reproduced": 10,
+                "tolerance_gross_r": 1e-06,
+                "max_abs_gross_r_difference": 0.0,
+                "entry_price_differs_from_series_open": [],
+                "not_reproduced": []
+              },
+              "limits": [
+                "One in-sample window with default parameters: this proves nothing about an edge.",
+                "Random entries test the whole entry rule (gate, zone and trigger) against random timing, not each part; the window's market direction helps random longs as it helps the strategy.",
+                "Few trades make the random-entry distribution wide; the gate needs at least 100 out-of-sample trades.",
+                "Stop distances and target R are the strategy's own, resampled: they test entry timing and price, not the distances.",
+                "Random trades still open at the end of the window are redrawn, as the strategy's open trades are left out of its figures; this slightly favours short holds near the end.",
+                "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
+                "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md)."
+              ],
+              "warnings": [
+                "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.34 to 1.45 R (5th to 95th percentile).",
+                "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+                "Holding times differ (KS distance 0.34; median 106 h for the strategy, 47 h random)."
+              ]
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "mode": "limit",
+          "short": true,
+          "window": {
+            "start": "2024-03-11T00:00:00",
+            "end": "2024-06-10T00:00:00"
+          },
+          "stats": {
+            "trades": 0,
+            "priced": 0,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 0.0,
+            "win_rate_net_1x": null,
+            "mean_r_gross": null,
+            "mean_net_r": {
+              "0x": null,
+              "1x": null,
+              "2x": null
+            },
+            "exits": {},
+            "days": 91.0,
+            "open_at_end_sensitivity": {
+              "trades": 0,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": null,
+                "1x": null,
+                "2x": null
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            },
+            "1x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            },
+            "2x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            }
+          },
+          "funnel": {
+            "decisions": 546,
+            "total": {
+              "no_price": 0,
+              "position_open": 0,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 420,
+              "trend_unknown": 0,
+              "curve_high": 126,
+              "equilibrium_downtrend": 0,
+              "no_trigger": 0,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 0,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 0
+            },
+            "table_wait": 546,
+            "by_month": {
+              "2024-03": {
+                "curve_high": 42,
+                "curve_unknown": 84
+              },
+              "2024-04": {
+                "curve_unknown": 180
+              },
+              "2024-05": {
+                "curve_unknown": 102,
+                "curve_high": 84
+              },
+              "2024-06": {
+                "curve_unknown": 54
+              }
+            }
+          },
+          "baselines": {
+            "status": "no_trades",
+            "message": "no priced closed trade in the span",
+            "seeds": 1000,
+            "base_seed": 49,
+            "random_entry_percentile": {
+              "0x": null,
+              "1x": null,
+              "2x": null
+            },
+            "random_entry_percentile_1x": null,
+            "p_value_1x": null,
+            "passes_p95": null,
+            "strategy": null,
+            "buy_and_hold": {
+              "status": "ok",
+              "usd": {
+                "0x": {
+                  "total_return": -0.0460057598750806,
+                  "max_drawdown": 0.29529957895387227,
+                  "sharpe": 0.040412525017844377,
+                  "annualised_return": -0.1721374469997079,
+                  "calmar": -0.5829247966066247,
+                  "marks": 547
+                },
+                "1x": {
+                  "total_return": -0.0482933474110796,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 0.025822824349266124,
+                  "annualised_return": -0.1800711064244982,
+                  "calmar": -0.6097912738731893,
+                  "marks": 547
+                },
+                "2x": {
+                  "total_return": -0.05057743014146421,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 0.01124105119223444,
+                  "annualised_return": -0.18793553007224562,
+                  "calmar": -0.6364232916891576,
+                  "marks": 547
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.0023979049765537885,
+                  "max_drawdown": 0.002397904976553754,
+                  "sharpe": null,
+                  "annualised_return": -0.009583305098217365,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.0047921361304917864,
+                  "max_drawdown": 0.004792136130491765,
+                  "sharpe": null,
+                  "annualised_return": -0.019082978225411162,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2024-03-11T00:00:00",
+                "price": 3883.489664146416,
+                "cost_fraction": 0.0015518648510252596
+              },
+              "exit": {
+                "time": "2024-06-10T00:00:00",
+                "price": 3704.826771180339,
+                "cost_fraction": 0.0008473551061341426
+              }
+            }
+          }
+        }
+      ],
+      "years": {
+        "2023": {
+          "stats": {
+            "trades": 4,
+            "priced": 4,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 5.7976190476190474,
+            "win_rate_net_1x": 0.25,
+            "mean_r_gross": -0.11716887257472264,
+            "mean_net_r": {
+              "0x": -0.11716887257472264,
+              "1x": -0.21388795583474918,
+              "2x": -0.3106070390947758
+            },
+            "exits": {
+              "stop": 3,
+              "target": 1
+            },
+            "days": 21.0,
+            "open_at_end_sensitivity": {
+              "trades": 4,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": -0.11716887257472264,
+                "1x": -0.21388795583474918,
+                "2x": -0.3106070390947758
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.11716887257472264,
+              "low": -1.2640577236363262,
+              "high": 2.074416158635507,
+              "resampled_share_equal_to_mean": 0.0937
+            },
+            "1x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.21388795583474918,
+              "low": -1.3592313416490285,
+              "high": 1.996708129689716,
+              "resampled_share_equal_to_mean": 0.0937
+            },
+            "2x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.3106070390947758,
+              "low": -1.4841967902239168,
+              "high": 1.9151973588290292,
+              "resampled_share_equal_to_mean": 0.0937
+            }
+          },
+          "funnel": {
+            "decisions": 126,
+            "total": {
+              "no_price": 0,
+              "position_open": 79,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 0,
+              "trend_unknown": 0,
+              "curve_high": 0,
+              "equilibrium_downtrend": 0,
+              "no_trigger": 34,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 9,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 4
+            },
+            "table_wait": 0,
+            "by_month": {
+              "2023-12": {
+                "no_trigger": 34,
+                "entered": 4,
+                "position_open": 79,
+                "score_below_minimum": 9
+              }
+            }
+          }
+        },
+        "2024": {
+          "stats": {
+            "trades": 6,
+            "priced": 6,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 1.1343167701863353,
+            "win_rate_net_1x": 0.6666666666666666,
+            "mean_r_gross": 2.327464734356417,
+            "mean_net_r": {
+              "0x": 2.327464734356417,
+              "1x": 2.214420574155371,
+              "2x": 2.101376413954324
+            },
+            "exits": {
+              "target": 4,
+              "stop": 2
+            },
+            "days": 161.0,
+            "open_at_end_sensitivity": {
+              "trades": 6,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": 2.327464734356417,
+                "1x": 2.214420574155371,
+                "2x": 2.101376413954324
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.327464734356417,
+              "low": 0.3567772355621961,
+              "high": 4.2946752178987495,
+              "resampled_share_equal_to_mean": 0.0182
+            },
+            "1x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.214420574155371,
+              "low": 0.22969908855131974,
+              "high": 4.160664352071014,
+              "resampled_share_equal_to_mean": 0.0182
+            },
+            "2x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.101376413954324,
+              "low": 0.10262094154044332,
+              "high": 4.058445022113677,
+              "resampled_share_equal_to_mean": 0.0182
+            }
+          },
+          "funnel": {
+            "decisions": 966,
+            "total": {
+              "no_price": 0,
+              "position_open": 160,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 420,
+              "trend_unknown": 0,
+              "curve_high": 197,
+              "equilibrium_downtrend": 54,
+              "no_trigger": 109,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 20,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 6
+            },
+            "table_wait": 671,
+            "by_month": {
+              "2024-01": {
+                "no_trigger": 68,
+                "entered": 3,
+                "position_open": 54,
+                "curve_high": 8,
+                "score_below_minimum": 17,
+                "equilibrium_downtrend": 36
+              },
+              "2024-02": {
+                "score_below_minimum": 3,
+                "no_trigger": 41,
+                "equilibrium_downtrend": 18,
+                "entered": 3,
+                "position_open": 106,
+                "curve_high": 3
+              },
+              "2024-03": {
+                "curve_high": 102,
+                "curve_unknown": 84
+              },
+              "2024-04": {
+                "curve_unknown": 180
+              },
+              "2024-05": {
+                "curve_unknown": 102,
+                "curve_high": 84
+              },
+              "2024-06": {
+                "curve_unknown": 54
+              }
+            }
+          }
+        }
+      },
+      "pooled": {
+        "window": {
+          "start": "2023-12-11T00:00:00",
+          "end": "2024-06-10T00:00:00"
+        },
+        "stats": {
+          "trades": 10,
+          "priced": 10,
+          "unpriced": 0,
+          "open_at_end": 0,
+          "trades_per_month": 1.67239010989011,
+          "win_rate_net_1x": 0.5,
+          "mean_r_gross": 1.3496112915839613,
+          "mean_net_r": {
+            "0x": 1.3496112915839613,
+            "1x": 1.2430971621593225,
+            "2x": 1.136583032734684
+          },
+          "exits": {
+            "stop": 5,
+            "target": 5
+          },
+          "days": 182.0,
+          "open_at_end_sensitivity": {
+            "trades": 10,
+            "open_at_end": 0,
+            "mean_net_r": {
+              "0x": 1.3496112915839613,
+              "1x": 1.2430971621593228,
+              "2x": 1.136583032734684
+            }
+          }
+        },
+        "bootstrap": {
+          "0x": {
+            "n": 10,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.3496112915839613,
+            "low": -0.2360721328216236,
+            "high": 2.950069683090963,
+            "resampled_share_equal_to_mean": 0.0008
+          },
+          "1x": {
+            "n": 10,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.2430971621593228,
+            "low": -0.34315166169814443,
+            "high": 2.850691141653296,
+            "resampled_share_equal_to_mean": 0.0008
+          },
+          "2x": {
+            "n": 10,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.136583032734684,
+            "low": -0.45312876776774896,
+            "high": 2.7448530017023756,
+            "resampled_share_equal_to_mean": 0.0008
+          }
+        },
+        "funnel": {
+          "decisions": 1092,
+          "total": {
+            "no_price": 0,
+            "position_open": 239,
+            "no_indicator_row": 0,
+            "no_demand_zone": 0,
+            "curve_unknown": 420,
+            "trend_unknown": 0,
+            "curve_high": 197,
+            "equilibrium_downtrend": 54,
+            "no_trigger": 143,
+            "zone_already_traded": 0,
+            "no_opposing_supply": 0,
+            "score_below_minimum": 29,
+            "partial_data": 0,
+            "fill_at_or_below_stop": 0,
+            "no_size": 0,
+            "entered": 10
+          },
+          "table_wait": 671,
+          "by_month": {
+            "2023-12": {
+              "no_trigger": 34,
+              "entered": 4,
+              "position_open": 79,
+              "score_below_minimum": 9
+            },
+            "2024-01": {
+              "no_trigger": 68,
+              "entered": 3,
+              "position_open": 54,
+              "curve_high": 8,
+              "score_below_minimum": 17,
+              "equilibrium_downtrend": 36
+            },
+            "2024-02": {
+              "score_below_minimum": 3,
+              "no_trigger": 41,
+              "equilibrium_downtrend": 18,
+              "entered": 3,
+              "position_open": 106,
+              "curve_high": 3
+            },
+            "2024-03": {
+              "curve_high": 102,
+              "curve_unknown": 84
+            },
+            "2024-04": {
+              "curve_unknown": 180
+            },
+            "2024-05": {
+              "curve_unknown": 102,
+              "curve_high": 84
+            },
+            "2024-06": {
+              "curve_unknown": 54
+            }
+          }
+        },
+        "baselines": {
+          "status": "ok",
+          "message": "",
+          "seeds": 1000,
+          "base_seed": 49,
+          "random_entry_percentile": {
+            "0x": 94.7,
+            "1x": 94.7,
+            "2x": 94.7
+          },
+          "random_entry_percentile_1x": 94.7,
+          "p_value_1x": 0.053946053946053944,
+          "passes_p95": false,
+          "random_p95_1x": 1.2769629139673042,
+          "strategy": {
+            "trades": 10,
+            "usd": {
+              "0x": {
+                "total_return": 0.13975761094074945,
+                "max_drawdown": 0.03580840299757437,
+                "sharpe": 3.0323998299304007,
+                "annualised_return": 0.29998145991969505,
+                "calmar": 8.377404039493621,
+                "marks": 1092
+              },
+              "1x": {
+                "total_return": 0.127809587345453,
+                "max_drawdown": 0.039039260949325215,
+                "sharpe": 2.7827354371399506,
+                "annualised_return": 0.2727953326391639,
+                "calmar": 6.9877176464294495,
+                "marks": 1092
+              },
+              "2x": {
+                "total_return": 0.1160232761380009,
+                "max_drawdown": 0.042261632626523896,
+                "sharpe": 2.527041438151945,
+                "annualised_return": 0.24625939678497533,
+                "calmar": 5.827020431539601,
+                "marks": 1092
+              }
+            },
+            "excluded": {
+              "unpriced": 0,
+              "open_at_end": 0
+            }
+          },
+          "buy_and_hold": {
+            "status": "ok",
+            "usd": {
+              "0x": {
+                "total_return": 0.5753496954891568,
+                "max_drawdown": 0.29529957895387215,
+                "sharpe": 1.797305627966104,
+                "annualised_return": 1.4879315959820003,
+                "calmar": 5.038718989214765,
+                "marks": 1092
+              },
+              "1x": {
+                "total_return": 0.5709738607679244,
+                "max_drawdown": 0.2952995789538722,
+                "sharpe": 1.787736169372291,
+                "annualised_return": 1.4740915687121747,
+                "calmar": 4.991851237764338,
+                "marks": 1092
+              },
+              "2x": {
+                "total_return": 0.5666068087216722,
+                "max_drawdown": 0.2952995789538722,
+                "sharpe": 1.7781442020426979,
+                "annualised_return": 1.4603179111154119,
+                "calmar": 4.945208240014197,
+                "marks": 1092
+              }
+            },
+            "asset": {
+              "0x": {
+                "total_return": 0.0,
+                "max_drawdown": 0.0,
+                "sharpe": null,
+                "annualised_return": 0.0,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              },
+              "1x": {
+                "total_return": -0.0027776910318783044,
+                "max_drawdown": 0.0027776910318783577,
+                "sharpe": null,
+                "annualised_return": -0.005562864868221218,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              },
+              "2x": {
+                "total_return": -0.005549807000007179,
+                "max_drawdown": 0.005549807000007127,
+                "sharpe": null,
+                "annualised_return": -0.01109905308939585,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              }
+            },
+            "entry": {
+              "time": "2023-12-11T00:00:00",
+              "price": 2351.7488096698207,
+              "cost_fraction": 0.0017115037418247601
+            },
+            "exit": {
+              "time": "2024-06-10T00:00:00",
+              "price": 3704.826771180339,
+              "cost_fraction": 0.0010680152020682498
+            },
+            "costs": {
+              "0x": {
+                "entry_fraction": 0.0,
+                "exit_fraction": 0.0
+              },
+              "1x": {
+                "entry_fraction": 0.0017115037418247601,
+                "exit_fraction": 0.0010680152020682498
+              },
+              "2x": {
+                "entry_fraction": 0.0034230074836495202,
+                "exit_fraction": 0.002134104572279416
+              }
+            }
+          },
+          "replay": {
+            "reproduced": 10,
+            "total": 10
+          },
+          "warnings": [
+            "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.66 to 1.28 R (5th to 95th percentile).",
+            "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+            "Holding times differ (KS distance 0.32; median 106 h for the strategy, 46 h random)."
+          ],
+          "detail": {
+            "window": {
+              "first_decision": "2023-12-11T00:00:00",
+              "end": "2024-06-10T00:00:00",
+              "days": 182.0,
+              "decision_times": 1091,
+              "candles": 17466
+            },
+            "starting_equity": 10000.0,
+            "strategy": {
+              "trades": 10,
+              "excluded": {
+                "unpriced": 0,
+                "open_at_end": 0
+              },
+              "mean_gross_r": 1.3496112915839613,
+              "mean_net_r": {
+                "0x": 1.3496112915839613,
+                "1x": 1.2432445328342763,
+                "2x": 1.1373531533890935
+              },
+              "logged_mean_net_r_1x": 1.2430971621593228,
+              "total_return": {
+                "0x": 0.13975761094074945,
+                "1x": 0.127809587345453,
+                "2x": 0.1160232761380009
+              },
+              "usd": {
+                "0x": {
+                  "total_return": 0.13975761094074945,
+                  "max_drawdown": 0.03580840299757437,
+                  "sharpe": 3.0323998299304007,
+                  "annualised_return": 0.29998145991969505,
+                  "calmar": 8.377404039493621,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": 0.127809587345453,
+                  "max_drawdown": 0.039039260949325215,
+                  "sharpe": 2.7827354371399506,
+                  "annualised_return": 0.2727953326391639,
+                  "calmar": 6.9877176464294495,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": 0.1160232761380009,
+                  "max_drawdown": 0.042261632626523896,
+                  "sharpe": 2.527041438151945,
+                  "annualised_return": 0.24625939678497533,
+                  "calmar": 5.827020431539601,
+                  "marks": 1092
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": -0.27650501078946343,
+                  "max_drawdown": 0.38956486254086364,
+                  "sharpe": -0.8142787147615579,
+                  "annualised_return": -0.4774850474108049,
+                  "calmar": -1.2256881801312838,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": -0.2840893735690472,
+                  "max_drawdown": 0.3915673939998424,
+                  "sharpe": -0.8508657977315155,
+                  "annualised_return": -0.48841224787099313,
+                  "calmar": -1.2473261445032109,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": -0.2915710846083174,
+                  "max_drawdown": 0.39379634565052923,
+                  "sharpe": -0.8872533982616216,
+                  "annualised_return": -0.4990781101869203,
+                  "calmar": -1.2673507910858632,
+                  "marks": 1092
+                }
+              },
+              "exit_mix": {
+                "stop": 5,
+                "target": 5
+              },
+              "exposure": 0.22275641025641027
+            },
+            "random_entry": {
+              "seeds": 1000,
+              "base_seed": 49,
+              "trades_per_seed": 10,
+              "resampling_pool_size": 10,
+              "mean_net_r": {
+                "0x": {
+                  "mean": 0.36097524962451866,
+                  "median": 0.33410663818896136,
+                  "std": 0.5940918983331467,
+                  "p05": -0.5530478719071531,
+                  "p50": 0.33410663818896136,
+                  "p95": 1.3612688736943381,
+                  "min": -1.2916346283976765,
+                  "max": 2.441859682336866,
+                  "strategy": 1.3496112915839613,
+                  "strategy_percentile": 94.7,
+                  "p_value": 0.053946053946053944,
+                  "mc_se_of_percentile": 0.7084560677981377
+                },
+                "1x": {
+                  "mean": 0.25654146527797317,
+                  "median": 0.22652863188957367,
+                  "std": 0.5984658333924582,
+                  "p05": -0.6627696534957684,
+                  "p50": 0.22652863188957367,
+                  "p95": 1.2769629139673042,
+                  "min": -1.4211901181563185,
+                  "max": 2.372573554406907,
+                  "strategy": 1.2432445328342763,
+                  "strategy_percentile": 94.7,
+                  "p_value": 0.053946053946053944,
+                  "mc_se_of_percentile": 0.7084560677981377
+                },
+                "2x": {
+                  "mean": 0.1523864177636577,
+                  "median": 0.12463953681484885,
+                  "std": 0.6031776401020164,
+                  "p05": -0.7754396089627881,
+                  "p50": 0.12463953681484885,
+                  "p95": 1.181699601687037,
+                  "min": -1.5503194667494213,
+                  "max": 2.303406977230206,
+                  "strategy": 1.1373531533890935,
+                  "strategy_percentile": 94.7,
+                  "p_value": 0.053946053946053944,
+                  "mc_se_of_percentile": 0.7084560677981377
+                }
+              },
+              "total_return": {
+                "0x": {
+                  "mean": 0.03594574951984618,
+                  "median": 0.03139209274355448,
+                  "std": 0.06121931303757532,
+                  "p05": -0.054765885077662675,
+                  "p50": 0.03139209274355448,
+                  "p95": 0.14224937825550726,
+                  "min": -0.12208472083419952,
+                  "max": 0.2694011997573176,
+                  "strategy": 0.13975761094074945,
+                  "strategy_percentile": 94.7
+                },
+                "1x": {
+                  "mean": 0.02519806620180284,
+                  "median": 0.020336253371253332,
+                  "std": 0.061094867513154245,
+                  "p05": -0.06520700266572418,
+                  "p50": 0.020336253371253332,
+                  "p95": 0.13234670663594128,
+                  "min": -0.13353493500920854,
+                  "max": 0.2607853982550177,
+                  "strategy": 0.127809587345453,
+                  "strategy_percentile": 94.6
+                },
+                "2x": {
+                  "mean": 0.014578785880164013,
+                  "median": 0.010022943648126614,
+                  "std": 0.06100269965730651,
+                  "p05": -0.07595345053965988,
+                  "p50": 0.010022943648126614,
+                  "p95": 0.12154161039678106,
+                  "min": -0.14481606007161185,
+                  "max": 0.2522362898596886,
+                  "strategy": 0.1160232761380009,
+                  "strategy_percentile": 94.6
+                }
+              },
+              "holding_time": {
+                "strategy_median_hours": 106.0,
+                "random_median_hours": 46.0,
+                "strategy_mean_hours": 97.3,
+                "random_mean_hours": 74.0925,
+                "random_p05_hours": 3.5,
+                "random_p95_hours": 227.5,
+                "ks_distance": 0.31989999999999996,
+                "median_difference_hours": -60.0,
+                "ks_critical_5pct": 0.4300697617828996,
+                "random_single_trade_median_hours": 52.0,
+                "random_single_trade_mean_hours": 80.61781706902414,
+                "single_trade_draws": 3000
+              },
+              "exit_mix": {
+                "breakeven_stop": 0.1285,
+                "stop": 0.5769,
+                "target": 0.2946
+              },
+              "exposure": {
+                "strategy": 0.22275641025641027,
+                "random_mean": 0.1696256868131868
+              },
+              "cost_r_per_trade_1x": {
+                "strategy": 0.10636675874968504,
+                "random_mean": 0.1044337843465455
+              },
+              "draws": {
+                "trades_placed": 10000,
+                "overlap": 2070,
+                "total": 12273,
+                "unpriced": 0,
+                "unresolved": 203
+              },
+              "passes_p95": false
+            },
+            "buy_and_hold": {
+              "usd": {
+                "0x": {
+                  "total_return": 0.5753496954891568,
+                  "max_drawdown": 0.29529957895387215,
+                  "sharpe": 1.797305627966104,
+                  "annualised_return": 1.4879315959820003,
+                  "calmar": 5.038718989214765,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": 0.5709738607679244,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 1.787736169372291,
+                  "annualised_return": 1.4740915687121747,
+                  "calmar": 4.991851237764338,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": 0.5666068087216722,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 1.7781442020426979,
+                  "annualised_return": 1.4603179111154119,
+                  "calmar": 4.945208240014197,
+                  "marks": 1092
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.0027776910318783044,
+                  "max_drawdown": 0.0027776910318783577,
+                  "sharpe": null,
+                  "annualised_return": -0.005562864868221218,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.005549807000007179,
+                  "max_drawdown": 0.005549807000007127,
+                  "sharpe": null,
+                  "annualised_return": -0.01109905308939585,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2023-12-11T00:00:00",
+                "price": 2351.7488096698207,
+                "cost_fraction": 0.0017115037418247601
+              },
+              "exit": {
+                "time": "2024-06-10T00:00:00",
+                "price": 3704.826771180339,
+                "cost_fraction": 0.0010680152020682498
+              },
+              "costs": {
+                "0x": {
+                  "entry_fraction": 0.0,
+                  "exit_fraction": 0.0
+                },
+                "1x": {
+                  "entry_fraction": 0.0017115037418247601,
+                  "exit_fraction": 0.0010680152020682498
+                },
+                "2x": {
+                  "entry_fraction": 0.0034230074836495202,
+                  "exit_fraction": 0.002134104572279416
+                }
+              }
+            },
+            "replay": {
+              "total": 10,
+              "reproduced": 10,
+              "tolerance_gross_r": 1e-06,
+              "max_abs_gross_r_difference": 0.0,
+              "entry_price_differs_from_series_open": [],
+              "not_reproduced": []
+            },
+            "limits": [
+              "One in-sample window with default parameters: this proves nothing about an edge.",
+              "Random entries test the whole entry rule (gate, zone and trigger) against random timing, not each part; the window's market direction helps random longs as it helps the strategy.",
+              "Few trades make the random-entry distribution wide; the gate needs at least 100 out-of-sample trades.",
+              "Stop distances and target R are the strategy's own, resampled: they test entry timing and price, not the distances.",
+              "Random trades still open at the end of the window are redrawn, as the strategy's open trades are left out of its figures; this slightly favours short holds near the end.",
+              "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
+              "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md)."
+            ],
+            "warnings": [
+              "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.66 to 1.28 R (5th to 95th percentile).",
+              "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+              "Holding times differ (KS distance 0.32; median 106 h for the strategy, 46 h random)."
+            ]
+          }
+        },
+        "includes": {
+          "folds": [
+            1,
+            2
+          ],
+          "folds_with_no_priced_trade": [
+            2
+          ],
+          "short_folds": [
+            2
+          ],
+          "note": "Every fold is included, with no trade where it had none. Net figures use priced closed trades only; open_at_end and unpriced trades are counted and left out. A fold whose baselines could not run does not change the pooled baselines, which are computed on the whole out-of-sample span with the pooled trades."
+        },
+        "leave_one_year_out": {
+          "2023": {
+            "trades": 6,
+            "mean_net_r": {
+              "0x": 2.327464734356417,
+              "1x": 2.214420574155371,
+              "2x": 2.101376413954324
+            },
+            "bootstrap_1x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.214420574155371,
+              "low": 0.22969908855131974,
+              "high": 4.160664352071014,
+              "resampled_share_equal_to_mean": 0.0182
+            }
+          },
+          "2024": {
+            "trades": 4,
+            "mean_net_r": {
+              "0x": -0.11716887257472264,
+              "1x": -0.21388795583474918,
+              "2x": -0.3106070390947758
+            },
+            "bootstrap_1x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.21388795583474918,
+              "low": -1.3592313416490285,
+              "high": 1.996708129689716,
+              "resampled_share_equal_to_mean": 0.0937
+            }
+          }
+        }
+      }
+    },
+    "limit": {
+      "series": "limit",
+      "folds": [
+        {
+          "fold": 1,
+          "mode": "limit",
+          "short": false,
+          "window": {
+            "start": "2023-12-11T00:00:00",
+            "end": "2024-03-11T00:00:00"
+          },
+          "stats": {
+            "trades": 10,
+            "priced": 10,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 3.34478021978022,
+            "win_rate_net_1x": 0.5,
+            "mean_r_gross": 1.3496112915839613,
+            "mean_net_r": {
+              "0x": 1.3496112915839613,
+              "1x": 1.2430971621593225,
+              "2x": 1.136583032734684
+            },
+            "exits": {
+              "stop": 5,
+              "target": 5
+            },
+            "days": 91.0,
+            "open_at_end_sensitivity": {
+              "trades": 10,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": 1.3496112915839613,
+                "1x": 1.2430971621593228,
+                "2x": 1.136583032734684
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 10,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.3496112915839613,
+              "low": -0.2360721328216236,
+              "high": 2.950069683090963,
+              "resampled_share_equal_to_mean": 0.0008
+            },
+            "1x": {
+              "n": 10,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.2430971621593228,
+              "low": -0.34315166169814443,
+              "high": 2.850691141653296,
+              "resampled_share_equal_to_mean": 0.0008
+            },
+            "2x": {
+              "n": 10,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.136583032734684,
+              "low": -0.45312876776774896,
+              "high": 2.7448530017023756,
+              "resampled_share_equal_to_mean": 0.0008
+            }
+          },
+          "funnel": {
+            "decisions": 546,
+            "total": {
+              "no_price": 0,
+              "position_open": 239,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 0,
+              "trend_unknown": 0,
+              "curve_high": 71,
+              "equilibrium_downtrend": 54,
+              "no_trigger": 143,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 29,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 10
+            },
+            "table_wait": 125,
+            "by_month": {
+              "2023-12": {
+                "no_trigger": 34,
+                "entered": 4,
+                "position_open": 79,
+                "score_below_minimum": 9
+              },
+              "2024-01": {
+                "no_trigger": 68,
+                "entered": 3,
+                "position_open": 54,
+                "curve_high": 8,
+                "score_below_minimum": 17,
+                "equilibrium_downtrend": 36
+              },
+              "2024-02": {
+                "score_below_minimum": 3,
+                "no_trigger": 41,
+                "equilibrium_downtrend": 18,
+                "entered": 3,
+                "position_open": 106,
+                "curve_high": 3
+              },
+              "2024-03": {
+                "curve_high": 60
+              }
+            }
+          },
+          "baselines": {
+            "status": "ok",
+            "message": "",
+            "seeds": 1000,
+            "base_seed": 49,
+            "random_entry_percentile": {
+              "0x": 90.1,
+              "1x": 89.8,
+              "2x": 90.0
+            },
+            "random_entry_percentile_1x": 89.8,
+            "p_value_1x": 0.1028971028971029,
+            "passes_p95": false,
+            "random_p95_1x": 1.4529712586450736,
+            "strategy": {
+              "trades": 10,
+              "usd": {
+                "0x": {
+                  "total_return": 0.13975761094074945,
+                  "max_drawdown": 0.03580840299757437,
+                  "sharpe": 4.2975122110879465,
+                  "annualised_return": 0.689951796134942,
+                  "calmar": 19.267873973091696,
+                  "marks": 546
+                },
+                "1x": {
+                  "total_return": 0.127809587345453,
+                  "max_drawdown": 0.039039260949325215,
+                  "sharpe": 3.9423725388469246,
+                  "annualised_return": 0.62000795878804,
+                  "calmar": 15.88165205260518,
+                  "marks": 546
+                },
+                "2x": {
+                  "total_return": 0.1160232761380009,
+                  "max_drawdown": 0.042261632626523896,
+                  "sharpe": 3.579008071642026,
+                  "annualised_return": 0.5531624840748504,
+                  "calmar": 13.088999399603864,
+                  "marks": 546
+                }
+              },
+              "excluded": {
+                "unpriced": 0,
+                "open_at_end": 0
+              }
+            },
+            "buy_and_hold": {
+              "status": "ok",
+              "usd": {
+                "0x": {
+                  "total_return": 0.6513199233602027,
+                  "max_drawdown": 0.1779797100994357,
+                  "sharpe": 3.874633565207867,
+                  "annualised_return": 6.476849392272679,
+                  "calmar": 36.39094247683694,
+                  "marks": 546
+                },
+                "1x": {
+                  "total_return": 0.6448195481622174,
+                  "max_drawdown": 0.1779797100994357,
+                  "sharpe": 3.8426310627673184,
+                  "annualised_return": 6.359494094071285,
+                  "calmar": 35.73156788781312,
+                  "marks": 546
+                },
+                "2x": {
+                  "total_return": 0.6383414920178692,
+                  "max_drawdown": 0.17797971009943556,
+                  "sharpe": 3.810384974045701,
+                  "annualised_return": 6.243922800495794,
+                  "calmar": 35.08221693926445,
+                  "marks": 546
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.003936472337085384,
+                  "max_drawdown": 0.003936472337085343,
+                  "sharpe": null,
+                  "annualised_return": -0.015695822136351012,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.00785942878707857,
+                  "max_drawdown": 0.007859428787078591,
+                  "sharpe": null,
+                  "annualised_return": -0.03115304047953882,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2023-12-11T00:00:00",
+                "price": 2351.7488096698207,
+                "cost_fraction": 0.0017115037418247601
+              },
+              "exit": {
+                "time": "2024-03-11T00:00:00",
+                "price": 3883.489664146416,
+                "cost_fraction": 0.002228783165988798
+              },
+              "costs": {
+                "0x": {
+                  "entry_fraction": 0.0,
+                  "exit_fraction": 0.0
+                },
+                "1x": {
+                  "entry_fraction": 0.0017115037418247601,
+                  "exit_fraction": 0.002228783165988798
+                },
+                "2x": {
+                  "entry_fraction": 0.0034230074836495202,
+                  "exit_fraction": 0.0044516593667561595
+                }
+              }
+            },
+            "replay": {
+              "reproduced": 10,
+              "total": 10
+            },
+            "warnings": [
+              "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.34 to 1.45 R (5th to 95th percentile).",
+              "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+              "Holding times differ (KS distance 0.34; median 106 h for the strategy, 47 h random)."
+            ],
+            "detail": {
+              "window": {
+                "first_decision": "2023-12-11T00:00:00",
+                "end": "2024-03-11T00:00:00",
+                "days": 91.0,
+                "decision_times": 545,
+                "candles": 8730
+              },
+              "starting_equity": 10000.0,
+              "strategy": {
+                "trades": 10,
+                "excluded": {
+                  "unpriced": 0,
+                  "open_at_end": 0
+                },
+                "mean_gross_r": 1.3496112915839613,
+                "mean_net_r": {
+                  "0x": 1.3496112915839613,
+                  "1x": 1.2432445328342763,
+                  "2x": 1.1373531533890935
+                },
+                "logged_mean_net_r_1x": 1.2430971621593228,
+                "total_return": {
+                  "0x": 0.13975761094074945,
+                  "1x": 0.127809587345453,
+                  "2x": 0.1160232761380009
+                },
+                "usd": {
+                  "0x": {
+                    "total_return": 0.13975761094074945,
+                    "max_drawdown": 0.03580840299757437,
+                    "sharpe": 4.2975122110879465,
+                    "annualised_return": 0.689951796134942,
+                    "calmar": 19.267873973091696,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": 0.127809587345453,
+                    "max_drawdown": 0.039039260949325215,
+                    "sharpe": 3.9423725388469246,
+                    "annualised_return": 0.62000795878804,
+                    "calmar": 15.88165205260518,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": 0.1160232761380009,
+                    "max_drawdown": 0.042261632626523896,
+                    "sharpe": 3.579008071642026,
+                    "annualised_return": 0.5531624840748504,
+                    "calmar": 13.088999399603864,
+                    "marks": 546
+                  }
+                },
+                "asset": {
+                  "0x": {
+                    "total_return": -0.30978994753390743,
+                    "max_drawdown": 0.37185526286797704,
+                    "sharpe": -2.675681636136173,
+                    "annualised_return": -0.7739754129752157,
+                    "calmar": -2.0813888904135447,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": -0.317025385940648,
+                    "max_drawdown": 0.373915890639397,
+                    "sharpe": -2.7625467548984615,
+                    "annualised_return": -0.7833301336171999,
+                    "calmar": -2.094936731032489,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": -0.3241628951783909,
+                    "max_drawdown": 0.3762095073773332,
+                    "sharpe": -2.8486430468886583,
+                    "annualised_return": -0.7922704601111743,
+                    "calmar": -2.1059288629740487,
+                    "marks": 546
+                  }
+                },
+                "exit_mix": {
+                  "stop": 5,
+                  "target": 5
+                },
+                "exposure": 0.44551282051282054
+              },
+              "random_entry": {
+                "seeds": 1000,
+                "base_seed": 49,
+                "trades_per_seed": 10,
+                "resampling_pool_size": 10,
+                "mean_net_r": {
+                  "0x": {
+                    "mean": 0.6532481208695828,
+                    "median": 0.6582478625637198,
+                    "std": 0.5394151050671173,
+                    "p05": -0.21147279679901995,
+                    "p50": 0.6582478625637198,
+                    "p95": 1.5644610680813582,
+                    "min": -0.9791007292648726,
+                    "max": 2.3550526775246534,
+                    "strategy": 1.3496112915839613,
+                    "strategy_percentile": 90.1,
+                    "p_value": 0.0999000999000999,
+                    "mc_se_of_percentile": 0.9444522221901968
+                  },
+                  "1x": {
+                    "mean": 0.5411306565934021,
+                    "median": 0.5467901682553913,
+                    "std": 0.5436999207614872,
+                    "p05": -0.33632346160478754,
+                    "p50": 0.5467901682553913,
+                    "p95": 1.4529712586450736,
+                    "min": -1.1016788744878132,
+                    "max": 2.246366188949948,
+                    "strategy": 1.2432445328342763,
+                    "strategy_percentile": 89.8,
+                    "p_value": 0.1028971028971029,
+                    "mc_se_of_percentile": 0.9570579919733181
+                  },
+                  "2x": {
+                    "mean": 0.4294785821696903,
+                    "median": 0.43311410685311447,
+                    "std": 0.5484571026108115,
+                    "p05": -0.45691482919260706,
+                    "p50": 0.43311410685311447,
+                    "p95": 1.3440195235866637,
+                    "min": -1.2238262676384235,
+                    "max": 2.1382555388180533,
+                    "strategy": 1.1373531533890935,
+                    "strategy_percentile": 90.0,
+                    "p_value": 0.1008991008991009,
+                    "mc_se_of_percentile": 0.9486832980505135
+                  }
+                },
+                "total_return": {
+                  "0x": {
+                    "mean": 0.06602236763349402,
+                    "median": 0.06461695343119622,
+                    "std": 0.05693568823512178,
+                    "p05": -0.022373882843632502,
+                    "p50": 0.06461695343119622,
+                    "p95": 0.1645843441059977,
+                    "min": -0.09478923599317801,
+                    "max": 0.259264408810421,
+                    "strategy": 0.13975761094074945,
+                    "strategy_percentile": 89.7
+                  },
+                  "1x": {
+                    "mean": 0.05417321895254855,
+                    "median": 0.05303733271806965,
+                    "std": 0.05679591895135828,
+                    "p05": -0.03465040479327581,
+                    "p50": 0.05303733271806965,
+                    "p95": 0.15185413666291783,
+                    "min": -0.10598350785776456,
+                    "max": 0.24600345751545416,
+                    "strategy": 0.127809587345453,
+                    "strategy_percentile": 89.8
+                  },
+                  "2x": {
+                    "mean": 0.04249027449590301,
+                    "median": 0.040905529965132525,
+                    "std": 0.056704800539803854,
+                    "p05": -0.04654422296973504,
+                    "p50": 0.040905529965132525,
+                    "p95": 0.13943058369518369,
+                    "min": -0.11701780987069144,
+                    "max": 0.23293509066280627,
+                    "strategy": 0.1160232761380009,
+                    "strategy_percentile": 89.8
+                  }
+                },
+                "holding_time": {
+                  "strategy_median_hours": 106.0,
+                  "random_median_hours": 47.0,
+                  "strategy_mean_hours": 97.3,
+                  "random_mean_hours": 73.31925,
+                  "random_p05_hours": 4.25,
+                  "random_p95_hours": 230.25,
+                  "ks_distance": 0.3386,
+                  "median_difference_hours": -59.0,
+                  "ks_critical_5pct": 0.4300697617828996,
+                  "random_single_trade_median_hours": 60.75,
+                  "random_single_trade_mean_hours": 95.63816475495308,
+                  "single_trade_draws": 3000
+                },
+                "exit_mix": {
+                  "breakeven_stop": 0.1067,
+                  "stop": 0.5277,
+                  "target": 0.3656
+                },
+                "exposure": {
+                  "strategy": 0.44551282051282054,
+                  "random_mean": 0.3357108516483516
+                },
+                "cost_r_per_trade_1x": {
+                  "strategy": 0.10636675874968504,
+                  "random_mean": 0.11211746427618079
+                },
+                "draws": {
+                  "trades_placed": 10000,
+                  "overlap": 7461,
+                  "total": 18153,
+                  "unpriced": 0,
+                  "unresolved": 692
+                },
+                "passes_p95": false
+              },
+              "buy_and_hold": {
+                "usd": {
+                  "0x": {
+                    "total_return": 0.6513199233602027,
+                    "max_drawdown": 0.1779797100994357,
+                    "sharpe": 3.874633565207867,
+                    "annualised_return": 6.476849392272679,
+                    "calmar": 36.39094247683694,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": 0.6448195481622174,
+                    "max_drawdown": 0.1779797100994357,
+                    "sharpe": 3.8426310627673184,
+                    "annualised_return": 6.359494094071285,
+                    "calmar": 35.73156788781312,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": 0.6383414920178692,
+                    "max_drawdown": 0.17797971009943556,
+                    "sharpe": 3.810384974045701,
+                    "annualised_return": 6.243922800495794,
+                    "calmar": 35.08221693926445,
+                    "marks": 546
+                  }
+                },
+                "asset": {
+                  "0x": {
+                    "total_return": 0.0,
+                    "max_drawdown": 0.0,
+                    "sharpe": null,
+                    "annualised_return": 0.0,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  },
+                  "1x": {
+                    "total_return": -0.003936472337085384,
+                    "max_drawdown": 0.003936472337085343,
+                    "sharpe": null,
+                    "annualised_return": -0.015695822136351012,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  },
+                  "2x": {
+                    "total_return": -0.00785942878707857,
+                    "max_drawdown": 0.007859428787078591,
+                    "sharpe": null,
+                    "annualised_return": -0.03115304047953882,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  }
+                },
+                "entry": {
+                  "time": "2023-12-11T00:00:00",
+                  "price": 2351.7488096698207,
+                  "cost_fraction": 0.0017115037418247601
+                },
+                "exit": {
+                  "time": "2024-03-11T00:00:00",
+                  "price": 3883.489664146416,
+                  "cost_fraction": 0.002228783165988798
+                },
+                "costs": {
+                  "0x": {
+                    "entry_fraction": 0.0,
+                    "exit_fraction": 0.0
+                  },
+                  "1x": {
+                    "entry_fraction": 0.0017115037418247601,
+                    "exit_fraction": 0.002228783165988798
+                  },
+                  "2x": {
+                    "entry_fraction": 0.0034230074836495202,
+                    "exit_fraction": 0.0044516593667561595
+                  }
+                }
+              },
+              "replay": {
+                "total": 10,
+                "reproduced": 10,
+                "tolerance_gross_r": 1e-06,
+                "max_abs_gross_r_difference": 0.0,
+                "entry_price_differs_from_series_open": [],
+                "not_reproduced": []
+              },
+              "limits": [
+                "One in-sample window with default parameters: this proves nothing about an edge.",
+                "Random entries test the whole entry rule (gate, zone and trigger) against random timing, not each part; the window's market direction helps random longs as it helps the strategy.",
+                "Few trades make the random-entry distribution wide; the gate needs at least 100 out-of-sample trades.",
+                "Stop distances and target R are the strategy's own, resampled: they test entry timing and price, not the distances.",
+                "Random trades still open at the end of the window are redrawn, as the strategy's open trades are left out of its figures; this slightly favours short holds near the end.",
+                "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
+                "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md)."
+              ],
+              "warnings": [
+                "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.34 to 1.45 R (5th to 95th percentile).",
+                "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+                "Holding times differ (KS distance 0.34; median 106 h for the strategy, 47 h random)."
+              ]
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "mode": "limit",
+          "short": true,
+          "window": {
+            "start": "2024-03-11T00:00:00",
+            "end": "2024-06-10T00:00:00"
+          },
+          "stats": {
+            "trades": 0,
+            "priced": 0,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 0.0,
+            "win_rate_net_1x": null,
+            "mean_r_gross": null,
+            "mean_net_r": {
+              "0x": null,
+              "1x": null,
+              "2x": null
+            },
+            "exits": {},
+            "days": 91.0,
+            "open_at_end_sensitivity": {
+              "trades": 0,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": null,
+                "1x": null,
+                "2x": null
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            },
+            "1x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            },
+            "2x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            }
+          },
+          "funnel": {
+            "decisions": 546,
+            "total": {
+              "no_price": 0,
+              "position_open": 0,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 420,
+              "trend_unknown": 0,
+              "curve_high": 126,
+              "equilibrium_downtrend": 0,
+              "no_trigger": 0,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 0,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 0
+            },
+            "table_wait": 546,
+            "by_month": {
+              "2024-03": {
+                "curve_high": 42,
+                "curve_unknown": 84
+              },
+              "2024-04": {
+                "curve_unknown": 180
+              },
+              "2024-05": {
+                "curve_unknown": 102,
+                "curve_high": 84
+              },
+              "2024-06": {
+                "curve_unknown": 54
+              }
+            }
+          },
+          "baselines": {
+            "status": "no_trades",
+            "message": "no priced closed trade in the span",
+            "seeds": 1000,
+            "base_seed": 49,
+            "random_entry_percentile": {
+              "0x": null,
+              "1x": null,
+              "2x": null
+            },
+            "random_entry_percentile_1x": null,
+            "p_value_1x": null,
+            "passes_p95": null,
+            "strategy": null,
+            "buy_and_hold": {
+              "status": "ok",
+              "usd": {
+                "0x": {
+                  "total_return": -0.0460057598750806,
+                  "max_drawdown": 0.29529957895387227,
+                  "sharpe": 0.040412525017844377,
+                  "annualised_return": -0.1721374469997079,
+                  "calmar": -0.5829247966066247,
+                  "marks": 547
+                },
+                "1x": {
+                  "total_return": -0.0482933474110796,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 0.025822824349266124,
+                  "annualised_return": -0.1800711064244982,
+                  "calmar": -0.6097912738731893,
+                  "marks": 547
+                },
+                "2x": {
+                  "total_return": -0.05057743014146421,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 0.01124105119223444,
+                  "annualised_return": -0.18793553007224562,
+                  "calmar": -0.6364232916891576,
+                  "marks": 547
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.0023979049765537885,
+                  "max_drawdown": 0.002397904976553754,
+                  "sharpe": null,
+                  "annualised_return": -0.009583305098217365,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.0047921361304917864,
+                  "max_drawdown": 0.004792136130491765,
+                  "sharpe": null,
+                  "annualised_return": -0.019082978225411162,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2024-03-11T00:00:00",
+                "price": 3883.489664146416,
+                "cost_fraction": 0.0015518648510252596
+              },
+              "exit": {
+                "time": "2024-06-10T00:00:00",
+                "price": 3704.826771180339,
+                "cost_fraction": 0.0008473551061341426
+              }
+            }
+          }
+        }
+      ],
+      "years": {
+        "2023": {
+          "stats": {
+            "trades": 4,
+            "priced": 4,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 5.7976190476190474,
+            "win_rate_net_1x": 0.25,
+            "mean_r_gross": -0.11716887257472264,
+            "mean_net_r": {
+              "0x": -0.11716887257472264,
+              "1x": -0.21388795583474918,
+              "2x": -0.3106070390947758
+            },
+            "exits": {
+              "stop": 3,
+              "target": 1
+            },
+            "days": 21.0,
+            "open_at_end_sensitivity": {
+              "trades": 4,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": -0.11716887257472264,
+                "1x": -0.21388795583474918,
+                "2x": -0.3106070390947758
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.11716887257472264,
+              "low": -1.2640577236363262,
+              "high": 2.074416158635507,
+              "resampled_share_equal_to_mean": 0.0937
+            },
+            "1x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.21388795583474918,
+              "low": -1.3592313416490285,
+              "high": 1.996708129689716,
+              "resampled_share_equal_to_mean": 0.0937
+            },
+            "2x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.3106070390947758,
+              "low": -1.4841967902239168,
+              "high": 1.9151973588290292,
+              "resampled_share_equal_to_mean": 0.0937
+            }
+          },
+          "funnel": {
+            "decisions": 126,
+            "total": {
+              "no_price": 0,
+              "position_open": 79,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 0,
+              "trend_unknown": 0,
+              "curve_high": 0,
+              "equilibrium_downtrend": 0,
+              "no_trigger": 34,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 9,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 4
+            },
+            "table_wait": 0,
+            "by_month": {
+              "2023-12": {
+                "no_trigger": 34,
+                "entered": 4,
+                "position_open": 79,
+                "score_below_minimum": 9
+              }
+            }
+          }
+        },
+        "2024": {
+          "stats": {
+            "trades": 6,
+            "priced": 6,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 1.1343167701863353,
+            "win_rate_net_1x": 0.6666666666666666,
+            "mean_r_gross": 2.327464734356417,
+            "mean_net_r": {
+              "0x": 2.327464734356417,
+              "1x": 2.214420574155371,
+              "2x": 2.101376413954324
+            },
+            "exits": {
+              "target": 4,
+              "stop": 2
+            },
+            "days": 161.0,
+            "open_at_end_sensitivity": {
+              "trades": 6,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": 2.327464734356417,
+                "1x": 2.214420574155371,
+                "2x": 2.101376413954324
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.327464734356417,
+              "low": 0.3567772355621961,
+              "high": 4.2946752178987495,
+              "resampled_share_equal_to_mean": 0.0182
+            },
+            "1x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.214420574155371,
+              "low": 0.22969908855131974,
+              "high": 4.160664352071014,
+              "resampled_share_equal_to_mean": 0.0182
+            },
+            "2x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.101376413954324,
+              "low": 0.10262094154044332,
+              "high": 4.058445022113677,
+              "resampled_share_equal_to_mean": 0.0182
+            }
+          },
+          "funnel": {
+            "decisions": 966,
+            "total": {
+              "no_price": 0,
+              "position_open": 160,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 420,
+              "trend_unknown": 0,
+              "curve_high": 197,
+              "equilibrium_downtrend": 54,
+              "no_trigger": 109,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 20,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 6
+            },
+            "table_wait": 671,
+            "by_month": {
+              "2024-01": {
+                "no_trigger": 68,
+                "entered": 3,
+                "position_open": 54,
+                "curve_high": 8,
+                "score_below_minimum": 17,
+                "equilibrium_downtrend": 36
+              },
+              "2024-02": {
+                "score_below_minimum": 3,
+                "no_trigger": 41,
+                "equilibrium_downtrend": 18,
+                "entered": 3,
+                "position_open": 106,
+                "curve_high": 3
+              },
+              "2024-03": {
+                "curve_high": 102,
+                "curve_unknown": 84
+              },
+              "2024-04": {
+                "curve_unknown": 180
+              },
+              "2024-05": {
+                "curve_unknown": 102,
+                "curve_high": 84
+              },
+              "2024-06": {
+                "curve_unknown": 54
+              }
+            }
+          }
+        }
+      },
+      "pooled": {
+        "window": {
+          "start": "2023-12-11T00:00:00",
+          "end": "2024-06-10T00:00:00"
+        },
+        "stats": {
+          "trades": 10,
+          "priced": 10,
+          "unpriced": 0,
+          "open_at_end": 0,
+          "trades_per_month": 1.67239010989011,
+          "win_rate_net_1x": 0.5,
+          "mean_r_gross": 1.3496112915839613,
+          "mean_net_r": {
+            "0x": 1.3496112915839613,
+            "1x": 1.2430971621593225,
+            "2x": 1.136583032734684
+          },
+          "exits": {
+            "stop": 5,
+            "target": 5
+          },
+          "days": 182.0,
+          "open_at_end_sensitivity": {
+            "trades": 10,
+            "open_at_end": 0,
+            "mean_net_r": {
+              "0x": 1.3496112915839613,
+              "1x": 1.2430971621593228,
+              "2x": 1.136583032734684
+            }
+          }
+        },
+        "bootstrap": {
+          "0x": {
+            "n": 10,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.3496112915839613,
+            "low": -0.2360721328216236,
+            "high": 2.950069683090963,
+            "resampled_share_equal_to_mean": 0.0008
+          },
+          "1x": {
+            "n": 10,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.2430971621593228,
+            "low": -0.34315166169814443,
+            "high": 2.850691141653296,
+            "resampled_share_equal_to_mean": 0.0008
+          },
+          "2x": {
+            "n": 10,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.136583032734684,
+            "low": -0.45312876776774896,
+            "high": 2.7448530017023756,
+            "resampled_share_equal_to_mean": 0.0008
+          }
+        },
+        "funnel": {
+          "decisions": 1092,
+          "total": {
+            "no_price": 0,
+            "position_open": 239,
+            "no_indicator_row": 0,
+            "no_demand_zone": 0,
+            "curve_unknown": 420,
+            "trend_unknown": 0,
+            "curve_high": 197,
+            "equilibrium_downtrend": 54,
+            "no_trigger": 143,
+            "zone_already_traded": 0,
+            "no_opposing_supply": 0,
+            "score_below_minimum": 29,
+            "partial_data": 0,
+            "fill_at_or_below_stop": 0,
+            "no_size": 0,
+            "entered": 10
+          },
+          "table_wait": 671,
+          "by_month": {
+            "2023-12": {
+              "no_trigger": 34,
+              "entered": 4,
+              "position_open": 79,
+              "score_below_minimum": 9
+            },
+            "2024-01": {
+              "no_trigger": 68,
+              "entered": 3,
+              "position_open": 54,
+              "curve_high": 8,
+              "score_below_minimum": 17,
+              "equilibrium_downtrend": 36
+            },
+            "2024-02": {
+              "score_below_minimum": 3,
+              "no_trigger": 41,
+              "equilibrium_downtrend": 18,
+              "entered": 3,
+              "position_open": 106,
+              "curve_high": 3
+            },
+            "2024-03": {
+              "curve_high": 102,
+              "curve_unknown": 84
+            },
+            "2024-04": {
+              "curve_unknown": 180
+            },
+            "2024-05": {
+              "curve_unknown": 102,
+              "curve_high": 84
+            },
+            "2024-06": {
+              "curve_unknown": 54
+            }
+          }
+        },
+        "baselines": {
+          "status": "ok",
+          "message": "",
+          "seeds": 1000,
+          "base_seed": 49,
+          "random_entry_percentile": {
+            "0x": 94.7,
+            "1x": 94.7,
+            "2x": 94.7
+          },
+          "random_entry_percentile_1x": 94.7,
+          "p_value_1x": 0.053946053946053944,
+          "passes_p95": false,
+          "random_p95_1x": 1.2769629139673042,
+          "strategy": {
+            "trades": 10,
+            "usd": {
+              "0x": {
+                "total_return": 0.13975761094074945,
+                "max_drawdown": 0.03580840299757437,
+                "sharpe": 3.0323998299304007,
+                "annualised_return": 0.29998145991969505,
+                "calmar": 8.377404039493621,
+                "marks": 1092
+              },
+              "1x": {
+                "total_return": 0.127809587345453,
+                "max_drawdown": 0.039039260949325215,
+                "sharpe": 2.7827354371399506,
+                "annualised_return": 0.2727953326391639,
+                "calmar": 6.9877176464294495,
+                "marks": 1092
+              },
+              "2x": {
+                "total_return": 0.1160232761380009,
+                "max_drawdown": 0.042261632626523896,
+                "sharpe": 2.527041438151945,
+                "annualised_return": 0.24625939678497533,
+                "calmar": 5.827020431539601,
+                "marks": 1092
+              }
+            },
+            "excluded": {
+              "unpriced": 0,
+              "open_at_end": 0
+            }
+          },
+          "buy_and_hold": {
+            "status": "ok",
+            "usd": {
+              "0x": {
+                "total_return": 0.5753496954891568,
+                "max_drawdown": 0.29529957895387215,
+                "sharpe": 1.797305627966104,
+                "annualised_return": 1.4879315959820003,
+                "calmar": 5.038718989214765,
+                "marks": 1092
+              },
+              "1x": {
+                "total_return": 0.5709738607679244,
+                "max_drawdown": 0.2952995789538722,
+                "sharpe": 1.787736169372291,
+                "annualised_return": 1.4740915687121747,
+                "calmar": 4.991851237764338,
+                "marks": 1092
+              },
+              "2x": {
+                "total_return": 0.5666068087216722,
+                "max_drawdown": 0.2952995789538722,
+                "sharpe": 1.7781442020426979,
+                "annualised_return": 1.4603179111154119,
+                "calmar": 4.945208240014197,
+                "marks": 1092
+              }
+            },
+            "asset": {
+              "0x": {
+                "total_return": 0.0,
+                "max_drawdown": 0.0,
+                "sharpe": null,
+                "annualised_return": 0.0,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              },
+              "1x": {
+                "total_return": -0.0027776910318783044,
+                "max_drawdown": 0.0027776910318783577,
+                "sharpe": null,
+                "annualised_return": -0.005562864868221218,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              },
+              "2x": {
+                "total_return": -0.005549807000007179,
+                "max_drawdown": 0.005549807000007127,
+                "sharpe": null,
+                "annualised_return": -0.01109905308939585,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              }
+            },
+            "entry": {
+              "time": "2023-12-11T00:00:00",
+              "price": 2351.7488096698207,
+              "cost_fraction": 0.0017115037418247601
+            },
+            "exit": {
+              "time": "2024-06-10T00:00:00",
+              "price": 3704.826771180339,
+              "cost_fraction": 0.0010680152020682498
+            },
+            "costs": {
+              "0x": {
+                "entry_fraction": 0.0,
+                "exit_fraction": 0.0
+              },
+              "1x": {
+                "entry_fraction": 0.0017115037418247601,
+                "exit_fraction": 0.0010680152020682498
+              },
+              "2x": {
+                "entry_fraction": 0.0034230074836495202,
+                "exit_fraction": 0.002134104572279416
+              }
+            }
+          },
+          "replay": {
+            "reproduced": 10,
+            "total": 10
+          },
+          "warnings": [
+            "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.66 to 1.28 R (5th to 95th percentile).",
+            "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+            "Holding times differ (KS distance 0.32; median 106 h for the strategy, 46 h random)."
+          ],
+          "detail": {
+            "window": {
+              "first_decision": "2023-12-11T00:00:00",
+              "end": "2024-06-10T00:00:00",
+              "days": 182.0,
+              "decision_times": 1091,
+              "candles": 17466
+            },
+            "starting_equity": 10000.0,
+            "strategy": {
+              "trades": 10,
+              "excluded": {
+                "unpriced": 0,
+                "open_at_end": 0
+              },
+              "mean_gross_r": 1.3496112915839613,
+              "mean_net_r": {
+                "0x": 1.3496112915839613,
+                "1x": 1.2432445328342763,
+                "2x": 1.1373531533890935
+              },
+              "logged_mean_net_r_1x": 1.2430971621593228,
+              "total_return": {
+                "0x": 0.13975761094074945,
+                "1x": 0.127809587345453,
+                "2x": 0.1160232761380009
+              },
+              "usd": {
+                "0x": {
+                  "total_return": 0.13975761094074945,
+                  "max_drawdown": 0.03580840299757437,
+                  "sharpe": 3.0323998299304007,
+                  "annualised_return": 0.29998145991969505,
+                  "calmar": 8.377404039493621,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": 0.127809587345453,
+                  "max_drawdown": 0.039039260949325215,
+                  "sharpe": 2.7827354371399506,
+                  "annualised_return": 0.2727953326391639,
+                  "calmar": 6.9877176464294495,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": 0.1160232761380009,
+                  "max_drawdown": 0.042261632626523896,
+                  "sharpe": 2.527041438151945,
+                  "annualised_return": 0.24625939678497533,
+                  "calmar": 5.827020431539601,
+                  "marks": 1092
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": -0.27650501078946343,
+                  "max_drawdown": 0.38956486254086364,
+                  "sharpe": -0.8142787147615579,
+                  "annualised_return": -0.4774850474108049,
+                  "calmar": -1.2256881801312838,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": -0.2840893735690472,
+                  "max_drawdown": 0.3915673939998424,
+                  "sharpe": -0.8508657977315155,
+                  "annualised_return": -0.48841224787099313,
+                  "calmar": -1.2473261445032109,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": -0.2915710846083174,
+                  "max_drawdown": 0.39379634565052923,
+                  "sharpe": -0.8872533982616216,
+                  "annualised_return": -0.4990781101869203,
+                  "calmar": -1.2673507910858632,
+                  "marks": 1092
+                }
+              },
+              "exit_mix": {
+                "stop": 5,
+                "target": 5
+              },
+              "exposure": 0.22275641025641027
+            },
+            "random_entry": {
+              "seeds": 1000,
+              "base_seed": 49,
+              "trades_per_seed": 10,
+              "resampling_pool_size": 10,
+              "mean_net_r": {
+                "0x": {
+                  "mean": 0.36097524962451866,
+                  "median": 0.33410663818896136,
+                  "std": 0.5940918983331467,
+                  "p05": -0.5530478719071531,
+                  "p50": 0.33410663818896136,
+                  "p95": 1.3612688736943381,
+                  "min": -1.2916346283976765,
+                  "max": 2.441859682336866,
+                  "strategy": 1.3496112915839613,
+                  "strategy_percentile": 94.7,
+                  "p_value": 0.053946053946053944,
+                  "mc_se_of_percentile": 0.7084560677981377
+                },
+                "1x": {
+                  "mean": 0.25654146527797317,
+                  "median": 0.22652863188957367,
+                  "std": 0.5984658333924582,
+                  "p05": -0.6627696534957684,
+                  "p50": 0.22652863188957367,
+                  "p95": 1.2769629139673042,
+                  "min": -1.4211901181563185,
+                  "max": 2.372573554406907,
+                  "strategy": 1.2432445328342763,
+                  "strategy_percentile": 94.7,
+                  "p_value": 0.053946053946053944,
+                  "mc_se_of_percentile": 0.7084560677981377
+                },
+                "2x": {
+                  "mean": 0.1523864177636577,
+                  "median": 0.12463953681484885,
+                  "std": 0.6031776401020164,
+                  "p05": -0.7754396089627881,
+                  "p50": 0.12463953681484885,
+                  "p95": 1.181699601687037,
+                  "min": -1.5503194667494213,
+                  "max": 2.303406977230206,
+                  "strategy": 1.1373531533890935,
+                  "strategy_percentile": 94.7,
+                  "p_value": 0.053946053946053944,
+                  "mc_se_of_percentile": 0.7084560677981377
+                }
+              },
+              "total_return": {
+                "0x": {
+                  "mean": 0.03594574951984618,
+                  "median": 0.03139209274355448,
+                  "std": 0.06121931303757532,
+                  "p05": -0.054765885077662675,
+                  "p50": 0.03139209274355448,
+                  "p95": 0.14224937825550726,
+                  "min": -0.12208472083419952,
+                  "max": 0.2694011997573176,
+                  "strategy": 0.13975761094074945,
+                  "strategy_percentile": 94.7
+                },
+                "1x": {
+                  "mean": 0.02519806620180284,
+                  "median": 0.020336253371253332,
+                  "std": 0.061094867513154245,
+                  "p05": -0.06520700266572418,
+                  "p50": 0.020336253371253332,
+                  "p95": 0.13234670663594128,
+                  "min": -0.13353493500920854,
+                  "max": 0.2607853982550177,
+                  "strategy": 0.127809587345453,
+                  "strategy_percentile": 94.6
+                },
+                "2x": {
+                  "mean": 0.014578785880164013,
+                  "median": 0.010022943648126614,
+                  "std": 0.06100269965730651,
+                  "p05": -0.07595345053965988,
+                  "p50": 0.010022943648126614,
+                  "p95": 0.12154161039678106,
+                  "min": -0.14481606007161185,
+                  "max": 0.2522362898596886,
+                  "strategy": 0.1160232761380009,
+                  "strategy_percentile": 94.6
+                }
+              },
+              "holding_time": {
+                "strategy_median_hours": 106.0,
+                "random_median_hours": 46.0,
+                "strategy_mean_hours": 97.3,
+                "random_mean_hours": 74.0925,
+                "random_p05_hours": 3.5,
+                "random_p95_hours": 227.5,
+                "ks_distance": 0.31989999999999996,
+                "median_difference_hours": -60.0,
+                "ks_critical_5pct": 0.4300697617828996,
+                "random_single_trade_median_hours": 52.0,
+                "random_single_trade_mean_hours": 80.61781706902414,
+                "single_trade_draws": 3000
+              },
+              "exit_mix": {
+                "breakeven_stop": 0.1285,
+                "stop": 0.5769,
+                "target": 0.2946
+              },
+              "exposure": {
+                "strategy": 0.22275641025641027,
+                "random_mean": 0.1696256868131868
+              },
+              "cost_r_per_trade_1x": {
+                "strategy": 0.10636675874968504,
+                "random_mean": 0.1044337843465455
+              },
+              "draws": {
+                "trades_placed": 10000,
+                "overlap": 2070,
+                "total": 12273,
+                "unpriced": 0,
+                "unresolved": 203
+              },
+              "passes_p95": false
+            },
+            "buy_and_hold": {
+              "usd": {
+                "0x": {
+                  "total_return": 0.5753496954891568,
+                  "max_drawdown": 0.29529957895387215,
+                  "sharpe": 1.797305627966104,
+                  "annualised_return": 1.4879315959820003,
+                  "calmar": 5.038718989214765,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": 0.5709738607679244,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 1.787736169372291,
+                  "annualised_return": 1.4740915687121747,
+                  "calmar": 4.991851237764338,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": 0.5666068087216722,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 1.7781442020426979,
+                  "annualised_return": 1.4603179111154119,
+                  "calmar": 4.945208240014197,
+                  "marks": 1092
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.0027776910318783044,
+                  "max_drawdown": 0.0027776910318783577,
+                  "sharpe": null,
+                  "annualised_return": -0.005562864868221218,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.005549807000007179,
+                  "max_drawdown": 0.005549807000007127,
+                  "sharpe": null,
+                  "annualised_return": -0.01109905308939585,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2023-12-11T00:00:00",
+                "price": 2351.7488096698207,
+                "cost_fraction": 0.0017115037418247601
+              },
+              "exit": {
+                "time": "2024-06-10T00:00:00",
+                "price": 3704.826771180339,
+                "cost_fraction": 0.0010680152020682498
+              },
+              "costs": {
+                "0x": {
+                  "entry_fraction": 0.0,
+                  "exit_fraction": 0.0
+                },
+                "1x": {
+                  "entry_fraction": 0.0017115037418247601,
+                  "exit_fraction": 0.0010680152020682498
+                },
+                "2x": {
+                  "entry_fraction": 0.0034230074836495202,
+                  "exit_fraction": 0.002134104572279416
+                }
+              }
+            },
+            "replay": {
+              "total": 10,
+              "reproduced": 10,
+              "tolerance_gross_r": 1e-06,
+              "max_abs_gross_r_difference": 0.0,
+              "entry_price_differs_from_series_open": [],
+              "not_reproduced": []
+            },
+            "limits": [
+              "One in-sample window with default parameters: this proves nothing about an edge.",
+              "Random entries test the whole entry rule (gate, zone and trigger) against random timing, not each part; the window's market direction helps random longs as it helps the strategy.",
+              "Few trades make the random-entry distribution wide; the gate needs at least 100 out-of-sample trades.",
+              "Stop distances and target R are the strategy's own, resampled: they test entry timing and price, not the distances.",
+              "Random trades still open at the end of the window are redrawn, as the strategy's open trades are left out of its figures; this slightly favours short holds near the end.",
+              "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
+              "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md)."
+            ],
+            "warnings": [
+              "10 trades, below the gate's 100: with this few the random-entry mean net R spans -0.66 to 1.28 R (5th to 95th percentile).",
+              "Fewer than 30 trades (10): the strategy's own mean net R is a weak estimate.",
+              "Holding times differ (KS distance 0.32; median 106 h for the strategy, 46 h random)."
+            ]
+          }
+        },
+        "includes": {
+          "folds": [
+            1,
+            2
+          ],
+          "folds_with_no_priced_trade": [
+            2
+          ],
+          "short_folds": [
+            2
+          ],
+          "note": "Every fold is included, with no trade where it had none. Net figures use priced closed trades only; open_at_end and unpriced trades are counted and left out. A fold whose baselines could not run does not change the pooled baselines, which are computed on the whole out-of-sample span with the pooled trades."
+        },
+        "leave_one_year_out": {
+          "2023": {
+            "trades": 6,
+            "mean_net_r": {
+              "0x": 2.327464734356417,
+              "1x": 2.214420574155371,
+              "2x": 2.101376413954324
+            },
+            "bootstrap_1x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.214420574155371,
+              "low": 0.22969908855131974,
+              "high": 4.160664352071014,
+              "resampled_share_equal_to_mean": 0.0182
+            }
+          },
+          "2024": {
+            "trades": 4,
+            "mean_net_r": {
+              "0x": -0.11716887257472264,
+              "1x": -0.21388795583474918,
+              "2x": -0.3106070390947758
+            },
+            "bootstrap_1x": {
+              "n": 4,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": -0.21388795583474918,
+              "low": -1.3592313416490285,
+              "high": 1.996708129689716,
+              "resampled_share_equal_to_mean": 0.0937
+            }
+          }
+        }
+      }
+    },
+    "confirmation": {
+      "series": "confirmation",
+      "folds": [
+        {
+          "fold": 1,
+          "mode": "confirmation",
+          "short": false,
+          "window": {
+            "start": "2023-12-11T00:00:00",
+            "end": "2024-03-11T00:00:00"
+          },
+          "stats": {
+            "trades": 9,
+            "priced": 9,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 3.010302197802198,
+            "win_rate_net_1x": 0.5555555555555556,
+            "mean_r_gross": 1.6278191649703522,
+            "mean_net_r": {
+              "0x": 1.6278191649703522,
+              "1x": 1.5267447744619984,
+              "2x": 1.4256703839536446
+            },
+            "exits": {
+              "stop": 4,
+              "target": 5
+            },
+            "days": 91.0,
+            "open_at_end_sensitivity": {
+              "trades": 9,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": 1.6278191649703522,
+                "1x": 1.5267447744619984,
+                "2x": 1.4256703839536446
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 9,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.6278191649703522,
+              "low": -0.06629735045359438,
+              "high": 3.3180688578200637,
+              "resampled_share_equal_to_mean": 0.0008
+            },
+            "1x": {
+              "n": 9,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.5267447744619984,
+              "low": -0.16741804596724275,
+              "high": 3.220507884532219,
+              "resampled_share_equal_to_mean": 0.0008
+            },
+            "2x": {
+              "n": 9,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 1.4256703839536446,
+              "low": -0.2737279585901294,
+              "high": 3.1269537650903794,
+              "resampled_share_equal_to_mean": 0.0008
+            }
+          },
+          "funnel": {
+            "decisions": 546,
+            "total": {
+              "no_price": 0,
+              "position_open": 238,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 0,
+              "trend_unknown": 0,
+              "curve_high": 71,
+              "equilibrium_downtrend": 54,
+              "no_trigger": 160,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 14,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 9
+            },
+            "table_wait": 125,
+            "by_month": {
+              "2023-12": {
+                "no_trigger": 42,
+                "entered": 3,
+                "position_open": 78,
+                "score_below_minimum": 3
+              },
+              "2024-01": {
+                "no_trigger": 76,
+                "entered": 3,
+                "position_open": 54,
+                "curve_high": 8,
+                "score_below_minimum": 9,
+                "equilibrium_downtrend": 36
+              },
+              "2024-02": {
+                "no_trigger": 42,
+                "score_below_minimum": 2,
+                "equilibrium_downtrend": 18,
+                "entered": 3,
+                "position_open": 106,
+                "curve_high": 3
+              },
+              "2024-03": {
+                "curve_high": 60
+              }
+            }
+          },
+          "baselines": {
+            "status": "ok",
+            "message": "",
+            "seeds": 1000,
+            "base_seed": 49,
+            "random_entry_percentile": {
+              "0x": 92.5,
+              "1x": 92.5,
+              "2x": 92.5
+            },
+            "random_entry_percentile_1x": 92.5,
+            "p_value_1x": 0.07592407592407592,
+            "passes_p95": false,
+            "random_p95_1x": 1.6390665733656997,
+            "strategy": {
+              "trades": 9,
+              "usd": {
+                "0x": {
+                  "total_return": 0.15306699709041927,
+                  "max_drawdown": 0.03259242483480335,
+                  "sharpe": 4.7305914485500775,
+                  "annualised_return": 0.7705079788614917,
+                  "calmar": 23.640707396484224,
+                  "marks": 546
+                },
+                "1x": {
+                  "total_return": 0.14277423418092816,
+                  "max_drawdown": 0.035299623217510685,
+                  "sharpe": 4.426934662497007,
+                  "annualised_return": 0.7079639017196104,
+                  "calmar": 20.055848680232337,
+                  "marks": 546
+                },
+                "2x": {
+                  "total_return": 0.13260011680742667,
+                  "max_drawdown": 0.037997139756867505,
+                  "sharpe": 4.113814770363266,
+                  "annualised_return": 0.6477854234081806,
+                  "calmar": 17.04826804209918,
+                  "marks": 546
+                }
+              },
+              "excluded": {
+                "unpriced": 0,
+                "open_at_end": 0
+              }
+            },
+            "buy_and_hold": {
+              "status": "ok",
+              "usd": {
+                "0x": {
+                  "total_return": 0.6513199233602027,
+                  "max_drawdown": 0.1779797100994357,
+                  "sharpe": 3.874633565207867,
+                  "annualised_return": 6.476849392272679,
+                  "calmar": 36.39094247683694,
+                  "marks": 546
+                },
+                "1x": {
+                  "total_return": 0.6448195481622174,
+                  "max_drawdown": 0.1779797100994357,
+                  "sharpe": 3.8426310627673184,
+                  "annualised_return": 6.359494094071285,
+                  "calmar": 35.73156788781312,
+                  "marks": 546
+                },
+                "2x": {
+                  "total_return": 0.6383414920178692,
+                  "max_drawdown": 0.17797971009943556,
+                  "sharpe": 3.810384974045701,
+                  "annualised_return": 6.243922800495794,
+                  "calmar": 35.08221693926445,
+                  "marks": 546
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.003936472337085384,
+                  "max_drawdown": 0.003936472337085343,
+                  "sharpe": null,
+                  "annualised_return": -0.015695822136351012,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.00785942878707857,
+                  "max_drawdown": 0.007859428787078591,
+                  "sharpe": null,
+                  "annualised_return": -0.03115304047953882,
+                  "calmar": null,
+                  "marks": 546,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2023-12-11T00:00:00",
+                "price": 2351.7488096698207,
+                "cost_fraction": 0.0017115037418247601
+              },
+              "exit": {
+                "time": "2024-03-11T00:00:00",
+                "price": 3883.489664146416,
+                "cost_fraction": 0.002228783165988798
+              },
+              "costs": {
+                "0x": {
+                  "entry_fraction": 0.0,
+                  "exit_fraction": 0.0
+                },
+                "1x": {
+                  "entry_fraction": 0.0017115037418247601,
+                  "exit_fraction": 0.002228783165988798
+                },
+                "2x": {
+                  "entry_fraction": 0.0034230074836495202,
+                  "exit_fraction": 0.0044516593667561595
+                }
+              }
+            },
+            "replay": {
+              "reproduced": 9,
+              "total": 9
+            },
+            "warnings": [
+              "9 trades, below the gate's 100: with this few the random-entry mean net R spans -0.31 to 1.64 R (5th to 95th percentile).",
+              "Fewer than 30 trades (9): the strategy's own mean net R is a weak estimate.",
+              "Holding times differ (KS distance 0.38; median 114 h for the strategy, 50 h random)."
+            ],
+            "detail": {
+              "window": {
+                "first_decision": "2023-12-11T00:00:00",
+                "end": "2024-03-11T00:00:00",
+                "days": 91.0,
+                "decision_times": 545,
+                "candles": 8730
+              },
+              "starting_equity": 10000.0,
+              "strategy": {
+                "trades": 9,
+                "excluded": {
+                  "unpriced": 0,
+                  "open_at_end": 0
+                },
+                "mean_gross_r": 1.6278191649703522,
+                "mean_net_r": {
+                  "0x": 1.6278191649703522,
+                  "1x": 1.5268643447783135,
+                  "2x": 1.4263071926920556
+                },
+                "logged_mean_net_r_1x": 1.5267447744619984,
+                "total_return": {
+                  "0x": 0.15306699709041927,
+                  "1x": 0.14277423418092816,
+                  "2x": 0.13260011680742667
+                },
+                "usd": {
+                  "0x": {
+                    "total_return": 0.15306699709041927,
+                    "max_drawdown": 0.03259242483480335,
+                    "sharpe": 4.7305914485500775,
+                    "annualised_return": 0.7705079788614917,
+                    "calmar": 23.640707396484224,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": 0.14277423418092816,
+                    "max_drawdown": 0.035299623217510685,
+                    "sharpe": 4.426934662497007,
+                    "annualised_return": 0.7079639017196104,
+                    "calmar": 20.055848680232337,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": 0.13260011680742667,
+                    "max_drawdown": 0.037997139756867505,
+                    "sharpe": 4.113814770363266,
+                    "annualised_return": 0.6477854234081806,
+                    "calmar": 17.04826804209918,
+                    "marks": 546
+                  }
+                },
+                "asset": {
+                  "0x": {
+                    "total_return": -0.3017301004010834,
+                    "max_drawdown": 0.37185526286797693,
+                    "sharpe": -2.578730525776496,
+                    "annualised_return": -0.7632013317412396,
+                    "calmar": -2.0524150333518496,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": -0.3079631523759828,
+                    "max_drawdown": 0.37393214585448425,
+                    "sharpe": -2.653398425753302,
+                    "annualised_return": -0.7715663627670779,
+                    "calmar": -2.0633860215573256,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": -0.31412435544122463,
+                    "max_drawdown": 0.37598865292199657,
+                    "sharpe": -2.7275143218132665,
+                    "annualised_return": -0.7796150040000585,
+                    "calmar": -2.073506734688079,
+                    "marks": 546
+                  }
+                },
+                "exit_mix": {
+                  "stop": 4,
+                  "target": 5
+                },
+                "exposure": 0.4435668498168498
+              },
+              "random_entry": {
+                "seeds": 1000,
+                "base_seed": 49,
+                "trades_per_seed": 9,
+                "resampling_pool_size": 9,
+                "mean_net_r": {
+                  "0x": {
+                    "mean": 0.7371116436135312,
+                    "median": 0.7303503966637743,
+                    "std": 0.5924348015864807,
+                    "p05": -0.19383325914637856,
+                    "p50": 0.7303503966637743,
+                    "p95": 1.7390004550403106,
+                    "min": -0.9389989773462241,
+                    "max": 2.7914732974817045,
+                    "strategy": 1.6278191649703522,
+                    "strategy_percentile": 92.5,
+                    "p_value": 0.07592407592407592,
+                    "mc_se_of_percentile": 0.8329165624478839
+                  },
+                  "1x": {
+                    "mean": 0.6305224696085218,
+                    "median": 0.6294893954000744,
+                    "std": 0.5967073433181637,
+                    "p05": -0.31302270192442805,
+                    "p50": 0.6294893954000744,
+                    "p95": 1.6390665733656997,
+                    "min": -1.0741067504937751,
+                    "max": 2.683027829158139,
+                    "strategy": 1.5268643447783135,
+                    "strategy_percentile": 92.5,
+                    "p_value": 0.07592407592407592,
+                    "mc_se_of_percentile": 0.8329165624478839
+                  },
+                  "2x": {
+                    "mean": 0.5243060353197391,
+                    "median": 0.5226132595812557,
+                    "std": 0.6014894690715821,
+                    "p05": -0.4327723573155225,
+                    "p50": 0.5226132595812557,
+                    "p95": 1.528618841965044,
+                    "min": -1.208719129321163,
+                    "max": 2.5750835458823547,
+                    "strategy": 1.4263071926920556,
+                    "strategy_percentile": 92.5,
+                    "p_value": 0.07592407592407592,
+                    "mc_se_of_percentile": 0.8329165624478839
+                  }
+                },
+                "total_return": {
+                  "0x": {
+                    "mean": 0.06726413342772768,
+                    "median": 0.06498280865129924,
+                    "std": 0.056358350217850114,
+                    "p05": -0.01885416703411867,
+                    "p50": 0.06498280865129924,
+                    "p95": 0.16523326356584173,
+                    "min": -0.0828693064204612,
+                    "max": 0.2782584875799725,
+                    "strategy": 0.15306699709041927,
+                    "strategy_percentile": 92.5
+                  },
+                  "1x": {
+                    "mean": 0.05711415678257288,
+                    "median": 0.05545964469163556,
+                    "std": 0.05626703468215368,
+                    "p05": -0.029732906759637176,
+                    "p50": 0.05545964469163556,
+                    "p95": 0.15404181717112478,
+                    "min": -0.09372223673210445,
+                    "max": 0.2661163553927208,
+                    "strategy": 0.14277423418092816,
+                    "strategy_percentile": 92.5
+                  },
+                  "2x": {
+                    "mean": 0.04708453814666901,
+                    "median": 0.04525301436188878,
+                    "std": 0.05622317229731215,
+                    "p05": -0.03991057736761943,
+                    "p50": 0.04525301436188878,
+                    "p95": 0.14337457344955304,
+                    "min": -0.10481287943386619,
+                    "max": 0.2541275290712428,
+                    "strategy": 0.13260011680742667,
+                    "strategy_percentile": 92.5
+                  }
+                },
+                "holding_time": {
+                  "strategy_median_hours": 114.5,
+                  "random_median_hours": 50.5,
+                  "strategy_mean_hours": 107.63888888888889,
+                  "random_mean_hours": 78.62977777777778,
+                  "random_p05_hours": 4.75,
+                  "random_p95_hours": 254.77499999999964,
+                  "ks_distance": 0.38366666666666666,
+                  "median_difference_hours": -64.0,
+                  "ks_critical_5pct": 0.45333333333333337,
+                  "random_single_trade_median_hours": 65.375,
+                  "random_single_trade_mean_hours": 100.73378661087867,
+                  "single_trade_draws": 3000
+                },
+                "exit_mix": {
+                  "breakeven_stop": 0.09877777777777778,
+                  "stop": 0.5162222222222222,
+                  "target": 0.385
+                },
+                "exposure": {
+                  "strategy": 0.4435668498168498,
+                  "random_mean": 0.3240238095238095
+                },
+                "cost_r_per_trade_1x": {
+                  "strategy": 0.10095482019203872,
+                  "random_mean": 0.10658917400500943
+                },
+                "draws": {
+                  "trades_placed": 9000,
+                  "overlap": 6000,
+                  "total": 15633,
+                  "unpriced": 0,
+                  "unresolved": 633
+                },
+                "passes_p95": false
+              },
+              "buy_and_hold": {
+                "usd": {
+                  "0x": {
+                    "total_return": 0.6513199233602027,
+                    "max_drawdown": 0.1779797100994357,
+                    "sharpe": 3.874633565207867,
+                    "annualised_return": 6.476849392272679,
+                    "calmar": 36.39094247683694,
+                    "marks": 546
+                  },
+                  "1x": {
+                    "total_return": 0.6448195481622174,
+                    "max_drawdown": 0.1779797100994357,
+                    "sharpe": 3.8426310627673184,
+                    "annualised_return": 6.359494094071285,
+                    "calmar": 35.73156788781312,
+                    "marks": 546
+                  },
+                  "2x": {
+                    "total_return": 0.6383414920178692,
+                    "max_drawdown": 0.17797971009943556,
+                    "sharpe": 3.810384974045701,
+                    "annualised_return": 6.243922800495794,
+                    "calmar": 35.08221693926445,
+                    "marks": 546
+                  }
+                },
+                "asset": {
+                  "0x": {
+                    "total_return": 0.0,
+                    "max_drawdown": 0.0,
+                    "sharpe": null,
+                    "annualised_return": 0.0,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  },
+                  "1x": {
+                    "total_return": -0.003936472337085384,
+                    "max_drawdown": 0.003936472337085343,
+                    "sharpe": null,
+                    "annualised_return": -0.015695822136351012,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  },
+                  "2x": {
+                    "total_return": -0.00785942878707857,
+                    "max_drawdown": 0.007859428787078591,
+                    "sharpe": null,
+                    "annualised_return": -0.03115304047953882,
+                    "calmar": null,
+                    "marks": 546,
+                    "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                  }
+                },
+                "entry": {
+                  "time": "2023-12-11T00:00:00",
+                  "price": 2351.7488096698207,
+                  "cost_fraction": 0.0017115037418247601
+                },
+                "exit": {
+                  "time": "2024-03-11T00:00:00",
+                  "price": 3883.489664146416,
+                  "cost_fraction": 0.002228783165988798
+                },
+                "costs": {
+                  "0x": {
+                    "entry_fraction": 0.0,
+                    "exit_fraction": 0.0
+                  },
+                  "1x": {
+                    "entry_fraction": 0.0017115037418247601,
+                    "exit_fraction": 0.002228783165988798
+                  },
+                  "2x": {
+                    "entry_fraction": 0.0034230074836495202,
+                    "exit_fraction": 0.0044516593667561595
+                  }
+                }
+              },
+              "replay": {
+                "total": 9,
+                "reproduced": 9,
+                "tolerance_gross_r": 1e-06,
+                "max_abs_gross_r_difference": 0.0,
+                "entry_price_differs_from_series_open": [],
+                "not_reproduced": []
+              },
+              "limits": [
+                "One in-sample window with default parameters: this proves nothing about an edge.",
+                "Random entries test the whole entry rule (gate, zone and trigger) against random timing, not each part; the window's market direction helps random longs as it helps the strategy.",
+                "Few trades make the random-entry distribution wide; the gate needs at least 100 out-of-sample trades.",
+                "Stop distances and target R are the strategy's own, resampled: they test entry timing and price, not the distances.",
+                "Random trades still open at the end of the window are redrawn, as the strategy's open trades are left out of its figures; this slightly favours short holds near the end.",
+                "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
+                "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md)."
+              ],
+              "warnings": [
+                "9 trades, below the gate's 100: with this few the random-entry mean net R spans -0.31 to 1.64 R (5th to 95th percentile).",
+                "Fewer than 30 trades (9): the strategy's own mean net R is a weak estimate.",
+                "Holding times differ (KS distance 0.38; median 114 h for the strategy, 50 h random)."
+              ]
+            }
+          }
+        },
+        {
+          "fold": 2,
+          "mode": "confirmation",
+          "short": true,
+          "window": {
+            "start": "2024-03-11T00:00:00",
+            "end": "2024-06-10T00:00:00"
+          },
+          "stats": {
+            "trades": 0,
+            "priced": 0,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 0.0,
+            "win_rate_net_1x": null,
+            "mean_r_gross": null,
+            "mean_net_r": {
+              "0x": null,
+              "1x": null,
+              "2x": null
+            },
+            "exits": {},
+            "days": 91.0,
+            "open_at_end_sensitivity": {
+              "trades": 0,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": null,
+                "1x": null,
+                "2x": null
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            },
+            "1x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            },
+            "2x": {
+              "n": 0,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": null,
+              "low": null,
+              "high": null
+            }
+          },
+          "funnel": {
+            "decisions": 546,
+            "total": {
+              "no_price": 0,
+              "position_open": 0,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 420,
+              "trend_unknown": 0,
+              "curve_high": 126,
+              "equilibrium_downtrend": 0,
+              "no_trigger": 0,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 0,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 0
+            },
+            "table_wait": 546,
+            "by_month": {
+              "2024-03": {
+                "curve_high": 42,
+                "curve_unknown": 84
+              },
+              "2024-04": {
+                "curve_unknown": 180
+              },
+              "2024-05": {
+                "curve_unknown": 102,
+                "curve_high": 84
+              },
+              "2024-06": {
+                "curve_unknown": 54
+              }
+            }
+          },
+          "baselines": {
+            "status": "no_trades",
+            "message": "no priced closed trade in the span",
+            "seeds": 1000,
+            "base_seed": 49,
+            "random_entry_percentile": {
+              "0x": null,
+              "1x": null,
+              "2x": null
+            },
+            "random_entry_percentile_1x": null,
+            "p_value_1x": null,
+            "passes_p95": null,
+            "strategy": null,
+            "buy_and_hold": {
+              "status": "ok",
+              "usd": {
+                "0x": {
+                  "total_return": -0.0460057598750806,
+                  "max_drawdown": 0.29529957895387227,
+                  "sharpe": 0.040412525017844377,
+                  "annualised_return": -0.1721374469997079,
+                  "calmar": -0.5829247966066247,
+                  "marks": 547
+                },
+                "1x": {
+                  "total_return": -0.0482933474110796,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 0.025822824349266124,
+                  "annualised_return": -0.1800711064244982,
+                  "calmar": -0.6097912738731893,
+                  "marks": 547
+                },
+                "2x": {
+                  "total_return": -0.05057743014146421,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 0.01124105119223444,
+                  "annualised_return": -0.18793553007224562,
+                  "calmar": -0.6364232916891576,
+                  "marks": 547
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.0023979049765537885,
+                  "max_drawdown": 0.002397904976553754,
+                  "sharpe": null,
+                  "annualised_return": -0.009583305098217365,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.0047921361304917864,
+                  "max_drawdown": 0.004792136130491765,
+                  "sharpe": null,
+                  "annualised_return": -0.019082978225411162,
+                  "calmar": null,
+                  "marks": 547,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2024-03-11T00:00:00",
+                "price": 3883.489664146416,
+                "cost_fraction": 0.0015518648510252596
+              },
+              "exit": {
+                "time": "2024-06-10T00:00:00",
+                "price": 3704.826771180339,
+                "cost_fraction": 0.0008473551061341426
+              }
+            }
+          }
+        }
+      ],
+      "years": {
+        "2023": {
+          "stats": {
+            "trades": 3,
+            "priced": 3,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 4.348214285714286,
+            "win_rate_net_1x": 0.3333333333333333,
+            "mean_r_gross": 0.22852802619822246,
+            "mean_net_r": {
+              "0x": 0.22852802619822254,
+              "1x": 0.15271189527166307,
+              "2x": 0.07689576434510359
+            },
+            "exits": {
+              "stop": 2,
+              "target": 1
+            },
+            "days": 21.0,
+            "open_at_end_sensitivity": {
+              "trades": 3,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": 0.22852802619822254,
+                "1x": 0.15271189527166307,
+                "2x": 0.07689576434510359
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 3,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 0.22852802619822254,
+              "low": -1.3006571085505823,
+              "high": 3.15571172369839,
+              "resampled_share_equal_to_mean": 0.2231
+            },
+            "1x": {
+              "n": 3,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 0.15271189527166307,
+              "low": -1.3975747961130576,
+              "high": 3.10007779522455,
+              "resampled_share_equal_to_mean": 0.2231
+            },
+            "2x": {
+              "n": 3,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 0.07689576434510359,
+              "low": -1.4944924836755333,
+              "high": 3.04444386675071,
+              "resampled_share_equal_to_mean": 0.2231
+            }
+          },
+          "funnel": {
+            "decisions": 126,
+            "total": {
+              "no_price": 0,
+              "position_open": 78,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 0,
+              "trend_unknown": 0,
+              "curve_high": 0,
+              "equilibrium_downtrend": 0,
+              "no_trigger": 42,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 3,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 3
+            },
+            "table_wait": 0,
+            "by_month": {
+              "2023-12": {
+                "no_trigger": 42,
+                "entered": 3,
+                "position_open": 78,
+                "score_below_minimum": 3
+              }
+            }
+          }
+        },
+        "2024": {
+          "stats": {
+            "trades": 6,
+            "priced": 6,
+            "unpriced": 0,
+            "open_at_end": 0,
+            "trades_per_month": 1.1343167701863353,
+            "win_rate_net_1x": 0.6666666666666666,
+            "mean_r_gross": 2.327464734356417,
+            "mean_net_r": {
+              "0x": 2.327464734356417,
+              "1x": 2.213761214057166,
+              "2x": 2.100057693757915
+            },
+            "exits": {
+              "target": 4,
+              "stop": 2
+            },
+            "days": 161.0,
+            "open_at_end_sensitivity": {
+              "trades": 6,
+              "open_at_end": 0,
+              "mean_net_r": {
+                "0x": 2.327464734356417,
+                "1x": 2.213761214057166,
+                "2x": 2.100057693757915
+              }
+            }
+          },
+          "bootstrap": {
+            "0x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.327464734356417,
+              "low": 0.3567772355621961,
+              "high": 4.2946752178987495,
+              "resampled_share_equal_to_mean": 0.0182
+            },
+            "1x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.213761214057166,
+              "low": 0.22907623936356133,
+              "high": 4.159655868751594,
+              "resampled_share_equal_to_mean": 0.0182
+            },
+            "2x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.100057693757915,
+              "low": 0.10137524316492659,
+              "high": 4.056152458153767,
+              "resampled_share_equal_to_mean": 0.0182
+            }
+          },
+          "funnel": {
+            "decisions": 966,
+            "total": {
+              "no_price": 0,
+              "position_open": 160,
+              "no_indicator_row": 0,
+              "no_demand_zone": 0,
+              "curve_unknown": 420,
+              "trend_unknown": 0,
+              "curve_high": 197,
+              "equilibrium_downtrend": 54,
+              "no_trigger": 118,
+              "zone_already_traded": 0,
+              "no_opposing_supply": 0,
+              "score_below_minimum": 11,
+              "partial_data": 0,
+              "fill_at_or_below_stop": 0,
+              "no_size": 0,
+              "entered": 6
+            },
+            "table_wait": 671,
+            "by_month": {
+              "2024-01": {
+                "no_trigger": 76,
+                "entered": 3,
+                "position_open": 54,
+                "curve_high": 8,
+                "score_below_minimum": 9,
+                "equilibrium_downtrend": 36
+              },
+              "2024-02": {
+                "no_trigger": 42,
+                "score_below_minimum": 2,
+                "equilibrium_downtrend": 18,
+                "entered": 3,
+                "position_open": 106,
+                "curve_high": 3
+              },
+              "2024-03": {
+                "curve_high": 102,
+                "curve_unknown": 84
+              },
+              "2024-04": {
+                "curve_unknown": 180
+              },
+              "2024-05": {
+                "curve_unknown": 102,
+                "curve_high": 84
+              },
+              "2024-06": {
+                "curve_unknown": 54
+              }
+            }
+          }
+        }
+      },
+      "pooled": {
+        "window": {
+          "start": "2023-12-11T00:00:00",
+          "end": "2024-06-10T00:00:00"
+        },
+        "stats": {
+          "trades": 9,
+          "priced": 9,
+          "unpriced": 0,
+          "open_at_end": 0,
+          "trades_per_month": 1.505151098901099,
+          "win_rate_net_1x": 0.5555555555555556,
+          "mean_r_gross": 1.6278191649703522,
+          "mean_net_r": {
+            "0x": 1.6278191649703522,
+            "1x": 1.5267447744619984,
+            "2x": 1.4256703839536446
+          },
+          "exits": {
+            "stop": 4,
+            "target": 5
+          },
+          "days": 182.0,
+          "open_at_end_sensitivity": {
+            "trades": 9,
+            "open_at_end": 0,
+            "mean_net_r": {
+              "0x": 1.6278191649703522,
+              "1x": 1.5267447744619984,
+              "2x": 1.4256703839536446
+            }
+          }
+        },
+        "bootstrap": {
+          "0x": {
+            "n": 9,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.6278191649703522,
+            "low": -0.06629735045359438,
+            "high": 3.3180688578200637,
+            "resampled_share_equal_to_mean": 0.0008
+          },
+          "1x": {
+            "n": 9,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.5267447744619984,
+            "low": -0.16741804596724275,
+            "high": 3.220507884532219,
+            "resampled_share_equal_to_mean": 0.0008
+          },
+          "2x": {
+            "n": 9,
+            "resamples": 10000,
+            "level": 0.95,
+            "seed": 50,
+            "method": "percentile",
+            "mean": 1.4256703839536446,
+            "low": -0.2737279585901294,
+            "high": 3.1269537650903794,
+            "resampled_share_equal_to_mean": 0.0008
+          }
+        },
+        "funnel": {
+          "decisions": 1092,
+          "total": {
+            "no_price": 0,
+            "position_open": 238,
+            "no_indicator_row": 0,
+            "no_demand_zone": 0,
+            "curve_unknown": 420,
+            "trend_unknown": 0,
+            "curve_high": 197,
+            "equilibrium_downtrend": 54,
+            "no_trigger": 160,
+            "zone_already_traded": 0,
+            "no_opposing_supply": 0,
+            "score_below_minimum": 14,
+            "partial_data": 0,
+            "fill_at_or_below_stop": 0,
+            "no_size": 0,
+            "entered": 9
+          },
+          "table_wait": 671,
+          "by_month": {
+            "2023-12": {
+              "no_trigger": 42,
+              "entered": 3,
+              "position_open": 78,
+              "score_below_minimum": 3
+            },
+            "2024-01": {
+              "no_trigger": 76,
+              "entered": 3,
+              "position_open": 54,
+              "curve_high": 8,
+              "score_below_minimum": 9,
+              "equilibrium_downtrend": 36
+            },
+            "2024-02": {
+              "no_trigger": 42,
+              "score_below_minimum": 2,
+              "equilibrium_downtrend": 18,
+              "entered": 3,
+              "position_open": 106,
+              "curve_high": 3
+            },
+            "2024-03": {
+              "curve_high": 102,
+              "curve_unknown": 84
+            },
+            "2024-04": {
+              "curve_unknown": 180
+            },
+            "2024-05": {
+              "curve_unknown": 102,
+              "curve_high": 84
+            },
+            "2024-06": {
+              "curve_unknown": 54
+            }
+          }
+        },
+        "baselines": {
+          "status": "ok",
+          "message": "",
+          "seeds": 1000,
+          "base_seed": 49,
+          "random_entry_percentile": {
+            "0x": 96.8,
+            "1x": 96.8,
+            "2x": 96.8
+          },
+          "random_entry_percentile_1x": 96.8,
+          "p_value_1x": 0.03296703296703297,
+          "passes_p95": true,
+          "random_p95_1x": 1.372604459762738,
+          "strategy": {
+            "trades": 9,
+            "usd": {
+              "0x": {
+                "total_return": 0.15306699709041927,
+                "max_drawdown": 0.03259242483480335,
+                "sharpe": 3.3365014397026735,
+                "annualised_return": 0.3306043660162443,
+                "calmar": 10.143595258466721,
+                "marks": 1092
+              },
+              "1x": {
+                "total_return": 0.14277423418092816,
+                "max_drawdown": 0.035299623217510685,
+                "sharpe": 3.123320605394133,
+                "annualised_return": 0.3068909295421751,
+                "calmar": 8.693886834178423,
+                "marks": 1092
+              },
+              "2x": {
+                "total_return": 0.13260011680742667,
+                "max_drawdown": 0.037997139756867505,
+                "sharpe": 2.903291094497891,
+                "annualised_return": 0.28366094565822975,
+                "calmar": 7.4653236394447715,
+                "marks": 1092
+              }
+            },
+            "excluded": {
+              "unpriced": 0,
+              "open_at_end": 0
+            }
+          },
+          "buy_and_hold": {
+            "status": "ok",
+            "usd": {
+              "0x": {
+                "total_return": 0.5753496954891568,
+                "max_drawdown": 0.29529957895387215,
+                "sharpe": 1.797305627966104,
+                "annualised_return": 1.4879315959820003,
+                "calmar": 5.038718989214765,
+                "marks": 1092
+              },
+              "1x": {
+                "total_return": 0.5709738607679244,
+                "max_drawdown": 0.2952995789538722,
+                "sharpe": 1.787736169372291,
+                "annualised_return": 1.4740915687121747,
+                "calmar": 4.991851237764338,
+                "marks": 1092
+              },
+              "2x": {
+                "total_return": 0.5666068087216722,
+                "max_drawdown": 0.2952995789538722,
+                "sharpe": 1.7781442020426979,
+                "annualised_return": 1.4603179111154119,
+                "calmar": 4.945208240014197,
+                "marks": 1092
+              }
+            },
+            "asset": {
+              "0x": {
+                "total_return": 0.0,
+                "max_drawdown": 0.0,
+                "sharpe": null,
+                "annualised_return": 0.0,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              },
+              "1x": {
+                "total_return": -0.0027776910318783044,
+                "max_drawdown": 0.0027776910318783577,
+                "sharpe": null,
+                "annualised_return": -0.005562864868221218,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              },
+              "2x": {
+                "total_return": -0.005549807000007179,
+                "max_drawdown": 0.005549807000007127,
+                "sharpe": null,
+                "annualised_return": -0.01109905308939585,
+                "calmar": null,
+                "marks": 1092,
+                "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+              }
+            },
+            "entry": {
+              "time": "2023-12-11T00:00:00",
+              "price": 2351.7488096698207,
+              "cost_fraction": 0.0017115037418247601
+            },
+            "exit": {
+              "time": "2024-06-10T00:00:00",
+              "price": 3704.826771180339,
+              "cost_fraction": 0.0010680152020682498
+            },
+            "costs": {
+              "0x": {
+                "entry_fraction": 0.0,
+                "exit_fraction": 0.0
+              },
+              "1x": {
+                "entry_fraction": 0.0017115037418247601,
+                "exit_fraction": 0.0010680152020682498
+              },
+              "2x": {
+                "entry_fraction": 0.0034230074836495202,
+                "exit_fraction": 0.002134104572279416
+              }
+            }
+          },
+          "replay": {
+            "reproduced": 9,
+            "total": 9
+          },
+          "warnings": [
+            "9 trades, below the gate's 100: with this few the random-entry mean net R spans -0.69 to 1.37 R (5th to 95th percentile).",
+            "Fewer than 30 trades (9): the strategy's own mean net R is a weak estimate.",
+            "Holding times differ (KS distance 0.37; median 114 h for the strategy, 49 h random)."
+          ],
+          "detail": {
+            "window": {
+              "first_decision": "2023-12-11T00:00:00",
+              "end": "2024-06-10T00:00:00",
+              "days": 182.0,
+              "decision_times": 1091,
+              "candles": 17466
+            },
+            "starting_equity": 10000.0,
+            "strategy": {
+              "trades": 9,
+              "excluded": {
+                "unpriced": 0,
+                "open_at_end": 0
+              },
+              "mean_gross_r": 1.6278191649703522,
+              "mean_net_r": {
+                "0x": 1.6278191649703522,
+                "1x": 1.5268643447783135,
+                "2x": 1.4263071926920556
+              },
+              "logged_mean_net_r_1x": 1.5267447744619984,
+              "total_return": {
+                "0x": 0.15306699709041927,
+                "1x": 0.14277423418092816,
+                "2x": 0.13260011680742667
+              },
+              "usd": {
+                "0x": {
+                  "total_return": 0.15306699709041927,
+                  "max_drawdown": 0.03259242483480335,
+                  "sharpe": 3.3365014397026735,
+                  "annualised_return": 0.3306043660162443,
+                  "calmar": 10.143595258466721,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": 0.14277423418092816,
+                  "max_drawdown": 0.035299623217510685,
+                  "sharpe": 3.123320605394133,
+                  "annualised_return": 0.3068909295421751,
+                  "calmar": 8.693886834178423,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": 0.13260011680742667,
+                  "max_drawdown": 0.037997139756867505,
+                  "sharpe": 2.903291094497891,
+                  "annualised_return": 0.28366094565822975,
+                  "calmar": 7.4653236394447715,
+                  "marks": 1092
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": -0.2680564827021571,
+                  "max_drawdown": 0.38956486254086353,
+                  "sharpe": -0.7737522581791175,
+                  "annualised_return": -0.46517646700368886,
+                  "calmar": -1.194092465038204,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": -0.27459011960764124,
+                  "max_drawdown": 0.3915831909234965,
+                  "sharpe": -0.8050115812496694,
+                  "annualised_return": -0.47470785304033336,
+                  "calmar": -1.2122784226789676,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": -0.281048442735918,
+                  "max_drawdown": 0.39358171785564006,
+                  "sharpe": -0.8361265680776863,
+                  "annualised_return": -0.4840449199924399,
+                  "calmar": -1.229846047295267,
+                  "marks": 1092
+                }
+              },
+              "exit_mix": {
+                "stop": 4,
+                "target": 5
+              },
+              "exposure": 0.2217834249084249
+            },
+            "random_entry": {
+              "seeds": 1000,
+              "base_seed": 49,
+              "trades_per_seed": 9,
+              "resampling_pool_size": 9,
+              "mean_net_r": {
+                "0x": {
+                  "mean": 0.3877389243306532,
+                  "median": 0.3723228510574122,
+                  "std": 0.6165665340745422,
+                  "p05": -0.5840575218854681,
+                  "p50": 0.3723228510574122,
+                  "p95": 1.4645239717831053,
+                  "min": -1.2368456671845267,
+                  "max": 2.2410184610041273,
+                  "strategy": 1.6278191649703522,
+                  "strategy_percentile": 96.8,
+                  "p_value": 0.03296703296703297,
+                  "mc_se_of_percentile": 0.556560868189635
+                },
+                "1x": {
+                  "mean": 0.288093140043016,
+                  "median": 0.2718751026705758,
+                  "std": 0.6216497178856366,
+                  "p05": -0.6923671851888178,
+                  "p50": 0.2718751026705758,
+                  "p95": 1.372604459762738,
+                  "min": -1.3301181418855867,
+                  "max": 2.1359415165461355,
+                  "strategy": 1.5268643447783135,
+                  "strategy_percentile": 96.8,
+                  "p_value": 0.03296703296703297,
+                  "mc_se_of_percentile": 0.556560868189635
+                },
+                "2x": {
+                  "mean": 0.18866846830965192,
+                  "median": 0.17330874957610712,
+                  "std": 0.6270952502768742,
+                  "p05": -0.8035310343825516,
+                  "p50": 0.17330874957610712,
+                  "p95": 1.2758002418294963,
+                  "min": -1.42324251449222,
+                  "max": 2.03119589510847,
+                  "strategy": 1.4263071926920556,
+                  "strategy_percentile": 96.8,
+                  "p_value": 0.03296703296703297,
+                  "mc_se_of_percentile": 0.556560868189635
+                }
+              },
+              "total_return": {
+                "0x": {
+                  "mean": 0.03472419338413807,
+                  "median": 0.03188596782626352,
+                  "std": 0.057028824126450786,
+                  "p05": -0.052133104317444466,
+                  "p50": 0.03188596782626352,
+                  "p95": 0.13722093680400196,
+                  "min": -0.1059985006805042,
+                  "max": 0.21661340093195913,
+                  "strategy": 0.15306699709041927,
+                  "strategy_percentile": 96.8
+                },
+                "1x": {
+                  "mean": 0.02550339087410371,
+                  "median": 0.02253566918300054,
+                  "std": 0.05704065390898713,
+                  "p05": -0.061460867578317514,
+                  "p50": 0.02253566918300054,
+                  "p95": 0.1278363543671615,
+                  "min": -0.11356407432838367,
+                  "max": 0.20538143744695447,
+                  "strategy": 0.14277423418092816,
+                  "strategy_percentile": 96.8
+                },
+                "2x": {
+                  "mean": 0.016375713185418923,
+                  "median": 0.013676999804883017,
+                  "std": 0.05708230829206122,
+                  "p05": -0.07080525081118386,
+                  "p50": 0.013676999804883017,
+                  "p95": 0.11815342722126876,
+                  "min": -0.12106173461024505,
+                  "max": 0.19427443685272627,
+                  "strategy": 0.13260011680742667,
+                  "strategy_percentile": 96.8
+                }
+              },
+              "holding_time": {
+                "strategy_median_hours": 114.5,
+                "random_median_hours": 49.25,
+                "strategy_mean_hours": 107.63888888888889,
+                "random_mean_hours": 78.76158333333333,
+                "random_p05_hours": 3.5,
+                "random_p95_hours": 239.75,
+                "ks_distance": 0.36633333333333334,
+                "median_difference_hours": -65.25,
+                "ks_critical_5pct": 0.45333333333333337,
+                "random_single_trade_median_hours": 53.625,
+                "random_single_trade_mean_hours": 84.41723433242507,
+                "single_trade_draws": 3000
+              },
+              "exit_mix": {
+                "breakeven_stop": 0.12477777777777778,
+                "stop": 0.5741111111111111,
+                "target": 0.3011111111111111
+              },
+              "exposure": {
+                "strategy": 0.2217834249084249,
+                "random_mean": 0.16228348214285715
+              },
+              "cost_r_per_trade_1x": {
+                "strategy": 0.10095482019203872,
+                "random_mean": 0.09964578428763722
+              },
+              "draws": {
+                "trades_placed": 9000,
+                "overlap": 1784,
+                "total": 10971,
+                "unpriced": 0,
+                "unresolved": 187
+              },
+              "passes_p95": true
+            },
+            "buy_and_hold": {
+              "usd": {
+                "0x": {
+                  "total_return": 0.5753496954891568,
+                  "max_drawdown": 0.29529957895387215,
+                  "sharpe": 1.797305627966104,
+                  "annualised_return": 1.4879315959820003,
+                  "calmar": 5.038718989214765,
+                  "marks": 1092
+                },
+                "1x": {
+                  "total_return": 0.5709738607679244,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 1.787736169372291,
+                  "annualised_return": 1.4740915687121747,
+                  "calmar": 4.991851237764338,
+                  "marks": 1092
+                },
+                "2x": {
+                  "total_return": 0.5666068087216722,
+                  "max_drawdown": 0.2952995789538722,
+                  "sharpe": 1.7781442020426979,
+                  "annualised_return": 1.4603179111154119,
+                  "calmar": 4.945208240014197,
+                  "marks": 1092
+                }
+              },
+              "asset": {
+                "0x": {
+                  "total_return": 0.0,
+                  "max_drawdown": 0.0,
+                  "sharpe": null,
+                  "annualised_return": 0.0,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "1x": {
+                  "total_return": -0.0027776910318783044,
+                  "max_drawdown": 0.0027776910318783577,
+                  "sharpe": null,
+                  "annualised_return": -0.005562864868221218,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                },
+                "2x": {
+                  "total_return": -0.005549807000007179,
+                  "max_drawdown": 0.005549807000007127,
+                  "sharpe": null,
+                  "annualised_return": -0.01109905308939585,
+                  "calmar": null,
+                  "marks": 1092,
+                  "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+                }
+              },
+              "entry": {
+                "time": "2023-12-11T00:00:00",
+                "price": 2351.7488096698207,
+                "cost_fraction": 0.0017115037418247601
+              },
+              "exit": {
+                "time": "2024-06-10T00:00:00",
+                "price": 3704.826771180339,
+                "cost_fraction": 0.0010680152020682498
+              },
+              "costs": {
+                "0x": {
+                  "entry_fraction": 0.0,
+                  "exit_fraction": 0.0
+                },
+                "1x": {
+                  "entry_fraction": 0.0017115037418247601,
+                  "exit_fraction": 0.0010680152020682498
+                },
+                "2x": {
+                  "entry_fraction": 0.0034230074836495202,
+                  "exit_fraction": 0.002134104572279416
+                }
+              }
+            },
+            "replay": {
+              "total": 9,
+              "reproduced": 9,
+              "tolerance_gross_r": 1e-06,
+              "max_abs_gross_r_difference": 0.0,
+              "entry_price_differs_from_series_open": [],
+              "not_reproduced": []
+            },
+            "limits": [
+              "One in-sample window with default parameters: this proves nothing about an edge.",
+              "Random entries test the whole entry rule (gate, zone and trigger) against random timing, not each part; the window's market direction helps random longs as it helps the strategy.",
+              "Few trades make the random-entry distribution wide; the gate needs at least 100 out-of-sample trades.",
+              "Stop distances and target R are the strategy's own, resampled: they test entry timing and price, not the distances.",
+              "Random trades still open at the end of the window are redrawn, as the strategy's open trades are left out of its figures; this slightly favours short holds near the end.",
+              "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
+              "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md)."
+            ],
+            "warnings": [
+              "9 trades, below the gate's 100: with this few the random-entry mean net R spans -0.69 to 1.37 R (5th to 95th percentile).",
+              "Fewer than 30 trades (9): the strategy's own mean net R is a weak estimate.",
+              "Holding times differ (KS distance 0.37; median 114 h for the strategy, 49 h random)."
+            ]
+          }
+        },
+        "includes": {
+          "folds": [
+            1,
+            2
+          ],
+          "folds_with_no_priced_trade": [
+            2
+          ],
+          "short_folds": [
+            2
+          ],
+          "note": "Every fold is included, with no trade where it had none. Net figures use priced closed trades only; open_at_end and unpriced trades are counted and left out. A fold whose baselines could not run does not change the pooled baselines, which are computed on the whole out-of-sample span with the pooled trades."
+        },
+        "leave_one_year_out": {
+          "2023": {
+            "trades": 6,
+            "mean_net_r": {
+              "0x": 2.327464734356417,
+              "1x": 2.213761214057166,
+              "2x": 2.100057693757915
+            },
+            "bootstrap_1x": {
+              "n": 6,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 2.213761214057166,
+              "low": 0.22907623936356133,
+              "high": 4.159655868751594,
+              "resampled_share_equal_to_mean": 0.0182
+            }
+          },
+          "2024": {
+            "trades": 3,
+            "mean_net_r": {
+              "0x": 0.22852802619822254,
+              "1x": 0.15271189527166307,
+              "2x": 0.07689576434510359
+            },
+            "bootstrap_1x": {
+              "n": 3,
+              "resamples": 10000,
+              "level": 0.95,
+              "seed": 50,
+              "method": "percentile",
+              "mean": 0.15271189527166307,
+              "low": -1.3975747961130576,
+              "high": 3.10007779522455,
+              "resampled_share_equal_to_mean": 0.2231
+            }
+          }
+        }
+      }
+    }
+  }
+}
