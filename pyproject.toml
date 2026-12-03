@@ -26,18 +26,28 @@ dotenv = "^0.9.9"
 gym = "^0.26.2"
 ipdb = "^0.13.13"
 ipython = "<8"
+jupyter-client = "^8.6"  # Required by jupyter-execute-agent to manage the memory-capped notebook kernel
+lightgbm = "^4.5"  # Gradient-boosted trees for the Hyperliquid vault-selection model research (scratchpad/hyperliquid-vault-model)
+nbclient = "^0.10"  # Required by jupyter-execute-agent for cell-by-cell observable notebook execution
+nbconvert = "^7.16.6"  # Required by notebook-static-server to render saved notebooks to HTML
+nbformat = "^5.10.4"  # Required by notebook-static-server to read .ipynb files
 parquet-cli = "^1.3"
 plotly = ">6"
-python = ">=3.11,<=3.12"
+anywidget = ">=0.9"  # Required for interactive Plotly FigureWidget in notebooks
+python = ">=3.14,<3.15"
 selenium = "^4.28.0"
 torch-geometric = "^2.6.1"
+tqdm-loggable = "^0.4"  # Needed to force terminal tqdm output from jupyter execute notebook kernels
 trade-executor = {path = "../trade-executor", develop = true, extras = ["execution", "quantstats"]}
 webdriver-manager = "^4.0.2"
 
 [tool.poetry.group.test.dependencies]
 pytest = "^7.0"
-nbformat = "^5.10.4"
-nbconvert = "^7.16.6"
+
+[tool.poetry.scripts]
+notebook-static-server = "getting_started.notebook_static_server:main"
+# Preferred observable notebook runner for long research/backtest notebooks.
+jupyter-execute-agent = "getting_started.jupyter_execute_agent.cli:main"
 
 [build-system]
 build-backend = "poetry.core.masonry.api"
