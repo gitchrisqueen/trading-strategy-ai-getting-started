@@ -22,115 +22,161 @@ from typing import Dict, List, Tuple, Optional, Any
 
 # Import canonical enum definitions from types module
 from .types import (
+    Action,
     CurveLocation,
-    TrendDirection,
-    ZoneType,
+    DistalSpan,
     EntryMode,
     OrderState,
+    ScoreMode,
+    TrendDirection,
+    ZoneType,
+    coerce_curve,
+    coerce_trend,
+    coerce_zone_type,
 )
 
 
 @dataclass
 class SupplyDemandParameters:
-    """Configuration parameters for Supply and Demand strategy
-    
-    All parameters are based on the specifications in TradingStrategySpec.md.
+    """Configuration parameters for the Supply and Demand strategy
+
+    The rule parameters follow the spec in the sister repo
+    (https://github.com/gitchrisqueen/trading-app/blob/master/wiki/TradingStrategyDoc_text_only.md,
+    section 13) and the diagram rulebook
+    (https://github.com/gitchrisqueen/trading-app/blob/master/wiki/StrategyRulesFromDiagrams.md).
+    Each rule parameter's comment says where its value comes from: "stated" (the source
+    gives it), "research default" (the source gives no value: a guess, untested), or "not
+    from the source" (an implementation choice). The blocks after "Trade Management" are not
+    rule functions of task B02; their values are implementation choices kept from earlier
+    code, not the source's, and later tasks revisit them.
     """
-    
-    # Candle Classification
-    # Note: These thresholds are complementary - a candle is boring if body <= threshold,
-    # and exciting if body > threshold. The same value creates a clear boundary.
-    boring_body_ratio: float = 0.50  # body <= 50% of range = boring
-    exciting_body_ratio: float = 0.50  # body > 50% of range = exciting
-    
-    # Zone Detection
-    min_base_candles: int = 1
-    max_base_candles: int = 6  # For optimal scoring
-    min_legout_candles: int = 1
-    
-    # Proximal Line Placement
-    proximal_mode: str = "body"  # "body" or "wick"
-    
-    # Scoring Thresholds
-    min_setup_score: float = 6.0  # Minimum total score to take trade
-    freshness_touches_best: int = 0  # Fresh zone = 3 points
-    freshness_touches_good: int = 1  # 1 touch = 1.5 points
-    base_time_best: int = 3  # ≤3 candles = 2 points
-    base_time_good: int = 6  # 4-6 candles = 1 point
-    legout_strength_high_threshold: float = 0.10  # 10% return = 2 points
-    legout_strength_mid_threshold: float = 0.05  # 5% return = 1 point
-    
-    # Trade Management
-    risk_pct: float = 0.02  # 2% of account per trade
-    breakeven_at_r: float = 2.0  # Move stop to BE at 2R
-    take_profit_at_r: float = 3.0  # Close position at 3R
-    min_reward_risk: float = 3.0  # Minimum R:R to consider trade
-    stop_buffer_pct: float = 0.001  # Buffer beyond distal for stop (0.1%)
-    
-    # Multi-Timeframe Configuration
+
+    # --- Candles (spec section 3) ---
+    # Exciting when body > ratio x range, boring otherwise. A zero-range candle is boring.
+    # Stated by the source (md): 0.50.
+    boring_body_ratio: float = 0.50
+
+    # --- Zone shape (spec section 4, image2) ---
+    min_legin_candles: int = 1  # research default
+    min_base_candles: int = 1  # research default: one boring candle is a base
+    min_legout_candles: int = 1  # research default
+    # Rally-Base-Rally and Drop-Base-Drop are in no image: off by default (research default)
+    allow_continuation: bool = False
+
+    # --- Line placement (spec section 4.3, image1) ---
+    # Image1 gives one proximal rule: the highest base body (demand), the lowest base body (supply)
+    proximal_mode: str = "base_body"
+    # Which candles bound the distal line (research default: base plus first leg-out candle)
+    distal_span: DistalSpan = DistalSpan.BASE_PLUS_FIRST_LEGOUT
+
+    # --- Invalidation (spec section 5.1; research default, low confidence) ---
+    # A close more than this share of the zone height into the zone, or any close beyond the
+    # distal line, removes the zone. It is never re-typed.
+    invalidate_depth: float = 0.50
+
+    # --- ATR (spec sections 7, 9) ---
+    atr_period: int = 14  # research default; simple mean of the true range
+
+    # --- Odds enhancers (spec section 9) ---
+    # Strength: leg-out range in ATR(14) units (research default; image24 has no numbers)
+    strength_best_atr: float = 1.5
+    strength_good_atr: float = 1.0
+    # Time: base candles. Stated by the source (md): 3 or fewer = 2, 4 to 6 = 1, more = 0
+    base_time_best: int = 3
+    base_time_good: int = 6
+    # Profit zone: reward in units of risk. Stated by image17: >= 3 = 3, >= 2 = 1.5
+    profit_best_r: float = 3.0
+    profit_good_r: float = 2.0
+
+    # --- Minimum score (spec section 9) ---
+    # The md says the trader chooses the minimum and gives no number. Default 8 is a
+    # research default (medium confidence). SEIDEN mode: 9+ limit, 8 confirmation, else skip.
+    score_mode: ScoreMode = ScoreMode.THRESHOLD
+    min_setup_score: float = 8.0
+    seiden_limit_min_score: float = 9.0
+    seiden_confirmation_min_score: float = 8.0
+
+    # --- Trend (spec section 7) ---
+    pivot_len: int = 2  # bars each side of a pivot (research default)
+    equal_tolerance_atr: float = 0.25  # "relatively equal" within 0.25 x ATR (research default)
+
+    # --- DEX variant V1 (plan section 4): long-only. Not a rule of the source ---
+    # True turns every Sell cell of the decision table into Wait. The shared rules are unchanged.
+    long_only: bool = False
+
+    # --- Trade Management. Not B02 rule functions: task B05 revisits these ---
+    # Not from the source: the md caps risk at 2% per trade; spec section 13's default is
+    # 0.01 (research default). 0.02 is the earlier code's value, kept until B05.
+    risk_pct: float = 0.02
+    breakeven_at_r: float = 2.0  # stated (md, Preset Plan #1: breakeven at 2R)
+    take_profit_at_r: float = 3.0  # stated (md, Preset Plan #1: take profit at 3R)
+    min_reward_risk: float = 3.0  # stated (md: target at least 3:1)
+    # Not from the source, and not spec section 12 item 19 (max(2 ticks, 0.1 x ATR)).
+    # The earlier code's 0.1% of price, kept until B05 sets the stop.
+    stop_buffer_pct: float = 0.001
+
+    # Multi-Timeframe Configuration. Not from the source (the md lists trader presets such as
+    # Daily / 60 / 15); task B04 sets the timeframes (variant V1: weekly curve, daily trend,
+    # 4h zones).
     htf_tf: str = "4h"  # Higher timeframe for curve analysis
     itf_tf: str = "1h"  # Intermediate timeframe for trend
     ltf_tf: str = "15m"  # Lower timeframe for zones and entry
     rtf_tf: Optional[str] = "5m"  # Refining timeframe (optional)
-    
-    # Trend Detection
-    pivot_len: int = 5  # Lookback period for pivot detection
-    pivots_to_consider: int = 4  # Number of pivots to analyze for trend
-    
-    # Multi-Timeframe Gating (Curve + Trend)
-    allow_eq_trades: bool = True  # Allow trades when curve is in EQUILIBRIUM
-    eq_requires_trend_alignment: bool = True  # Require trend alignment for EQ trades
-    eq_min_setup_score_bonus: float = 1.0  # Bonus score required for EQ trades
-    
-    # Entry Mode
-    entry_mode: EntryMode = EntryMode.LIMIT  # LIMIT or CONFIRMATION
-    
+
+    # Entry Mode: limit at the proximal line (spec section 10, research default, medium
+    # confidence). CONFIRMATION is the other mode.
+    entry_mode: EntryMode = EntryMode.LIMIT
+
+    # --- Not from the source: implementation choices kept from earlier code. Task B03 sets
+    # costs; task B05 sets order handling. ---
     # Trading Costs
     fees_bps: float = 10.0  # Trading fees in basis points (default 10 bps = 0.1%)
     slippage_bps: float = 5.0  # Slippage in basis points (default 5 bps = 0.05%)
-    
+
     # Limit Order Configuration
     ttl_bars: Optional[int] = 10  # Time-to-live in bars for limit orders (None = no expiry)
-    
-    # RTF Entry Refinement Configuration
+
+    # RTF Entry Refinement Configuration (not in the source)
     rtf_refinement_enabled: bool = False  # Enable RTF entry refinement stage
     rtf_refinement_rule: str = "engulfing"  # "engulfing", "rejection", or "micro_break"
     rtf_refinement_lookback: int = 2  # Number of candles for refinement context
-    
-    # RTF Rejection Rule Parameters (configurable thresholds)
+
+    # RTF Rejection Rule Parameters (not in the source)
     rejection_min_wick_ratio: float = 0.40  # Minimum wick/range ratio (default 0.40 = 40%)
     rejection_max_body_ratio: float = 0.50  # Maximum body/range ratio (default 0.50 = 50%)
     rejection_require_close_in_direction: bool = True  # Require close in directional half
     rejection_require_touch_zone: bool = True  # Require candle to touch zone boundary
-    
-    # Zone Attempt Tracking & Cooldown
+
+    # Zone Attempt Tracking & Cooldown (not in the source)
     max_attempts_per_zone: int = 1  # Maximum order placement attempts per zone (1 = no retries)
     cooldown_bars: Optional[int] = None  # Cooldown period before allowing retry (None = no cooldown)
 
 
 @dataclass
 class Zone:
-    """Represents a supply or demand zone
-    
+    """A supply or demand zone (spec section 4)
+
+    The type is fixed when the zone is found, from the direction of the first leg-out
+    candle (a rally out is demand, a drop out is supply). It never changes: a zone that
+    price breaks is removed (``zone_invalidation_idx``), not re-typed.
+
+    Indexes are positions in the candle list the zone was detected from.
+
     Attributes:
         zone_type: SUPPLY or DEMAND
-        proximal: Price level closest to current price (entry reference)
-        distal: Price level farthest from current price (stop reference)
-        created_at: Index where zone was created (legout_end_idx)
-        created_time: Optional timestamp when zone was created
-        base_start_idx: Index where base begins
-        base_end_idx: Index where base ends
-        legout_end_idx: Index where leg-out ends
-        base_len: Number of candles in the base
-        legout_len: Number of candles in the leg-out
-        freshness_touches: Number of times price returned to zone after creation
-        legout_return: Percentage return of the leg-out move
-        first_touch_idx: Index when zone was first touched (None if never touched)
-        ever_touched: Whether zone was EVER touched (final state, NOT time-relative)
-        last_checked_idx: Last candle index where freshness was checked (for incremental updates)
-        
-        DEPRECATED FIELDS (for backward compatibility):
-        is_fresh: DEPRECATED - Use is_zone_fresh_at_idx() instead for time-relative freshness
+        proximal: line nearest price: highest base body (demand), lowest base body (supply)
+        distal: farthest line: lowest wick (demand) or highest wick (supply) of the distal span
+        created_at: index of the last leg-out candle known at detection time
+        base_start_idx, base_end_idx: first and last base candle
+        legout_end_idx: last leg-out candle known at detection time
+        base_len, legout_len: candle counts
+        legin_start_idx, legin_len: first leg-in candle and leg-in length
+        legout_start_idx: first leg-out candle
+        pattern: "DBR", "RBD" (or "RBR", "DBD" with allow_continuation)
+        legout_range: highest high minus lowest low of the leg-out candles
+        atr_at_base: ATR at the last base candle, the yardstick for leg-out strength
+        as_of_idx: last candle the detection was allowed to read
+        freshness_touches: visits (retracements) after the leg-out, as of ``as_of_idx``
     """
     zone_type: ZoneType
     proximal: float
@@ -143,13 +189,13 @@ class Zone:
     legout_len: int
     created_time: Optional[Any] = None
     freshness_touches: int = 0
-    legout_return: float = 0.0
-    # Time-relative freshness fields
-    first_touch_idx: Optional[int] = None  # Index when first touched (None = never)
-    ever_touched: bool = False  # Final state: was zone ever touched?
-    last_checked_idx: int = -1  # Track last checked index for incremental updates
-    # DEPRECATED: Use is_zone_fresh_at_idx() for time-relative freshness
-    is_fresh: bool = True  # Kept for backward compatibility only
+    legin_start_idx: int = -1
+    legin_len: int = 0
+    legout_start_idx: int = -1
+    pattern: str = ""
+    legout_range: float = 0.0
+    atr_at_base: float = 0.0
+    as_of_idx: int = -1
     # Attempt tracking fields (for preventing excessive re-attempts)
     attempts: int = 0  # Number of order placement attempts on this zone
     last_attempt_idx: Optional[int] = None  # Index of most recent attempt
@@ -284,311 +330,313 @@ def decide_trades(
 
 
 # ============================================================================
-# Candle Analysis Functions
+# Rule functions (task B02)
+#
+# Every function below that reads a candle series takes ``as_of_idx``: the index of the
+# last closed candle it may read (default: the last candle given). It never reads a
+# candle after ``as_of_idx``, so its result at time T is the same whether or not the
+# candles after T exist. tests/test_no_lookahead.py checks this for every one of them.
+#
+# Rule sources (sister repo, master):
+#   spec      https://github.com/gitchrisqueen/trading-app/blob/master/wiki/TradingStrategyDoc_text_only.md
+#   rulebook  https://github.com/gitchrisqueen/trading-app/blob/master/wiki/StrategyRulesFromDiagrams.md
+#   JS reference https://github.com/gitchrisqueen/trading-app/tree/master/src/engine
 # ============================================================================
 
+# Freshness scores, image29: no return = 3, 1st retracement = 1.5, 2nd or more = 0
+FRESHNESS_SCORE_FRESH = 3.0
+FRESHNESS_SCORE_FIRST_RETRACEMENT = 1.5
+FRESHNESS_SCORE_STALE = 0.0
+# Strength and time scores, image24 and image31: Best 2, Good 1, Poor 0
+STRENGTH_SCORES = (2.0, 1.0, 0.0)
+TIME_SCORES = (2.0, 1.0, 0.0)
+# Profit-zone scores, image17: Best 3, Good 1.5, Poor 0
+PROFIT_ZONE_SCORES = (3.0, 1.5, 0.0)
+# Maximum of the four enhancers that have diagrams: 3 + 2 + 2 + 3
+MAX_ODDS_ENHANCER_SCORE = 10.0
 
 
-# ============================================================================
-# Framework-Agnostic Strategy Functions
-# ============================================================================
+def _as_of(candles: Any, as_of_idx: Optional[int]) -> int:
+    """Index of the last candle a rule function may read; -1 for an empty series."""
+    n = len(candles)
+    if as_of_idx is None:
+        return n - 1
+    if as_of_idx < 0 or as_of_idx >= n:
+        raise IndexError(f"as_of_idx {as_of_idx} is outside the {n} candles given")
+    return as_of_idx
+
+
+# ---------------------------------------------------------------------------
+# Candles (spec section 3)
+# ---------------------------------------------------------------------------
+
+def is_exciting_candle(candle: Any, body_ratio: float = 0.50) -> bool:
+    """Exciting when body > body_ratio x range (md). A zero-range candle is boring (spec 12 item 1)."""
+    body, range_val = calculate_body_and_range(candle)
+    return body > body_ratio * range_val
+
 
 def identify_boring_candles(
     candles: Any,
     body_ratio: float = 0.50
 ) -> List[bool]:
-    """Identify boring (consolidation) candles
-    
-    A boring candle indicates supply/demand balance and potential accumulation.
-    
-    Args:
-        candles: OHLC candle data (list of dicts or DataFrame)
-        body_ratio: Maximum body-to-range ratio for boring classification
-    
-    Returns:
-        List of boolean flags indicating which candles are boring
-    
-    Rule:
-        body <= body_ratio * range, where:
-        - body = abs(close - open)
-        - range = high - low
+    """Boring flags: body <= body_ratio x range, with body = |close - open| and range = high - low.
+
+    Boring and exciting use one threshold, so every candle is exactly one of the two.
     """
-    result = []
-    for candle in candles:
-        body, range_val = calculate_body_and_range(candle)
-        # Avoid division by zero for doji candles with no range
-        if range_val == 0:
-            is_boring = True  # Treat as boring if no range
-        else:
-            is_boring = body <= body_ratio * range_val
-        result.append(is_boring)
-    return result
-
-
+    return [not is_exciting_candle(c, body_ratio) for c in candles]
 
 
 def identify_exciting_candles(
     candles: Any,
     body_ratio: float = 0.50
 ) -> List[bool]:
-    """Identify exciting (momentum) candles
-    
-    An exciting candle indicates strong imbalance and institutional activity.
-    
-    Args:
-        candles: OHLC candle data (list of dicts or DataFrame)
-        body_ratio: Minimum body-to-range ratio for exciting classification
-    
-    Returns:
-        List of boolean flags indicating which candles are exciting
-    
-    Rule:
-        body > body_ratio * range
+    """Exciting flags: body > body_ratio x range."""
+    return [is_exciting_candle(c, body_ratio) for c in candles]
+
+
+def true_range(candles: Any, idx: int) -> float:
+    """max(high - low, |high - previous close|, |low - previous close|); the first candle uses its range."""
+    c = candles[idx]
+    range_val = c['high'] - c['low']
+    if idx == 0:
+        return range_val
+    prev_close = candles[idx - 1]['close']
+    return max(range_val, abs(c['high'] - prev_close), abs(c['low'] - prev_close))
+
+
+def average_true_range(candles: Any, as_of_idx: Optional[int] = None, period: int = 14) -> float:
+    """ATR as of a candle: the simple mean of the last ``period`` true ranges.
+
+    The source says ATR(14) and not how it is smoothed; simple is the spec's research
+    default. With fewer candles it averages the ones there are; with none it is 0.
     """
-    result = []
-    for candle in candles:
-        body, range_val = calculate_body_and_range(candle)
-        # Avoid division by zero for doji candles with no range
-        if range_val == 0:
-            is_exciting = False  # Treat as not exciting if no range
-        else:
-            is_exciting = body > body_ratio * range_val
-        result.append(is_exciting)
-    return result
+    end = _as_of(candles, as_of_idx)
+    if end < 0 or period < 1:
+        return 0.0
+    first = max(0, end - period + 1)
+    return sum(true_range(candles, i) for i in range(first, end + 1)) / (end - first + 1)
 
 
-# ============================================================================
-# Zone Detection Functions
-# ============================================================================
+# ---------------------------------------------------------------------------
+# Zones (spec sections 4, 4.3, 5.1)
+# ---------------------------------------------------------------------------
 
+def _direction(candle: Any) -> int:
+    """+1 for a rally candle (close above open), -1 for a drop candle, 0 for no body."""
+    return (candle['close'] > candle['open']) - (candle['close'] < candle['open'])
+
+
+def _check_zone_parameters(parameters: SupplyDemandParameters) -> DistalSpan:
+    if parameters.proximal_mode != "base_body":
+        raise ValueError(
+            f"proximal_mode {parameters.proximal_mode!r} is not defined: image1 gives only 'base_body'"
+        )
+    for name in ("min_legin_candles", "min_base_candles", "min_legout_candles"):
+        value = getattr(parameters, name)
+        if not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be an integer of 1 or more")
+    if not 0 <= parameters.invalidate_depth <= 1:
+        raise ValueError("invalidate_depth must be between 0 and 1")
+    return DistalSpan(parameters.distal_span)
+
+
+def _zone_at(candles, exciting, first, last, n, parameters, distal_span) -> Optional[Zone]:
+    """The zone whose base is the boring run candles[first..last], or None."""
+    legin = 0
+    k = first - 1
+    while k >= 0 and exciting[k]:
+        legin += 1
+        k -= 1
+    legout = 0
+    k = last + 1
+    while k < n and exciting[k]:
+        legout += 1
+        k += 1
+    base_len = last - first + 1
+    # image2: a leg-in of exciting candles, a base of boring candles, a leg-out of exciting candles
+    if (legin < parameters.min_legin_candles or legout < parameters.min_legout_candles
+            or base_len < parameters.min_base_candles):
+        return None
+    # image26: the leg-in ends at its LAST exciting candle; image4: the leg-out starts at its FIRST
+    legin_dir = _direction(candles[first - 1])
+    legout_dir = _direction(candles[last + 1])
+    # image32, image13: DBR and RBD only; RBR and DBD need allow_continuation
+    if legin_dir == legout_dir and not parameters.allow_continuation:
+        return None
+    # image2: a rally out gives demand, a drop out gives supply. Fixed here, never re-typed.
+    zone_type = ZoneType.DEMAND if legout_dir > 0 else ZoneType.SUPPLY
+    base = candles[first:last + 1]
+    if distal_span == DistalSpan.ENTIRE_STRUCTURE:
+        span = candles[first - 1:last + 2]  # last leg-in candle through first leg-out candle (image11)
+    else:
+        span = candles[first:last + 2]  # base plus the first leg-out candle (research default)
+    if zone_type == ZoneType.DEMAND:
+        proximal = max(max(c['open'], c['close']) for c in base)  # image1: highest base body
+        distal = min(c['low'] for c in span)  # image1: lowest wick
+    else:
+        proximal = min(min(c['open'], c['close']) for c in base)  # mirror of image1
+        distal = max(c['high'] for c in span)
+    legout_start = last + 1
+    legout_end = last + legout
+    legout_candles = candles[legout_start:legout_end + 1]
+    legout_range = max(c['high'] for c in legout_candles) - min(c['low'] for c in legout_candles)
+    return Zone(
+        zone_type=zone_type,
+        proximal=proximal,
+        distal=distal,
+        created_at=legout_end,
+        base_start_idx=first,
+        base_end_idx=last,
+        legout_end_idx=legout_end,
+        base_len=base_len,
+        legout_len=legout,
+        legin_start_idx=first - legin,
+        legin_len=legin,
+        legout_start_idx=legout_start,
+        pattern=("R" if legin_dir > 0 else "D") + "B" + ("R" if legout_dir > 0 else "D"),
+        legout_range=legout_range,
+        atr_at_base=average_true_range(candles, last, parameters.atr_period),
+        as_of_idx=n - 1,
+    )
 
 
 def detect_zones_dbr_rbd(
     candles: Any,
-    parameters: SupplyDemandParameters
+    parameters: SupplyDemandParameters,
+    as_of_idx: Optional[int] = None
 ) -> List[Zone]:
-    """Detect Drop-Base-Rally (demand) and Rally-Base-Drop (supply) zones
-    
-    Identifies the three-element zone structure:
-    1. Leg-In: Exciting move into the base
-    2. Base: One or more boring candles
-    3. Leg-Out: Exciting move out of the base
-    
-    Args:
-        candles: OHLC candle data (list of dicts with 'open', 'high', 'low', 'close')
-        parameters: Strategy parameters for zone detection
-    
-    Returns:
-        List of detected zones (both supply and demand)
+    """Every leg-in, base, leg-out structure in the candles up to ``as_of_idx`` (spec section 4).
+
+    A base is a run of one or more boring candles. The leg-in is the run of exciting
+    candles that ends at the base; the leg-out is the run that starts right after it and
+    ends at the first boring candle (spec 12 item 3), or at ``as_of_idx`` while it is
+    still running. Its candles need not all point the same way. No strength floor applies:
+    the strength enhancer scores the leg-out (spec 12 item 5).
+
+    Returns every structure found, invalidated or not; ``find_active_zones`` drops the
+    invalidated ones and counts visits.
     """
-    if len(candles) < 3:
-        return []
-    
-    # Classify all candles
-    boring = identify_boring_candles(candles, parameters.boring_body_ratio)
-    exciting = identify_exciting_candles(candles, parameters.exciting_body_ratio)
-    
-    zones = []
+    distal_span = _check_zone_parameters(parameters)
+    end = _as_of(candles, as_of_idx)
+    n = end + 1
+    exciting = [is_exciting_candle(candles[i], parameters.boring_body_ratio) for i in range(n)]
+    zones: List[Zone] = []
     i = 0
-    
-    while i < len(candles) - 2:
-        # Look for pattern: exciting -> boring(s) -> exciting
-        if not exciting[i]:
+    while i < n:
+        if exciting[i]:
             i += 1
             continue
-        
-        # Found potential leg-in (exciting candle)
-        legin_idx = i
-        
-        # Check for base (boring candles)
-        base_start = i + 1
-        base_end = base_start
-        
-        # Scan for consecutive boring candles
-        while base_end < len(candles) and boring[base_end]:
-            base_end += 1
-        
-        base_len = base_end - base_start
-        
-        # Validate base length
-        if base_len < parameters.min_base_candles:
-            i += 1
-            continue
-        
-        # Check for leg-out (exciting candles after base)
-        legout_start = base_end
-        legout_end = legout_start
-        
-        # Scan for consecutive exciting candles that move in the same direction
-        # Get the first leg-out candle to determine direction
-        if legout_start >= len(candles) or not exciting[legout_start]:
-            i += 1
-            continue
-        
-        first_legout = candles[legout_start]
-        first_legout_direction = first_legout['close'] - first_legout['open']  # Positive = bullish, negative = bearish
-        
-        # Scan for consecutive exciting candles moving in same direction
-        while legout_end < len(candles) and exciting[legout_end]:
-            candle = candles[legout_end]
-            candle_direction = candle['close'] - candle['open']
-            
-            # Check if candle moves in the same direction as first leg-out candle
-            # (both positive or both negative)
-            if (first_legout_direction > 0 and candle_direction > 0) or \
-               (first_legout_direction < 0 and candle_direction < 0):
-                legout_end += 1
-            else:
-                # Direction changed, stop leg-out here
-                break
-        
-        legout_len = legout_end - legout_start
-        
-        # Validate leg-out
-        if legout_len < parameters.min_legout_candles:
-            i += 1
-            continue
-        
-        # We have a valid pattern, now determine if it's DBR or RBD
-        # DBR: price drops (leg-in), consolidates (base), then rallies (leg-out)
-        # RBD: price rallies (leg-in), consolidates (base), then drops (leg-out)
-        
-        legin_candle = candles[legin_idx]
-        legout_first_candle = candles[legout_start]
-        legout_last_candle = candles[legout_end - 1]
-        
-        # Determine direction by comparing leg-in and leg-out movements
-        legin_close = legin_candle['close']
-        legin_open = legin_candle['open']
-        base_first = candles[base_start]
-        base_last = candles[base_end - 1]
-        
-        # Get base average level
-        base_level = (base_first['close'] + base_last['close']) / 2
-        
-        # Calculate movements
-        legin_move = legin_close - legin_open  # Positive = bullish, negative = bearish
-        legout_close = legout_last_candle['close']
-        legout_open = legout_first_candle['open']
-        legout_move = legout_close - legout_open  # Positive = bullish, negative = bearish
-        
-        # DBR: bearish leg-in (negative), bullish leg-out (positive)
-        # RBD: bullish leg-in (positive), bearish leg-out (negative)
-        is_dbr = legin_move < 0 and legout_move > 0
-        is_rbd = legin_move > 0 and legout_move < 0
-        
-        if not (is_dbr or is_rbd):
-            i += 1
-            continue
-        
-        zone_type = ZoneType.DEMAND if is_dbr else ZoneType.SUPPLY
-        
-        # Compute proximal and distal lines
-        zone_pattern = (legin_idx, base_end - 1, legout_end - 1)
-        proximal, distal = compute_zone_lines_proximal_distal(
-            zone_pattern, candles, zone_type, parameters.proximal_mode
-        )
-        
-        # Calculate leg-out return (use open to close of leg-out)
-        legout_start_price = legout_first_candle['open']
-        legout_end_price = legout_last_candle['close']
-        if legout_start_price != 0:
-            legout_return = abs(legout_end_price - legout_start_price) / legout_start_price
-        else:
-            legout_return = 0.0
-        
-        # Create zone object
-        zone = Zone(
-            zone_type=zone_type,
-            proximal=proximal,
-            distal=distal,
-            created_at=legout_end - 1,
-            base_start_idx=base_start,
-            base_end_idx=base_end - 1,
-            legout_end_idx=legout_end - 1,
-            base_len=base_len,
-            legout_len=legout_len,
-            freshness_touches=0,
-            legout_return=legout_return,
-            is_fresh=True
-        )
-        
-        zones.append(zone)
-        
-        # Move past this pattern to look for next zone
-        i = legout_end
-    
+        j = i
+        while j + 1 < n and not exciting[j + 1]:
+            j += 1
+        zone = _zone_at(candles, exciting, i, j, n, parameters, distal_span)
+        if zone is not None:
+            zones.append(zone)
+        i = j + 1
     return zones
-
-
 
 
 def compute_zone_lines_proximal_distal(
     zone_pattern: Tuple[int, int, int],
     candles: Any,
     zone_type: ZoneType,
-    proximal_mode: str = "body"
+    proximal_mode: str = "base_body",
+    distal_span: DistalSpan = DistalSpan.BASE_PLUS_FIRST_LEGOUT
 ) -> Tuple[float, float]:
-    """Calculate proximal and distal lines for a zone
-    
+    """Proximal and distal lines (spec section 4.3, image1)
+
     Args:
-        zone_pattern: Tuple of (legin_end, base_end, legout_end) indices
-        candles: OHLC candle data (list of dicts)
+        zone_pattern: (last leg-in candle, last base candle, first leg-out candle) indexes;
+            the base runs from the candle after the last leg-in candle
         zone_type: SUPPLY or DEMAND
-        proximal_mode: "body" or "wick" for proximal placement
-    
-    Returns:
-        Tuple of (proximal, distal) price levels
-    
-    Rules:
-        Demand (DBR):
-        - Proximal: Highest candle body in base
-        - Distal: Lowest wick across entire pattern
-        
-        Supply (RBD):
-        - Proximal: Lowest candle body in base
-        - Distal: Highest wick across entire pattern
+        proximal_mode: only "base_body" is defined (image1)
+        distal_span: BASE_PLUS_FIRST_LEGOUT (default) or ENTIRE_STRUCTURE
+
+    Demand: proximal = highest base body, distal = lowest wick of the distal span.
+    Supply is the mirror.
     """
-    legin_start, base_end, legout_end = zone_pattern
-    
-    # Extract base candles (from start of base to end of base)
-    base_start = legin_start + 1
-    base_candles = candles[base_start:base_end + 1]
-    
-    # Extract full pattern for distal calculation
-    # Pattern starts at some point before base (leg-in), includes base and leg-out
-    # For simplicity, we'll use the entire zone structure available
-    full_pattern = candles[legin_start:legout_end + 1]
-    
+    if proximal_mode != "base_body":
+        raise ValueError(f"proximal_mode {proximal_mode!r} is not defined: image1 gives only 'base_body'")
+    last_legin, base_end, first_legout = zone_pattern
+    base = candles[last_legin + 1:base_end + 1]
+    if DistalSpan(distal_span) == DistalSpan.ENTIRE_STRUCTURE:
+        span = candles[last_legin:first_legout + 1]
+    else:
+        span = candles[last_legin + 1:first_legout + 1]
     if zone_type == ZoneType.DEMAND:
-        # DBR: Drop-Base-Rally
-        # Proximal: Highest candle body in base
-        if proximal_mode == "body":
-            # Get the highest body top in base
-            proximal = max(max(c['open'], c['close']) for c in base_candles)
-        else:  # wick mode
-            # Get the highest high in base
-            proximal = max(c['high'] for c in base_candles)
-        
-        # Distal: Lowest low across full structure
-        distal = min(c['low'] for c in full_pattern)
-        
-    else:  # SUPPLY
-        # RBD: Rally-Base-Drop
-        # Proximal: Lowest candle body in base
-        if proximal_mode == "body":
-            # Get the lowest body bottom in base
-            proximal = min(min(c['open'], c['close']) for c in base_candles)
-        else:  # wick mode
-            # Get the lowest low in base
-            proximal = min(c['low'] for c in base_candles)
-        
-        # Distal: Highest high across full structure
-        distal = max(c['high'] for c in full_pattern)
-    
-    return proximal, distal
+        return max(max(c['open'], c['close']) for c in base), min(c['low'] for c in span)
+    return min(min(c['open'], c['close']) for c in base), max(c['high'] for c in span)
 
 
+def zone_invalidation_idx(
+    zone: Zone,
+    candles: Any,
+    parameters: SupplyDemandParameters,
+    as_of_idx: Optional[int] = None
+) -> Optional[int]:
+    """Index of the candle that invalidated the zone, or None (spec section 5.1)
+
+    Research default, low confidence: the first close after the first leg-out candle that
+    is beyond the distal line, or more than ``invalidate_depth`` of the zone height into
+    the zone, measured from the proximal line. A close exactly at that depth keeps the
+    zone. A wick beyond the distal line does not drop it. An invalidated zone is removed,
+    never re-typed.
+    """
+    end = _as_of(candles, as_of_idx)
+    demand = zone.zone_type == ZoneType.DEMAND
+    height = abs(zone.proximal - zone.distal)
+    for k in range(zone.legout_start_idx + 1, end + 1):
+        close = candles[k]['close']
+        if demand:
+            depth = zone.proximal - close
+            beyond_distal = close < zone.distal
+        else:
+            depth = close - zone.proximal
+            beyond_distal = close > zone.distal
+        if beyond_distal or (height > 0 and depth / height > parameters.invalidate_depth):
+            return k
+    return None
+
+
+def zone_reached(zone: Zone, candle: Any) -> bool:
+    """True when part of the candle's range lies inside the zone, between the proximal and
+    distal lines (image28: touched or pierced; spec section 5: any wick inside the zone)."""
+    bottom = min(zone.proximal, zone.distal)
+    top = max(zone.proximal, zone.distal)
+    return candle['low'] <= top and candle['high'] >= bottom
+
+
+def count_zone_visits(
+    zone: Zone,
+    candles: Any,
+    as_of_idx: Optional[int] = None,
+    include_current_candle: bool = True
+) -> int:
+    """Retracements into the zone after its leg-out, up to ``as_of_idx`` (spec section 5)
+
+    Research default, medium confidence: any wick inside the zone counts; consecutive
+    candles that reach the zone are one visit. Counting starts after the last leg-out
+    candle, so a leg-out candle's own wick is not a retracement.
+
+    ``include_current_candle=False`` leaves out a visit that starts at ``as_of_idx``: the
+    current candle reaching into the zone. The curve uses it: spec section 6 counts a price
+    inside a fresh zone as High (supply) or Low (demand), so the candle that brings price
+    into the zone does not by itself make the zone stale. A visit that started on an
+    earlier candle counts. The odds-enhancer score counts every visit (image29).
+    """
+    end = _as_of(candles, as_of_idx)
+    visits = 0
+    inside = False
+    for k in range(zone.legout_end_idx + 1, end + 1):
+        reached = zone_reached(zone, candles[k])
+        if reached and not inside:
+            visits += 1
+        inside = reached
+    if not include_current_candle and end > zone.legout_end_idx and inside:
+        if end - 1 <= zone.legout_end_idx or not zone_reached(zone, candles[end - 1]):
+            visits -= 1  # the visit that holds price started on the current candle
+    return visits
 
 
 def is_zone_fresh(
@@ -596,129 +644,120 @@ def is_zone_fresh(
     candles: Any,
     current_idx: int
 ) -> bool:
-    """Check if a zone is fresh (not revisited since creation) - OPTIMIZED
-    
-    This function uses incremental updates to avoid re-scanning all candles.
-    It only checks candles from last_checked_idx to current_idx.
-    
-    Args:
-        zone: Zone to check
-        candles: OHLC candle data (list of dicts)
-        current_idx: Current candle index
-    
-    Returns:
-        True if zone is fresh, False otherwise
-    
-    Rule:
-        A zone is fresh until any subsequent candle's high/low overlaps
-        the zone interval [distal, proximal]
-    
-    Side effects:
-        Updates zone.freshness_touches counter, zone.is_fresh flag, and zone.last_checked_idx
-    
-    Optimization:
-        - Incremental: Only check new candles since last_checked_idx
-        - O(1) per call instead of O(n) where n is candles since zone creation
-        - Caches result: If we've already checked this index, return immediately
+    """Fresh = zero retracements as of ``current_idx`` (image28; spec 12 item 9).
+
+    Pure: it reads candles up to ``current_idx`` and changes nothing on the zone.
     """
-    # Early exit: If we've already checked this index, return cached result
-    if zone.last_checked_idx >= current_idx:
-        return zone.is_fresh
-    
-    # Define zone bounds (calculate once, reuse)
-    if zone.zone_type == ZoneType.DEMAND:
-        # For demand zones: proximal is top, distal is bottom
-        zone_top = zone.proximal
-        zone_bottom = zone.distal
-    else:  # SUPPLY
-        # For supply zones: proximal is bottom, distal is top
-        zone_top = zone.distal
-        zone_bottom = zone.proximal
-    
-    # Determine start index for incremental check
-    start_idx = max(zone.created_at + 1, zone.last_checked_idx + 1)
-    end_idx = min(current_idx + 1, len(candles))
-    
-    # Check only NEW candles since last check
-    for i in range(start_idx, end_idx):
-        candle = candles[i]
-        
-        # Check if candle overlaps the zone
-        # Overlap occurs if candle's low is below zone top AND candle's high is above zone bottom
-        if candle['low'] <= zone_top and candle['high'] >= zone_bottom:
-            zone.freshness_touches += 1
-            zone.is_fresh = False
-            # Continue counting touches (don't early exit) for consistency with tests
-    
-    # Update last checked index
-    zone.last_checked_idx = current_idx
-    
-    return zone.is_fresh
+    return count_zone_visits(zone, candles, current_idx) == 0
 
 
-# ============================================================================
-# Multi-Timeframe Analysis
-# ============================================================================
+def find_active_zones(
+    candles: Any,
+    parameters: SupplyDemandParameters,
+    as_of_idx: Optional[int] = None
+) -> List[Zone]:
+    """Zones found up to ``as_of_idx`` that are not invalidated, with their visits counted.
 
+    Each returned zone has ``freshness_touches`` set to its visits as of ``as_of_idx``.
+    The zones are new objects; the candles are not changed.
+    """
+    end = _as_of(candles, as_of_idx)
+    active = []
+    for zone in detect_zones_dbr_rbd(candles, parameters, end):
+        if zone_invalidation_idx(zone, candles, parameters, end) is not None:
+            continue
+        zone.freshness_touches = count_zone_visits(zone, candles, end)
+        active.append(zone)
+    return active
+
+
+# ---------------------------------------------------------------------------
+# Curve (spec section 6, image14), read on the HTF
+# ---------------------------------------------------------------------------
+
+def _nearest(zones: List[Zone], rank) -> Optional[Zone]:
+    best = None
+    best_key = None
+    for zone in zones:
+        tier, distance = rank(zone)
+        # ties go to the newer zone
+        key = (tier, distance, -zone.base_start_idx)
+        if best_key is None or key < best_key:
+            best, best_key = zone, key
+    return best
+
+
+def find_nearest_fresh_supply_above(
+    current_price: float,
+    zones_htf: List[Zone]
+) -> Optional[Zone]:
+    """Nearest fresh supply for the curve (spec section 6)
+
+    Fresh = zero visits (``freshness_touches == 0``). A supply at or above price, or
+    holding it (distal at or above price), comes first, nearest proximal line first. Only
+    when there is none, a supply price has moved above (it stayed fresh because price
+    gapped past it). Ties go to the newer zone.
+    """
+    supplies = [z for z in zones_htf if z.zone_type == ZoneType.SUPPLY and z.freshness_touches == 0]
+    return _nearest(supplies, lambda z: (0, max(0.0, z.proximal - current_price))
+                    if z.distal >= current_price else (1, current_price - z.distal))
+
+
+def find_nearest_fresh_demand_below(
+    current_price: float,
+    zones_htf: List[Zone]
+) -> Optional[Zone]:
+    """Nearest fresh demand for the curve: the mirror of ``find_nearest_fresh_supply_above``."""
+    demands = [z for z in zones_htf if z.zone_type == ZoneType.DEMAND and z.freshness_touches == 0]
+    return _nearest(demands, lambda z: (0, max(0.0, current_price - z.proximal))
+                    if z.distal <= current_price else (1, z.distal - current_price))
 
 
 def find_nearest_fresh_zones_htf(
     candles: Any,
     current_price: float,
-    parameters: SupplyDemandParameters
+    parameters: SupplyDemandParameters,
+    as_of_idx: Optional[int] = None
 ) -> Tuple[Optional[Zone], Optional[Zone]]:
-    """Find nearest fresh supply zone above and demand zone below current price
-    
-    Used for HTF curve analysis to determine if price is high, low, or
-    in equilibrium within the broader range.
-    
-    Args:
-        candles: HTF candle data
-        current_price: Current price
-        parameters: Strategy parameters
-    
-    Returns:
-        Tuple of (supply_zone_above, demand_zone_below)
-        Either can be None if not found
+    """(nearest fresh supply, nearest fresh demand) from the HTF candles up to ``as_of_idx``.
+
+    For the curve a zone is fresh when no visit started before ``as_of_idx``: the current
+    candle reaching into it does not count (spec section 6: price inside a fresh zone is High
+    or Low). The returned zones carry that count in ``freshness_touches``.
     """
-    # Detect all zones on HTF
-    all_zones = detect_zones_dbr_rbd(candles, parameters)
-    
-    # Update freshness for all zones
-    current_idx = len(candles) - 1
-    for zone in all_zones:
-        is_zone_fresh(zone, candles, current_idx)
-    
-    # Filter to fresh zones only
-    fresh_zones = [z for z in all_zones if z.is_fresh]
-    
-    # Find nearest fresh supply above current price
-    supply_above = None
-    min_distance_above = float('inf')
-    for zone in fresh_zones:
-        if zone.zone_type == ZoneType.SUPPLY:
-            # For supply zones, proximal is the lower boundary
-            if zone.proximal > current_price:
-                distance = zone.proximal - current_price
-                if distance < min_distance_above:
-                    min_distance_above = distance
-                    supply_above = zone
-    
-    # Find nearest fresh demand below current price
-    demand_below = None
-    min_distance_below = float('inf')
-    for zone in fresh_zones:
-        if zone.zone_type == ZoneType.DEMAND:
-            # For demand zones, proximal is the upper boundary
-            if zone.proximal < current_price:
-                distance = current_price - zone.proximal
-                if distance < min_distance_below:
-                    min_distance_below = distance
-                    demand_below = zone
-    
-    return supply_above, demand_below
+    end = _as_of(candles, as_of_idx)
+    zones = find_active_zones(candles, parameters, end)
+    for zone in zones:
+        zone.freshness_touches = count_zone_visits(zone, candles, end, include_current_candle=False)
+    return (find_nearest_fresh_supply_above(current_price, zones),
+            find_nearest_fresh_demand_below(current_price, zones))
 
 
+def classify_curve(
+    current_price: float,
+    supply_proximal: Optional[float],
+    demand_proximal: Optional[float]
+) -> CurveLocation:
+    """Place a price between a supply and a demand proximal line (spec section 6)
+
+    The range between the two proximal lines is split into thirds. Above the upper third
+    line is HIGH (including above the supply proximal line), below the lower third line is
+    LOW (including below the demand proximal line), and on or between the third lines is
+    EQUILIBRIUM. A missing line, or a range that is not positive, is UNKNOWN.
+
+    Returns a CurveLocation member, never a string.
+    """
+    if supply_proximal is None or demand_proximal is None:
+        return CurveLocation.UNKNOWN
+    total_range = supply_proximal - demand_proximal
+    if not total_range > 0:
+        return CurveLocation.UNKNOWN
+    third = total_range / 3.0
+    if current_price > supply_proximal - third:
+        return CurveLocation.HIGH
+    if current_price < demand_proximal + third:
+        return CurveLocation.LOW
+    return CurveLocation.EQUILIBRIUM
 
 
 def curve_location(
@@ -726,58 +765,90 @@ def curve_location(
     supply_zone_above: Optional[Zone],
     demand_zone_below: Optional[Zone]
 ) -> CurveLocation:
-    """Determine where current price is within the HTF range
-    
-    Divides the range between nearest fresh supply (above) and demand (below)
-    into three equal sections to determine curve location.
-    
-    Args:
-        current_price: Current price
-        supply_zone_above: Nearest fresh supply zone above price
-        demand_zone_below: Nearest fresh demand zone below price
-    
-    Returns:
-        CurveLocation (HIGH, EQUILIBRIUM, or LOW)
-    
-    Rule:
-        - Range = supply_proximal - demand_proximal
-        - Divide into thirds
-        - Top third = HIGH
-        - Middle third = EQUILIBRIUM
-        - Bottom third = LOW
+    """Curve placement from the nearest fresh supply and demand zones (spec section 6).
+
+    With no fresh supply or no fresh demand the curve is UNKNOWN, which the decision
+    table maps to Wait. There is no fallback to a zone that is not fresh.
     """
-    # If we don't have both zones, default to EQUILIBRIUM
-    if supply_zone_above is None or demand_zone_below is None:
-        return CurveLocation.EQUILIBRIUM
-    
-    # Get proximal lines
-    supply_proximal = supply_zone_above.proximal
-    demand_proximal = demand_zone_below.proximal
-    
-    # Calculate range and thirds
-    total_range = supply_proximal - demand_proximal
-    
-    # If range is invalid (should not happen), default to EQUILIBRIUM
-    if total_range <= 0:
-        return CurveLocation.EQUILIBRIUM
-    
-    # Calculate thirds
-    third = total_range / 3.0
-    
-    # Bottom third: [demand_proximal, demand_proximal + third)
-    low_boundary = demand_proximal + third
-    # Middle third: [demand_proximal + third, demand_proximal + 2*third)
-    eq_boundary = demand_proximal + 2 * third
-    # Top third: [demand_proximal + 2*third, supply_proximal]
-    
-    if current_price < low_boundary:
-        return CurveLocation.LOW
-    elif current_price < eq_boundary:
-        return CurveLocation.EQUILIBRIUM
-    else:
-        return CurveLocation.HIGH
+    return classify_curve(
+        current_price,
+        supply_zone_above.proximal if supply_zone_above is not None else None,
+        demand_zone_below.proximal if demand_zone_below is not None else None,
+    )
 
 
+def curve_location_at(
+    candles: Any,
+    parameters: SupplyDemandParameters,
+    as_of_idx: Optional[int] = None,
+    price: Optional[float] = None
+) -> CurveLocation:
+    """The curve on the HTF candles as of ``as_of_idx``.
+
+    ``price`` is the current price. Spec section 12 item 6 makes it the close of the last
+    closed LTF candle; the caller passes that. When it is omitted, the close of the HTF
+    candle at ``as_of_idx`` stands in for it. That stand-in is not the spec's rule; it is
+    what a single-timeframe caller (and the golden fixtures, whose last HTF close is the
+    price) can supply.
+    """
+    end = _as_of(candles, as_of_idx)
+    if end < 0:
+        return CurveLocation.UNKNOWN
+    if price is None:
+        price = candles[end]['close']
+    supply, demand = find_nearest_fresh_zones_htf(candles, price, parameters, end)
+    return curve_location(price, supply, demand)
+
+
+# ---------------------------------------------------------------------------
+# Trend (spec section 7, images 35, 7, 10), read on the ITF
+# ---------------------------------------------------------------------------
+
+def find_confirmed_pivots(
+    candles: Any,
+    pivot_len: int = 2,
+    count: int = 2,
+    side: str = "high",
+    as_of_idx: Optional[int] = None
+) -> List[int]:
+    """Indexes of the last ``count`` confirmed pivots of one side, oldest first.
+
+    A pivot high is strictly higher than the ``pivot_len`` candles on its left and not
+    lower than the ``pivot_len`` candles on its right, so a flat top is one pivot, its
+    first candle. A pivot low is the mirror. The newest ``pivot_len`` candles before
+    ``as_of_idx`` cannot be pivots yet: the swing in progress is not counted.
+    """
+    if side not in ("high", "low"):
+        raise ValueError("side must be 'high' or 'low'")
+    end = _as_of(candles, as_of_idx)
+    found: List[int] = []
+    i = end - pivot_len
+    while i >= pivot_len and len(found) < count:
+        value = candles[i][side]
+        is_pivot = True
+        for k in range(1, pivot_len + 1):
+            if side == "high":
+                is_pivot = candles[i - k]['high'] < value and candles[i + k]['high'] <= value
+            else:
+                is_pivot = candles[i - k]['low'] > value and candles[i + k]['low'] >= value
+            if not is_pivot:
+                break
+        if is_pivot:
+            found.insert(0, i)
+        i -= 1
+    return found
+
+
+def _classify_pivots(highs: List[float], lows: List[float], tolerance: float) -> TrendDirection:
+    """Up: higher lows with highs not falling beyond the tolerance. Down: lower highs with lows
+    not rising beyond it. Everything else is Sideways (spec section 7)."""
+    higher_lows = lows[1] - lows[0] > tolerance
+    lower_highs = highs[0] - highs[1] > tolerance
+    if higher_lows and not lower_highs:
+        return TrendDirection.UP
+    if lower_highs and not higher_lows:
+        return TrendDirection.DOWN
+    return TrendDirection.SIDEWAYS
 
 
 def trend_direction_itf(
@@ -785,470 +856,266 @@ def trend_direction_itf(
     current_idx: int,
     parameters: SupplyDemandParameters
 ) -> TrendDirection:
-    """Determine trend direction on ITF using pivot analysis
-    
-    OPTIMIZED: Uses bounded trailing window instead of slicing full history.
-    Only analyzes candles needed for pivot detection (pivot_len * pivots_to_consider).
-    
-    Analyzes pivot highs and lows to classify trend:
-    - Uptrend: Higher highs and higher lows (HH/HL)
-    - Downtrend: Lower highs and lower lows (LH/LL)
-    - Sideways: Mixed or equal highs/lows
-    
-    Args:
-        candles: ITF candle data (full list, not sliced)
-        current_idx: Current ITF candle index (analysis done up to this index)
-        parameters: Strategy parameters (pivot_len, pivots_to_consider)
-    
-    Returns:
-        TrendDirection (UP, DOWN, or SIDEWAYS)
+    """Trend from the last 2 confirmed pivot highs and 2 confirmed pivot lows (spec section 7)
+
+    "Relatively equal" means within ``equal_tolerance_atr`` x ATR(``atr_period``) as of
+    ``current_idx``. With fewer than 2 pivots of a side the trend is UNKNOWN (Wait); the
+    previous trend is not kept. Reads candles up to ``current_idx`` only.
     """
-    # Calculate minimum window needed for trend analysis
-    # Need: pivot_len candles on each side of pivot + enough pivots to analyze
-    # Conservative estimate: pivot_len * 2 * pivots_to_consider * 2
-    min_history = parameters.pivot_len * 2 + parameters.pivots_to_consider * parameters.pivot_len * 2
-    
-    if current_idx < min_history:
-        return TrendDirection.SIDEWAYS
-    
-    # Define bounded window for pivot detection
-    # Look back only as far as needed to find pivots_to_consider pivots
-    window_start = max(0, current_idx - min_history - 100)  # Add buffer for reliability
-    window_end = current_idx + 1  # Inclusive end
-    
-    # Detect pivots only in bounded window (no slicing, use indices)
-    pivot_highs, pivot_lows = detect_pivot_highs_lows_bounded(
-        candles, window_start, window_end, parameters.pivot_len
+    end = _as_of(candles, current_idx)
+    if end < 0:
+        return TrendDirection.UNKNOWN
+    high_idx = find_confirmed_pivots(candles, parameters.pivot_len, 2, "high", end)
+    low_idx = find_confirmed_pivots(candles, parameters.pivot_len, 2, "low", end)
+    if len(high_idx) < 2 or len(low_idx) < 2:
+        return TrendDirection.UNKNOWN
+    tolerance = parameters.equal_tolerance_atr * average_true_range(candles, end, parameters.atr_period)
+    return _classify_pivots(
+        [candles[i]['high'] for i in high_idx],
+        [candles[i]['low'] for i in low_idx],
+        max(0.0, tolerance),
     )
-    
-    # Need at least 2 pivots of each type to determine trend
-    if len(pivot_highs) < 2 or len(pivot_lows) < 2:
-        return TrendDirection.SIDEWAYS
-    
-    # Get the most recent pivots (up to pivots_to_consider)
-    recent_highs = pivot_highs[-parameters.pivots_to_consider:]
-    recent_lows = pivot_lows[-parameters.pivots_to_consider:]
-    
-    # Need at least 2 pivots to compare
-    if len(recent_highs) < 2 or len(recent_lows) < 2:
-        return TrendDirection.SIDEWAYS
-    
-    # Analyze highs: are they making higher highs (HH)?
-    highs_ascending = True
-    for i in range(1, len(recent_highs)):
-        prev_idx = recent_highs[i - 1]
-        curr_idx = recent_highs[i]
-        if candles[curr_idx]['high'] <= candles[prev_idx]['high']:
-            highs_ascending = False
-            break
-    
-    # Analyze highs: are they making lower highs (LH)?
-    highs_descending = True
-    for i in range(1, len(recent_highs)):
-        prev_idx = recent_highs[i - 1]
-        curr_idx = recent_highs[i]
-        if candles[curr_idx]['high'] >= candles[prev_idx]['high']:
-            highs_descending = False
-            break
-    
-    # Analyze lows: are they making higher lows (HL)?
-    lows_ascending = True
-    for i in range(1, len(recent_lows)):
-        prev_idx = recent_lows[i - 1]
-        curr_idx = recent_lows[i]
-        if candles[curr_idx]['low'] <= candles[prev_idx]['low']:
-            lows_ascending = False
-            break
-    
-    # Analyze lows: are they making lower lows (LL)?
-    lows_descending = True
-    for i in range(1, len(recent_lows)):
-        prev_idx = recent_lows[i - 1]
-        curr_idx = recent_lows[i]
-        if candles[curr_idx]['low'] >= candles[prev_idx]['low']:
-            lows_descending = False
-            break
-    
-    # Classify trend
-    # Uptrend: HH and HL
-    if highs_ascending and lows_ascending:
-        return TrendDirection.UP
-    # Downtrend: LH and LL
-    elif highs_descending and lows_descending:
-        return TrendDirection.DOWN
-    # Sideways: Mixed signals
-    else:
-        return TrendDirection.SIDEWAYS
-
-
-
-
-def find_nearest_fresh_supply_above(
-    current_price: float,
-    zones_htf: List[Zone]
-) -> Optional[Zone]:
-    """Find the nearest fresh supply zone above current price
-    
-    Args:
-        current_price: Current price
-        zones_htf: List of zones detected on HTF (should include freshness updates)
-    
-    Returns:
-        Nearest fresh supply zone above price, or None if not found
-    """
-    supply_above = None
-    min_distance = float('inf')
-    
-    for zone in zones_htf:
-        if zone.zone_type == ZoneType.SUPPLY and zone.is_fresh:
-            # For supply zones, proximal is the lower boundary
-            if zone.proximal > current_price:
-                distance = zone.proximal - current_price
-                if distance < min_distance:
-                    min_distance = distance
-                    supply_above = zone
-    
-    return supply_above
-
-
-
-
-def find_nearest_fresh_demand_below(
-    current_price: float,
-    zones_htf: List[Zone]
-) -> Optional[Zone]:
-    """Find the nearest fresh demand zone below current price
-    
-    Args:
-        current_price: Current price
-        zones_htf: List of zones detected on HTF (should include freshness updates)
-    
-    Returns:
-        Nearest fresh demand zone below price, or None if not found
-    """
-    demand_below = None
-    min_distance = float('inf')
-    
-    for zone in zones_htf:
-        if zone.zone_type == ZoneType.DEMAND and zone.is_fresh:
-            # For demand zones, proximal is the upper boundary
-            if zone.proximal < current_price:
-                distance = current_price - zone.proximal
-                if distance < min_distance:
-                    min_distance = distance
-                    demand_below = zone
-    
-    return demand_below
-
-
-
-
-def classify_curve(
-    current_price: float,
-    supply_proximal: Optional[float],
-    demand_proximal: Optional[float]
-) -> str:
-    """Classify curve location as "LOW", "EQ", or "HIGH"
-    
-    Wrapper around curve_location that returns string values for convenience.
-    
-    Args:
-        current_price: Current price
-        supply_proximal: Proximal line of nearest supply above (or None)
-        demand_proximal: Proximal line of nearest demand below (or None)
-    
-    Returns:
-        "LOW", "EQ", or "HIGH"
-    """
-    # Create mock zones if we have proximal values
-    supply_zone = None
-    demand_zone = None
-    
-    if supply_proximal is not None:
-        supply_zone = Zone(
-            zone_type=ZoneType.SUPPLY,
-            proximal=supply_proximal,
-            distal=supply_proximal + 1,  # Dummy value
-            created_at=0,
-            base_start_idx=0,
-            base_end_idx=0,
-            legout_end_idx=0,
-            base_len=1,
-            legout_len=1,
-            is_fresh=True
-        )
-    
-    if demand_proximal is not None:
-        demand_zone = Zone(
-            zone_type=ZoneType.DEMAND,
-            proximal=demand_proximal,
-            distal=demand_proximal - 1,  # Dummy value
-            created_at=0,
-            base_start_idx=0,
-            base_end_idx=0,
-            legout_end_idx=0,
-            base_len=1,
-            legout_len=1,
-            is_fresh=True
-        )
-    
-    # Use existing curve_location function
-    loc = curve_location(current_price, supply_zone, demand_zone)
-    
-    # Convert enum to string
-    if loc == CurveLocation.LOW:
-        return "LOW"
-    elif loc == CurveLocation.HIGH:
-        return "HIGH"
-    else:
-        return "EQ"
-
-
 
 
 def classify_trend(
     pivot_highs: List[int],
     pivot_lows: List[int],
     candles: Any,
-    pivots_to_consider: int = 4
-) -> str:
-    """Classify trend as "UP", "DOWN", or "SIDEWAYS"
-    
-    Wrapper that analyzes pivot sequences directly.
-    
-    Args:
-        pivot_highs: List of indices where pivot highs occurred
-        pivot_lows: List of indices where pivot lows occurred
-        candles: OHLC candle data
-        pivots_to_consider: Number of recent pivots to analyze
-    
-    Returns:
-        "UP", "DOWN", or "SIDEWAYS"
+    tolerance: Optional[float] = None,
+    atr_period: int = 14,
+    equal_tolerance_atr: float = 0.25,
+    as_of_idx: Optional[int] = None,
+    pivot_len: int = 2
+) -> TrendDirection:
+    """Classify the last 2 of the given pivot highs and lows (spec section 7).
+
+    ``tolerance`` defaults to ``equal_tolerance_atr`` x ATR as of ``as_of_idx`` (default: the
+    last candle given). A pivot at index i is confirmed only once the ``pivot_len`` candles
+    after it have closed, so only pivots with i <= as_of_idx - pivot_len are used, whatever
+    list the caller passes. Fewer than 2 pivots of a side gives UNKNOWN. Returns a
+    TrendDirection member, never a string.
     """
-    # Need at least 2 pivots of each type to determine trend
-    if len(pivot_highs) < 2 or len(pivot_lows) < 2:
-        return "SIDEWAYS"
-    
-    # Get the most recent pivots
-    recent_highs = pivot_highs[-pivots_to_consider:]
-    recent_lows = pivot_lows[-pivots_to_consider:]
-    
-    # Need at least 2 pivots to compare
-    if len(recent_highs) < 2 or len(recent_lows) < 2:
-        return "SIDEWAYS"
-    
-    # Analyze highs: are they making higher highs (HH)?
-    highs_ascending = True
-    for i in range(1, len(recent_highs)):
-        prev_idx = recent_highs[i - 1]
-        curr_idx = recent_highs[i]
-        if candles[curr_idx]['high'] <= candles[prev_idx]['high']:
-            highs_ascending = False
-            break
-    
-    # Analyze highs: are they making lower highs (LH)?
-    highs_descending = True
-    for i in range(1, len(recent_highs)):
-        prev_idx = recent_highs[i - 1]
-        curr_idx = recent_highs[i]
-        if candles[curr_idx]['high'] >= candles[prev_idx]['high']:
-            highs_descending = False
-            break
-    
-    # Analyze lows: are they making higher lows (HL)?
-    lows_ascending = True
-    for i in range(1, len(recent_lows)):
-        prev_idx = recent_lows[i - 1]
-        curr_idx = recent_lows[i]
-        if candles[curr_idx]['low'] <= candles[prev_idx]['low']:
-            lows_ascending = False
-            break
-    
-    # Analyze lows: are they making lower lows (LL)?
-    lows_descending = True
-    for i in range(1, len(recent_lows)):
-        prev_idx = recent_lows[i - 1]
-        curr_idx = recent_lows[i]
-        if candles[curr_idx]['low'] >= candles[prev_idx]['low']:
-            lows_descending = False
-            break
-    
-    # Classify trend
-    # Uptrend: HH and HL
-    if highs_ascending and lows_ascending:
-        return "UP"
-    # Downtrend: LH and LL
-    elif highs_descending and lows_descending:
-        return "DOWN"
-    # Sideways: Mixed signals
-    else:
-        return "SIDEWAYS"
+    end = _as_of(candles, as_of_idx)
+    last_confirmed = end - pivot_len
+    highs = [i for i in pivot_highs if i <= last_confirmed]
+    lows = [i for i in pivot_lows if i <= last_confirmed]
+    if len(highs) < 2 or len(lows) < 2:
+        return TrendDirection.UNKNOWN
+    if tolerance is None:
+        tolerance = equal_tolerance_atr * average_true_range(candles, end, atr_period)
+    return _classify_pivots(
+        [candles[i]['high'] for i in highs[-2:]],
+        [candles[i]['low'] for i in lows[-2:]],
+        max(0.0, tolerance),
+    )
 
 
+# ---------------------------------------------------------------------------
+# Decision table (rulebook section 8, image5) and gating
+# ---------------------------------------------------------------------------
+
+_C, _T, _Z, _A = CurveLocation, TrendDirection, ZoneType, Action
+
+# Image5, all 18 cells, as data. Do not rebuild it from a rule (spec section 8).
+DECISION_TABLE: Dict[Tuple[CurveLocation, ZoneType, TrendDirection], Action] = {
+    # High in the Curve
+    (_C.HIGH, _Z.SUPPLY, _T.DOWN): _A.SELL,
+    (_C.HIGH, _Z.SUPPLY, _T.SIDEWAYS): _A.SELL,
+    (_C.HIGH, _Z.SUPPLY, _T.UP): _A.SELL,
+    (_C.HIGH, _Z.DEMAND, _T.DOWN): _A.WAIT,
+    (_C.HIGH, _Z.DEMAND, _T.SIDEWAYS): _A.WAIT,
+    (_C.HIGH, _Z.DEMAND, _T.UP): _A.WAIT,
+    # Equilibrium
+    (_C.EQUILIBRIUM, _Z.SUPPLY, _T.DOWN): _A.SELL,
+    (_C.EQUILIBRIUM, _Z.SUPPLY, _T.SIDEWAYS): _A.SELL,
+    (_C.EQUILIBRIUM, _Z.SUPPLY, _T.UP): _A.WAIT,
+    (_C.EQUILIBRIUM, _Z.DEMAND, _T.DOWN): _A.WAIT,
+    (_C.EQUILIBRIUM, _Z.DEMAND, _T.SIDEWAYS): _A.BUY,
+    (_C.EQUILIBRIUM, _Z.DEMAND, _T.UP): _A.BUY,
+    # Low in the Curve
+    (_C.LOW, _Z.SUPPLY, _T.DOWN): _A.WAIT,
+    (_C.LOW, _Z.SUPPLY, _T.SIDEWAYS): _A.WAIT,
+    (_C.LOW, _Z.SUPPLY, _T.UP): _A.WAIT,
+    (_C.LOW, _Z.DEMAND, _T.DOWN): _A.BUY,
+    (_C.LOW, _Z.DEMAND, _T.SIDEWAYS): _A.BUY,
+    (_C.LOW, _Z.DEMAND, _T.UP): _A.BUY,
+}
+
+
+def decide_action(curve: Any, zone_type: Any, trend: Any) -> Action:
+    """The image5 cell for a curve, zone type and trend.
+
+    Inputs may be enum members or strings of any case ("LOW", "low", "EQ"); they are
+    turned into enum members first, and the lookup compares members. An unknown or
+    unrecognised curve, trend or zone type is Wait (spec 12 item 34). Never raises.
+    """
+    key = (coerce_curve(curve), coerce_zone_type(zone_type), coerce_trend(trend))
+    return DECISION_TABLE.get(key, Action.WAIT)
 
 
 def should_allow_trade(
     zone: Zone,
-    curve_state: str,
-    trend_state: str,
+    curve_state: Any,
+    trend_state: Any,
     base_score: float,
     parameters: SupplyDemandParameters
 ) -> Tuple[bool, float]:
-    """Determine if a trade should be allowed based on curve + trend gating
-    
-    Implements the multi-timeframe gating logic:
-    - LOW curve: favor demand LONGs, restrict supply SHORTs
-    - HIGH curve: favor supply SHORTs, restrict demand LONGs
-    - EQ curve: require trend alignment and higher score threshold
-    
-    Args:
-        zone: Zone to evaluate
-        curve_state: "LOW", "EQ", or "HIGH"
-        trend_state: "UP", "DOWN", or "SIDEWAYS"
-        base_score: Base odds enhancer score before EQ bonus
-        parameters: Strategy parameters
-    
-    Returns:
-        Tuple of (allow_trade: bool, final_score: float)
+    """Gate a zone by the decision table (image5)
+
+    Allowed when the table says Buy for a demand zone or Sell for a supply zone, and the
+    variant allows that side (``long_only`` blocks every Sell). ``curve_state`` and
+    ``trend_state`` may be enum members or strings of any case; they are compared as
+    members, so "LOW", "low" and CurveLocation.LOW gate the same way.
+
+    The score is returned unchanged: the minimum-score check is ``entry_for_score``. (The
+    old Equilibrium score bonus and trend-alignment switches are not in the source.)
     """
-    is_long = zone.zone_type == ZoneType.DEMAND
-    is_short = zone.zone_type == ZoneType.SUPPLY
-    
-    final_score = base_score
-    
-    # Rule 1: LOW curve - allow demand LONGs, restrict supply SHORTs
-    if curve_state == "LOW":
-        if is_short:
-            return False, final_score  # Block supply SHORTs in LOW curve
-        # Allow demand LONGs in LOW curve
-        return True, final_score
-    
-    # Rule 2: HIGH curve - allow supply SHORTs, restrict demand LONGs
-    elif curve_state == "HIGH":
-        if is_long:
-            return False, final_score  # Block demand LONGs in HIGH curve
-        # Allow supply SHORTs in HIGH curve
-        return True, final_score
-    
-    # Rule 3: EQ curve - require trend alignment and higher threshold
-    elif curve_state == "EQ":
-        # Check if EQ trades are allowed at all
-        if not parameters.allow_eq_trades:
-            return False, final_score
-        
-        # Check trend alignment if required
-        if parameters.eq_requires_trend_alignment:
-            # LONG trades require UP trend
-            if is_long and trend_state != "UP":
-                return False, final_score
-            # SHORT trades require DOWN trend
-            if is_short and trend_state != "DOWN":
-                return False, final_score
-        
-        # Apply EQ score bonus requirement
-        final_score = base_score + parameters.eq_min_setup_score_bonus
-        
-        return True, final_score
-    
-    # Default: allow trade
-    return True, final_score
+    action = decide_action(curve_state, zone.zone_type, trend_state)
+    wanted = Action.BUY if zone.zone_type == ZoneType.DEMAND else Action.SELL
+    allowed = action == wanted
+    if allowed and parameters.long_only and action == Action.SELL:
+        allowed = False
+    return allowed, base_score
 
 
-# ============================================================================
-# Odds Enhancer Scoring
-# ============================================================================
+def entry_for_score(score: float, parameters: SupplyDemandParameters) -> Optional[EntryMode]:
+    """The entry a score allows, or None to skip (spec section 9)
 
+    THRESHOLD (default): ``parameters.entry_mode`` when score >= ``min_setup_score`` (8).
+    SEIDEN: >= 9 is a limit entry, >= 8 a confirmation entry, otherwise skip.
+    """
+    mode = ScoreMode(parameters.score_mode)
+    if mode == ScoreMode.SEIDEN:
+        if score >= parameters.seiden_limit_min_score:
+            return EntryMode.LIMIT
+        if score >= parameters.seiden_confirmation_min_score:
+            return EntryMode.CONFIRMATION
+        return None
+    return EntryMode(parameters.entry_mode) if score >= parameters.min_setup_score else None
+
+
+def decide_entry(
+    zone_type: Any,
+    curve: Any,
+    trend: Any,
+    score: float,
+    parameters: SupplyDemandParameters
+) -> Tuple[Action, Optional[EntryMode]]:
+    """Decision table, variant and minimum score together: (action, entry) or (WAIT, None)."""
+    zone_type = coerce_zone_type(zone_type)
+    action = decide_action(curve, zone_type, trend)
+    if action == Action.WAIT or (parameters.long_only and action == Action.SELL):
+        return Action.WAIT, None
+    entry = entry_for_score(score, parameters)
+    if entry is None:
+        return Action.WAIT, None
+    return action, entry
+
+
+# ---------------------------------------------------------------------------
+# Odds enhancers (spec section 9; images 29, 24, 31, 17)
+# ---------------------------------------------------------------------------
+
+def freshness_score(visits: int) -> float:
+    """image29: 0 retracements = 3, 1 = 1.5, 2 or more = 0."""
+    if visits <= 0:
+        return FRESHNESS_SCORE_FRESH
+    if visits == 1:
+        return FRESHNESS_SCORE_FIRST_RETRACEMENT
+    return FRESHNESS_SCORE_STALE
+
+
+def legout_strength_score(zone: Zone, parameters: SupplyDemandParameters) -> float:
+    """Leg-out range in ATR units (research default; the md's angles depend on chart scale)
+
+    range >= ``strength_best_atr`` x ATR = 2, >= ``strength_good_atr`` x ATR = 1, else 0.
+    ATR is taken at the last base candle, before the leg-out. An ATR of 0 scores 0.
+    """
+    if zone.atr_at_base <= 0:
+        return STRENGTH_SCORES[2]
+    ratio = zone.legout_range / zone.atr_at_base
+    if ratio >= parameters.strength_best_atr:
+        return STRENGTH_SCORES[0]
+    if ratio >= parameters.strength_good_atr:
+        return STRENGTH_SCORES[1]
+    return STRENGTH_SCORES[2]
+
+
+def time_in_base_score(base_len: int, parameters: SupplyDemandParameters) -> float:
+    """md, image31: 3 or fewer base candles = 2, 4 to 6 = 1, more than 6 = 0."""
+    if base_len <= parameters.base_time_best:
+        return TIME_SCORES[0]
+    if base_len <= parameters.base_time_good:
+        return TIME_SCORES[1]
+    return TIME_SCORES[2]
+
+
+def profit_zone_score(reward: float, risk: float, parameters: SupplyDemandParameters) -> float:
+    """image17: reward/risk >= 3 = 3, >= 2 = 1.5, below 2 = 0. Exactly 2 is Good (spec 12 item 16)."""
+    if risk <= 0:
+        return PROFIT_ZONE_SCORES[2]
+    ratio = reward / risk
+    if ratio >= parameters.profit_best_r:
+        return PROFIT_ZONE_SCORES[0]
+    if ratio >= parameters.profit_good_r:
+        return PROFIT_ZONE_SCORES[1]
+    return PROFIT_ZONE_SCORES[2]
+
+
+def find_opposing_fresh_zone(zone: Zone, zones: List[Zone]) -> Optional[Zone]:
+    """The nearest fresh zone of the other type beyond the zone's proximal line: for a demand,
+    the fresh supply with the lowest proximal line above it; for a supply, the mirror."""
+    if zone.zone_type == ZoneType.DEMAND:
+        candidates = [z for z in zones if z.zone_type == ZoneType.SUPPLY and z.freshness_touches == 0
+                      and z.proximal > zone.proximal]
+        return min(candidates, key=lambda z: z.proximal, default=None)
+    candidates = [z for z in zones if z.zone_type == ZoneType.DEMAND and z.freshness_touches == 0
+                  and z.proximal < zone.proximal]
+    return max(candidates, key=lambda z: z.proximal, default=None)
+
+
+def odds_enhancer_breakdown(
+    zone: Zone,
+    parameters: SupplyDemandParameters,
+    opposing_zone: Optional[Zone] = None
+) -> Dict[str, float]:
+    """The four enhancer scores and their total (maximum 10)
+
+    Freshness, strength and time are scored on the zone; the profit zone per trade: reward
+    from the zone's proximal line (entry) to the opposing fresh zone's proximal line, risk
+    the zone height (image17 draws risk as the zone height). No opposing zone scores 0.
+    ``zone.freshness_touches`` must be the visits as of the decision time
+    (``find_active_zones`` sets it).
+    """
+    scores = {
+        "freshness": freshness_score(zone.freshness_touches),
+        "strength": legout_strength_score(zone, parameters),
+        "time": time_in_base_score(zone.base_len, parameters),
+        "profit_zone": 0.0,
+    }
+    if opposing_zone is not None:
+        scores["profit_zone"] = profit_zone_score(
+            abs(opposing_zone.proximal - zone.proximal), abs(zone.proximal - zone.distal), parameters
+        )
+    scores["total"] = scores["freshness"] + scores["strength"] + scores["time"] + scores["profit_zone"]
+    return scores
 
 
 def odds_enhancer_score(
     zone: Zone,
     current_price: float,
-    curve_loc: CurveLocation,
-    trend_dir: TrendDirection,
+    curve_loc: Any,
+    trend_dir: Any,
     parameters: SupplyDemandParameters,
     opposing_zone: Optional[Zone] = None
 ) -> float:
-    """Calculate total odds enhancer score for a zone setup
-    
-    Combines multiple quality factors into a single score:
-    - Freshness (0-3 points)
-    - Leg-out strength (0-2 points)
-    - Time in base (0-2 points)
-    - Profit zone available (0-3 points)
-    
-    Args:
-        zone: Zone to score
-        current_price: Current price
-        curve_loc: Current curve location (HTF)
-        trend_dir: Current trend direction (ITF)
-        parameters: Strategy parameters
-        opposing_zone: Nearest opposing zone (for profit zone calculation)
-    
-    Returns:
-        Total score (typically 0-10+ range)
+    """Total odds-enhancer score (0 to 10). See ``odds_enhancer_breakdown``.
+
+    ``current_price``, ``curve_loc`` and ``trend_dir`` are not used: the curve and trend
+    choose the action through the decision table, not the score (spec section 9). They
+    stay in the signature for older callers.
     """
-    total_score = 0.0
-    
-    # 1. Freshness score (0 / 1.5 / 3 points)
-    if zone.freshness_touches == parameters.freshness_touches_best:
-        total_score += 3.0  # Fresh (never touched)
-    elif zone.freshness_touches == parameters.freshness_touches_good:
-        total_score += 1.5  # Good (touched once)
-    else:
-        total_score += 0.0  # Poor (touched 2+ times)
-    
-    # 2. Time in base score (0 / 1 / 2 points)
-    if zone.base_len <= parameters.base_time_best:
-        total_score += 2.0  # Best (≤3 candles)
-    elif zone.base_len <= parameters.base_time_good:
-        total_score += 1.0  # Good (4-6 candles)
-    else:
-        total_score += 0.0  # Poor (>6 candles)
-    
-    # 3. Leg-out strength score (0 / 1 / 2 points)
-    # Based on percentage return of the leg-out move
-    if zone.legout_return >= parameters.legout_strength_high_threshold:
-        total_score += 2.0  # Strong (≥10%)
-    elif zone.legout_return >= parameters.legout_strength_mid_threshold:
-        total_score += 1.0  # Moderate (≥5%)
-    else:
-        total_score += 0.0  # Weak (<5%)
-    
-    # 4. Profit zone score (0 / 1.5 / 3 points)
-    # Based on available R multiple to opposing zone
-    if opposing_zone is not None:
-        # Calculate entry and stop for this zone
-        entry_price = zone.proximal
-        
-        # Calculate stop with buffer
-        if zone.zone_type == ZoneType.DEMAND:
-            # Long position: stop below distal
-            stop_loss = zone.distal * (1 - parameters.stop_buffer_pct)
-        else:
-            # Short position: stop above distal
-            stop_loss = zone.distal * (1 + parameters.stop_buffer_pct)
-        
-        risk = abs(entry_price - stop_loss)
-        
-        if risk > 0:
-            # Calculate max reward to opposing zone proximal
-            if zone.zone_type == ZoneType.DEMAND:
-                # Long: opposing zone is supply above
-                max_reward = abs(opposing_zone.proximal - entry_price)
-            else:
-                # Short: opposing zone is demand below
-                max_reward = abs(entry_price - opposing_zone.proximal)
-            
-            available_r = max_reward / risk
-            
-            if available_r >= 3.0:
-                total_score += 3.0  # Excellent (≥3R available)
-            elif available_r >= 2.0:
-                total_score += 1.5  # Good (≥2R available)
-            else:
-                total_score += 0.0  # Poor (<2R available)
-    
-    return total_score
+    return odds_enhancer_breakdown(zone, parameters, opposing_zone)["total"]
 
 
 # ============================================================================
@@ -1476,7 +1343,8 @@ def calculate_body_and_range(
 
 def detect_pivot_highs_lows(
     candles: Any,
-    lookback: int = 5
+    lookback: int = 5,
+    as_of_idx: Optional[int] = None
 ) -> Tuple[List[int], List[int]]:
     """Detect pivot high and low points in price data
     
@@ -1486,19 +1354,25 @@ def detect_pivot_highs_lows(
     Args:
         candles: OHLC candle data
         lookback: Number of candles to look back/forward for confirmation
+        as_of_idx: last candle that may be read (default: the last candle given). Only
+            pivots confirmed by then (index <= as_of_idx - lookback) are returned.
     
     Returns:
         Tuple of (pivot_high_indices, pivot_low_indices)
+
+    Older strict-both-sides pivot rule, kept for the CSV backtester. The rulebook trend uses
+    ``find_confirmed_pivots``.
     """
     pivot_highs = []
     pivot_lows = []
+    n = _as_of(candles, as_of_idx) + 1
     
     # Need at least lookback*2 + 1 candles to detect a pivot
-    if len(candles) < lookback * 2 + 1:
+    if n < lookback * 2 + 1:
         return pivot_highs, pivot_lows
     
     # Scan for pivots (cannot detect in first/last 'lookback' candles)
-    for i in range(lookback, len(candles) - lookback):
+    for i in range(lookback, n - lookback):
         current_high = candles[i]['high']
         current_low = candles[i]['low']
         

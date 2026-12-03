@@ -1,0 +1,850 @@
+[
+ {
+  "rule": "matrix.high.supply.down",
+  "name": "high curve, supply zone, down: Sell",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "high",
+  "trend": "down",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Sell"
+  }
+ },
+ {
+  "rule": "matrix.high.supply.sideways",
+  "name": "high curve, supply zone, sideways: Sell",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "high",
+  "trend": "sideways",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Sell"
+  }
+ },
+ {
+  "rule": "matrix.high.supply.up",
+  "name": "high curve, supply zone, up: Sell",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "high",
+  "trend": "up",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Sell"
+  }
+ },
+ {
+  "rule": "matrix.high.demand.down",
+  "name": "high curve, demand zone, down: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "high",
+  "trend": "down",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.high.demand.sideways",
+  "name": "high curve, demand zone, sideways: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "high",
+  "trend": "sideways",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.high.demand.up",
+  "name": "high curve, demand zone, up: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "high",
+  "trend": "up",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.equilibrium.supply.down",
+  "name": "equilibrium curve, supply zone, down: Sell",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "equilibrium",
+  "trend": "down",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Sell"
+  }
+ },
+ {
+  "rule": "matrix.equilibrium.supply.sideways",
+  "name": "equilibrium curve, supply zone, sideways: Sell",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "equilibrium",
+  "trend": "sideways",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Sell"
+  }
+ },
+ {
+  "rule": "matrix.equilibrium.supply.up",
+  "name": "equilibrium curve, supply zone, up: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "equilibrium",
+  "trend": "up",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.equilibrium.demand.down",
+  "name": "equilibrium curve, demand zone, down: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "equilibrium",
+  "trend": "down",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.equilibrium.demand.sideways",
+  "name": "equilibrium curve, demand zone, sideways: Buy",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "equilibrium",
+  "trend": "sideways",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy"
+  }
+ },
+ {
+  "rule": "matrix.equilibrium.demand.up",
+  "name": "equilibrium curve, demand zone, up: Buy",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "equilibrium",
+  "trend": "up",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy"
+  }
+ },
+ {
+  "rule": "matrix.low.supply.down",
+  "name": "low curve, supply zone, down: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "down",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.low.supply.sideways",
+  "name": "low curve, supply zone, sideways: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "sideways",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.low.supply.up",
+  "name": "low curve, supply zone, up: Wait",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "supply",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait"
+  }
+ },
+ {
+  "rule": "matrix.low.demand.down",
+  "name": "low curve, demand zone, down: Buy",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "down",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy"
+  }
+ },
+ {
+  "rule": "matrix.low.demand.sideways",
+  "name": "low curve, demand zone, sideways: Buy",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "sideways",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy"
+  }
+ },
+ {
+  "rule": "matrix.low.demand.up",
+  "name": "low curve, demand zone, up: Buy",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy"
+  }
+ },
+ {
+  "rule": "matrix.unknown_trend.wait",
+  "name": "an unknown trend means no trade and no error",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "unknown",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait",
+   "queued": []
+  }
+ },
+ {
+  "rule": "matrix.unknown_curve.wait",
+  "name": "an unknown curve means no trade and no error",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "unknown",
+  "trend": "up",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait",
+   "queued": []
+  }
+ },
+ {
+  "rule": "score.default_min_8.take_at_8",
+  "name": "a score of 8 is taken with the default minimum",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 1,
+   "time": 1,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy",
+   "entry": "limit"
+  }
+ },
+ {
+  "rule": "score.default_min_8.skip_at_7_5",
+  "name": "a score of 7.5 is skipped with the default minimum",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "enhancers": {
+   "freshness": 1.5,
+   "strength": 1,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait",
+   "entry": "skip"
+  }
+ },
+ {
+  "rule": "score.min_score_param.raise",
+  "name": "raising min_score to 9 skips a score of 8",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "params": {
+   "min_score": 9
+  },
+  "enhancers": {
+   "freshness": 3,
+   "strength": 1,
+   "time": 1,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait",
+   "entry": "skip"
+  }
+ },
+ {
+  "rule": "score.min_score_param.lower",
+  "name": "lowering min_score to 5 takes a score of 5",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "params": {
+   "min_score": 5
+  },
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 0,
+   "profitZone": 0
+  },
+  "expected": {
+   "action": "Buy",
+   "entry": "limit"
+  }
+ },
+ {
+  "rule": "score.max_is_10",
+  "name": "the four enhancers add up to at most 10",
+  "kind": "scoreTotal",
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 2,
+   "profitZone": 3
+  },
+  "expected": {
+   "total": 10
+  }
+ },
+ {
+  "rule": "score.seiden.limit_at_9",
+  "name": "seiden mode: 9 or more is a limit entry",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "params": {
+   "score_mode": "seiden"
+  },
+  "enhancers": {
+   "freshness": 3,
+   "strength": 2,
+   "time": 1,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy",
+   "entry": "limit"
+  }
+ },
+ {
+  "rule": "score.seiden.confirmation_at_8",
+  "name": "seiden mode: 8 is a confirmation entry",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "params": {
+   "score_mode": "seiden"
+  },
+  "enhancers": {
+   "freshness": 3,
+   "strength": 1,
+   "time": 1,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Buy",
+   "entry": "confirmation"
+  }
+ },
+ {
+  "rule": "score.seiden.skip_at_7",
+  "name": "seiden mode: 7 or less is skipped",
+  "kind": "queue",
+  "bars": {
+   "LTF": [
+    [94, 107, 93, 106],
+    [109, 111, 107, 108],
+    [108, 111, 107, 109],
+    [109, 109.5, 100, 100.5],
+    [100.5, 101, 91.5, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 97, 91, 96]
+   ]
+  },
+  "price": 96,
+  "curve": "low",
+  "trend": "up",
+  "zone": "demand",
+  "params": {
+   "score_mode": "seiden"
+  },
+  "enhancers": {
+   "freshness": 3,
+   "strength": 1,
+   "time": 0,
+   "profitZone": 3
+  },
+  "expected": {
+   "action": "Wait",
+   "entry": "skip"
+  }
+ }
+]

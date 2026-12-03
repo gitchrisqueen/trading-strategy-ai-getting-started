@@ -306,6 +306,10 @@ class TestLifecycleSimulation:
         from strategies.supply_demand_v1.runner import execute_backtest_for_symbol
         
         params = SupplyDemandParameters(
+            # This test checks order handling, not the curve and trend gate, so it turns the gate
+            # off. Before task B02 the gate never ran (plan section 2, defect 1); the gate has its
+            # own tests in tests/test_gating_case_regression.py.
+            mtf_gating_enabled=False,
             min_base_candles=1,
             max_base_candles=6,
             min_setup_score=0.0,  # Accept all setups for test
@@ -391,6 +395,10 @@ class TestLifecycleSimulation:
         from strategies.supply_demand_v1.runner import execute_backtest_for_symbol
         
         params = SupplyDemandParameters(
+            # This test checks order handling, not the curve and trend gate, so it turns the gate
+            # off. Before task B02 the gate never ran (plan section 2, defect 1); the gate has its
+            # own tests in tests/test_gating_case_regression.py.
+            mtf_gating_enabled=False,
             min_base_candles=1,
             max_base_candles=6,
             min_setup_score=0.0,
@@ -466,6 +474,10 @@ class TestLifecycleSimulation:
         from strategies.supply_demand_v1.runner import execute_backtest_for_symbol
         
         params = SupplyDemandParameters(
+            # This test checks order handling, not the curve and trend gate, so it turns the gate
+            # off. Before task B02 the gate never ran (plan section 2, defect 1); the gate has its
+            # own tests in tests/test_gating_case_regression.py.
+            mtf_gating_enabled=False,
             min_base_candles=1,
             max_base_candles=6,
             min_setup_score=0.0,

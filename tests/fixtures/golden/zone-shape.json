@@ -1,0 +1,384 @@
+[
+ {
+  "rule": "zone.dbr.demand",
+  "name": "Drop-Base-Rally below price is a demand zone",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111]
+   ]
+  },
+  "price": 105,
+  "expected": {
+   "zones": [
+    {
+     "type": "demand",
+     "firstBar": 2,
+     "lastBar": 3
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.rbd.supply",
+  "name": "Rally-Base-Drop above price is a supply zone",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [90, 101, 89, 100],
+    [100, 110, 99, 109],
+    [109, 112, 107, 110],
+    [110, 113, 108, 109],
+    [109, 110, 99, 100],
+    [100, 101, 90, 91]
+   ]
+  },
+  "price": 95,
+  "expected": {
+   "zones": [
+    {
+     "type": "supply",
+     "firstBar": 2,
+     "lastBar": 3
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.type.fixed.demand_price_inside",
+  "name": "a demand zone stays demand with price inside it",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 90, 90.5]
+   ]
+  },
+  "price": 90.5,
+  "expected": {
+   "zones": [
+    {
+     "type": "demand",
+     "firstBar": 2,
+     "lastBar": 3
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.type.fixed.supply_price_inside",
+  "name": "a supply zone stays supply with price inside it",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [90, 101, 89, 100],
+    [100, 110, 99, 109],
+    [109, 112, 107, 110],
+    [110, 113, 108, 109],
+    [109, 110, 99, 100],
+    [100, 101, 90, 91],
+    [91, 111, 90, 110.5]
+   ]
+  },
+  "price": 110.5,
+  "expected": {
+   "zones": [
+    {
+     "type": "supply",
+     "firstBar": 2,
+     "lastBar": 3
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.continuation.rbr_off",
+  "name": "Rally-Base-Rally is not a zone by default",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [90, 101, 89, 100],
+    [100, 102, 98, 101],
+    [101, 103, 99, 100],
+    [100, 111, 99, 110]
+   ]
+  },
+  "price": 120,
+  "expected": {
+   "zones": []
+  }
+ },
+ {
+  "rule": "zone.continuation.dbd_off",
+  "name": "Drop-Base-Drop is not a zone by default",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 99, 100],
+    [100, 102, 98, 99],
+    [99, 101, 97, 100],
+    [100, 101, 89, 90]
+   ]
+  },
+  "price": 80,
+  "expected": {
+   "zones": []
+  }
+ },
+ {
+  "rule": "zone.continuation.rbr_on_is_demand",
+  "name": "with allowContinuation, Rally-Base-Rally is demand",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [90, 101, 89, 100],
+    [100, 102, 98, 101],
+    [101, 103, 99, 100],
+    [100, 111, 99, 110]
+   ]
+  },
+  "price": 120,
+  "params": {
+   "allowContinuation": true
+  },
+  "expected": {
+   "zones": [
+    {
+     "type": "demand",
+     "firstBar": 1,
+     "lastBar": 2
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.continuation.dbd_on_is_supply",
+  "name": "with allowContinuation, Drop-Base-Drop is supply",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 99, 100],
+    [100, 102, 98, 99],
+    [99, 101, 97, 100],
+    [100, 101, 89, 90]
+   ]
+  },
+  "price": 80,
+  "params": {
+   "allowContinuation": true
+  },
+  "expected": {
+   "zones": [
+    {
+     "type": "supply",
+     "firstBar": 1,
+     "lastBar": 2
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.legin.required",
+  "name": "a base with no leg-in is not a zone",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [100, 102, 98, 100.5],
+    [100.5, 102, 98, 100],
+    [100, 110, 99, 109]
+   ]
+  },
+  "price": 120,
+  "expected": {
+   "zones": []
+  }
+ },
+ {
+  "rule": "zone.legout.required",
+  "name": "a base with no leg-out yet is not a zone",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92]
+   ]
+  },
+  "price": 105,
+  "expected": {
+   "zones": []
+  }
+ },
+ {
+  "rule": "zone.legout.run_ends_at_first_boring",
+  "name": "the leg-out is the exciting run up to the first boring candle",
+  "kind": "legOut",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 122, 110, 121],
+    [121, 124, 119, 122]
+   ]
+  },
+  "price": 122,
+  "expected": {
+   "legOutCount": 3
+  }
+ },
+ {
+  "rule": "zone.invalidation.close_beyond_distal",
+  "name": "a close beyond the distal line drops the zone",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 84, 85]
+   ]
+  },
+  "price": 85,
+  "expected": {
+   "zones": []
+  }
+ },
+ {
+  "rule": "zone.invalidation.close_deeper_than_half",
+  "name": "a close more than 50% into the zone drops it",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 89, 89.5]
+   ]
+  },
+  "price": 89.5,
+  "expected": {
+   "zones": []
+  }
+ },
+ {
+  "rule": "zone.invalidation.close_at_half_is_valid",
+  "name": "a close exactly 50% into the zone keeps it",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 89, 90]
+   ]
+  },
+  "price": 90,
+  "expected": {
+   "zones": [
+    {
+     "type": "demand",
+     "firstBar": 2,
+     "lastBar": 3
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.base.single_candle",
+  "name": "one boring candle between a drop and a rally is a base",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 102, 90, 101]
+   ]
+  },
+  "price": 105,
+  "expected": {
+   "zones": [
+    {
+     "type": "demand",
+     "firstBar": 2,
+     "lastBar": 2
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.legout.no_strength_floor",
+  "name": "a small exciting leg-out still makes a zone",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 92.6, 91.6, 92.6]
+   ]
+  },
+  "price": 95,
+  "expected": {
+   "zones": [
+    {
+     "type": "demand",
+     "firstBar": 2,
+     "lastBar": 3
+    }
+   ]
+  }
+ },
+ {
+  "rule": "zone.invalidation.wick_beyond_distal_is_valid",
+  "name": "a wick beyond the distal line does not drop the zone",
+  "kind": "zones",
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 86, 110]
+   ]
+  },
+  "price": 110,
+  "expected": {
+   "zones": [
+    {
+     "type": "demand",
+     "firstBar": 2,
+     "lastBar": 3
+    }
+   ]
+  }
+ }
+]
