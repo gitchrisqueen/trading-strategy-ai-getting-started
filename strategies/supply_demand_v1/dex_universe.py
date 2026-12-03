@@ -146,6 +146,7 @@ def discover_universe(rows: Iterable[Mapping], chains: Sequence[int] = tuple(CHA
     pool the data set lists with the dollar token as base. A pool whose two tokens are both dollar tokens is a
     candidate with an exclusion, not dropped, so the output can say how many there were.
     """
+    rows = list(rows)  # read once per chain below, so a generator must not be consumed by the first chain
     seen = set()
     out: List[UniverseCandidate] = []
     for chain_id in chains:
@@ -305,6 +306,16 @@ def universe_file_payload(
     }
 
 
+def write_universe_file(path: Path, payload: dict, problems: Sequence[str]) -> bool:
+    """Write the universe file only when no fetch failed, whole or not at all. Returns whether it wrote."""
+    if problems:
+        return False
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, sort_keys=False) + "\n")
+    tmp.replace(path)
+    return True
+
+
 # --- Binance ----------------------------------------------------------------------------------------
 
 
@@ -319,6 +330,13 @@ def first_kline_day(klines: Sequence[Sequence]) -> Optional[str]:
     if not klines:
         return None
     return dt.datetime.fromtimestamp(int(klines[0][0]) / 1000, dt.UTC).date().isoformat()
+
+
+def validate_base_url(url: str) -> str:
+    """The Binance host must be an https URL: urllib would also open file: and ftp: addresses."""
+    if not url.lower().startswith("https://"):
+        raise ValueError("BASE_BINANCE_API_URL must start with https://")
+    return url.rstrip("/")
 
 
 def check_binance(symbol: str, base_url: str) -> dict:
@@ -514,7 +532,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     uni = {q: build_universe(results[q]) for q in ("v1", "v2")}
     binance: Dict[str, dict] = {}
-    base_url = os.environ.get("BASE_BINANCE_API_URL", "https://data-api.binance.vision")
+    base_url = validate_base_url(os.environ.get("BASE_BINANCE_API_URL", "https://data-api.binance.vision"))
     v1_keys = {r.candidate_key for r in uni["v1"].universe}
     wanted = list(uni["v1"].universe) + [r for r in uni["v2"].universe if r.candidate_key not in v1_keys]
     if not args.skip_binance:
@@ -543,8 +561,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     if args.write_json:
         payload = universe_file_payload(uni["v1"], today, binance, v2_only)
-        args.write_json.write_text(json.dumps(payload, indent=2, sort_keys=False) + "\n")
-        print(f"\nWrote {args.write_json}")
+        if write_universe_file(args.write_json, payload, problems):
+            print(f"\nWrote {args.write_json}")
+        else:
+            print(f"\nDid not write {args.write_json}: a fetch failed, so the universe is not valid.")
     if problems:
         raise SystemExit(f"{len(problems)} fetch(es) failed: the universe above is not valid. Fix and run again.")
 

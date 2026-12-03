@@ -26,6 +26,8 @@ from strategies.supply_demand_v1.dex_universe import (
     pegged_exclusion,
     universe_entry,
     universe_file_payload,
+    validate_base_url,
+    write_universe_file,
 )
 from strategies.supply_demand_v1.dex_venue_survey import (
     CRITERIA,
@@ -372,6 +374,40 @@ def test_first_kline_day_reads_the_open_time_of_the_first_daily_candle():
     ms = int(dt.datetime(2017, 8, 17, tzinfo=dt.UTC).timestamp() * 1000)
     assert first_kline_day([[ms, "1", "2", "0.5", "1.5", "10", ms + 86_399_999]]) == "2017-08-17"
     assert first_kline_day([]) is None
+
+
+def test_a_failed_fetch_never_overwrites_or_creates_the_universe_file(tmp_path):
+    target = tmp_path / "dex_universe.json"
+    target.write_text('{"keep": true}\n')
+    assert write_universe_file(target, {"universe": []}, problems=["v1 X [candles: NoJSONLData]"]) is False
+    assert target.read_text() == '{"keep": true}\n'  # byte-identical
+    fresh = tmp_path / "new.json"
+    assert write_universe_file(fresh, {"universe": []}, problems=["boom"]) is False
+    assert not fresh.exists()
+
+
+def test_a_clean_run_writes_the_file_whole_and_leaves_no_temp_file(tmp_path):
+    target = tmp_path / "dex_universe.json"
+    assert write_universe_file(target, {"universe": [1]}, problems=[]) is True
+    assert json.loads(target.read_text()) == {"universe": [1]}
+    assert [p.name for p in tmp_path.iterdir()] == ["dex_universe.json"]
+
+
+def test_binance_base_url_must_be_https():
+    assert validate_base_url("https://data-api.binance.vision/") == "https://data-api.binance.vision"
+    for bad in ("file:///etc/passwd", "ftp://example.com", "http://example.com", "data-api.binance.vision"):
+        with pytest.raises(ValueError):
+            validate_base_url(bad)
+
+
+def test_discovery_accepts_a_generator_of_rows():
+    found = discover_universe((r for r in ROWS), chains=(42161, 8453, 1))
+    assert {u.candidate.pair_id for u in found} == {1, 3, 4, 5, 7, 8, 11, 12, 13}
+
+
+def test_committed_counts_add_up():
+    data = json.loads(FILE.read_text())
+    assert data["qualifying_before_exclusions"] == len(data["universe"]) + len(data["excluded_but_qualifying"])
 
 
 # --- the committed universe file --------------------------------------------------------------------
