@@ -36,7 +36,7 @@ Nothing in this plan is a claim that the strategy has an edge. The backtest exis
 
 ## 2. Known defects in the current backtester and strategy
 
-Line numbers are at `3b83cb3`. The first three invalidate any number the backtester gives. Fix or avoid them before trusting a result.
+Line numbers are at `3b83cb3`. `csv_backtest_adapter.py` changed afterwards (PR #59), so its line numbers after about line 730 have shifted; the function names still locate each defect. The first three invalidate any number the backtester gives. Fix or avoid them before trusting a result.
 
 | # | Defect | Where |
 |---|---|---|
@@ -159,7 +159,7 @@ This section applies only if section 6 passes and the owner decides to go on. No
 
 ## 8. What the owner must supply
 
-- For backtests: a free Trading Strategy API key. Sign up at https://tradingstrategy.ai/trading-view/api. The sign-up page offers a free API key for a newsletter sign-up. The repo's CI workflow reads the key from the `TRADING_STRATEGY_API_KEY` environment variable. It is needed from B1.
+- For backtests: a free Trading Strategy API key. Sign up at https://tradingstrategy.ai/trading-view/api. The sign-up page offers a free API key for a newsletter sign-up. The key is needed from B1, for any run that downloads data. The manual notebook workflow (`.github/workflows/notebooks.yml`) passes it as the `TRADING_STRATEGY_API_KEY` secret. The pull-request check (`unit-tests`) needs no key.
 - For live: the items in section 7.
 
 ## 9. Tasks
