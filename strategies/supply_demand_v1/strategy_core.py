@@ -245,54 +245,23 @@ class TradePlan:
 # Main Strategy Functions (Trading Strategy Framework Interface)
 # ============================================================================
 
-def create_strategy_universe(
-    universe_options: Dict[str, Any]
-) -> Any:
-    """Create the trading universe for the strategy
-    
-    Defines which trading pairs/assets the strategy will trade.
-    This follows the Trading Strategy framework pattern.
-    
-    Args:
-        universe_options: Configuration for universe creation including
-            exchange, pairs, timeframes, etc.
-    
-    Returns:
-        Trading universe object compatible with Trading Strategy framework
-    
-    Note:
-        Business logic to be implemented in future PR.
+def create_strategy_universe(timestamp, client, execution_context, universe_options) -> Any:
+    """The variant V1 universe (task B04): WETH/USDC and WBTC/USDC, Uniswap v3 0.05%, Arbitrum, 4h.
+
+    Needs the Trading Strategy framework. See ``framework_indicators.create_trading_universe``.
     """
-    # TODO: Implement universe creation
-    # - Define crypto pairs to trade (e.g., BTC/USDT, ETH/USDT)
-    # - Set up data feeds for multiple timeframes (HTF, ITF, LTF)
-    # - Configure exchange and market type
-    raise NotImplementedError("Universe creation to be implemented")
+    from .framework_indicators import create_trading_universe
+    return create_trading_universe(timestamp, client, execution_context, universe_options)
 
 
-def create_indicators(
-    parameters: SupplyDemandParameters
-) -> Dict[str, Any]:
-    """Create and configure technical indicators
-    
-    Sets up any technical indicators needed for the strategy beyond
-    the core price action analysis. May include moving averages for
-    trend confirmation, ATR for volatility, etc.
-    
-    Args:
-        parameters: Strategy parameters
-    
-    Returns:
-        Dictionary of indicator configurations
-    
-    Note:
-        Business logic to be implemented in future PR.
+def create_indicators(timestamp, parameters, strategy_universe, execution_context) -> Any:
+    """Multi-timeframe zones, curve and trend from closed bars only (task B04).
+
+    Needs the Trading Strategy framework. See ``framework_indicators.create_indicators``; the
+    pure logic is ``mtf_indicators``, which imports without the framework.
     """
-    # TODO: Implement indicator setup
-    # - Configure any supporting indicators (optional for v1)
-    # - Set up multi-timeframe data structure
-    # - Initialize zone tracking structures
-    raise NotImplementedError("Indicator creation to be implemented")
+    from .framework_indicators import create_indicators as _create_indicators
+    return _create_indicators(timestamp, parameters, strategy_universe, execution_context)
 
 
 def decide_trades(
