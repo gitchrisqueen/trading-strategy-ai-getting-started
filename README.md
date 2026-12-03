@@ -286,20 +286,15 @@ And now you are done with our first backtest! Continue below to learn more how y
 
 Example how to run notebooks and scripts from the command line.
 
+The framework is pinned to an upstream commit in `requirements-framework.txt`. The steps, the reason for the pin and the API key rules are in
+[docs/environment.md](docs/environment.md). In short:
+
 ```shell
-# Get all Python source code we need
-# (A lot of code)
-git clone --recursive https://github.com/tradingstrategy-ai/trade-executor.git deps/trade-executor
-
-# Create virtual environment
-poetry install
-
-# Active Pytohn virtual environment
-poetry shell
-
-# Run script
-python scripts/prefilter-uniswap-v3-ethereum.py
+uv venv --python 3.14 .venv
+uv pip install --python .venv/bin/python -r requirements-framework.txt
 ```
+
+To check that your key and the market data work, run `notebooks/supply_demand/data-smoke.ipynb`. Its results are in [docs/data-coverage.md](docs/data-coverage.md).
 
 # Strategy backtest notebook structure
 
@@ -334,7 +329,7 @@ Actions tab with the "Notebook tests (manual)" workflow (`.github/workflows/note
 
 Run the unit tests locally (Python 3.14, as in CI) with `pip install -r .github/unit-test-requirements.txt`, then
 `python -m pytest tests --ignore=tests/test_notebooks.py --ignore=tests/test_jupyter_execute_agent.py --ignore=tests/test_notebook_static_server.py`.
-Run the notebook suite locally with `poetry run pytest tests/test_notebooks.py` (needs the trade-executor checkout and an API key).
+Run the notebook suite locally with `python -m pytest tests/test_notebooks.py` in the framework environment from `docs/environment.md` (needs an API key).
 
 # Learning resources
 
