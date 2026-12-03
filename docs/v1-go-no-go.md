@@ -7,7 +7,8 @@ WETH/USDC on Arbitrum), V1 fails four of the six items of [plan](./plans/supply-
 **Why.** There were 24 priced out-of-sample trades, against a minimum of 100. Mean net R at 1x costs was 0.340, and its
 95% bootstrap interval, -0.558 to 1.380, includes zero. That mean sits at the 90.3rd percentile of random entry, below
 the 95th. With 2025 left out, the result has a 95% lower bound of -0.733 R. With 2024 left out, the mean is 0.032 R.
-These figures do not show an edge that can be told apart from random entry.
+These figures do not show an edge that can be told apart from random entry. The sample is too small to confirm an edge
+or to rule one out: no-go means the gate was not met, not that V1 is proven to lose.
 
 **What would make the DEX track worth reopening.** Both of these are needed:
 
@@ -50,7 +51,11 @@ may be added for item 4. The one pool that meets it is the pool tested here (pla
 **Item 3 passed in a falling market, so read it with care.** Buy-and-hold lost 18.3% in USD over the span, with a 65.2%
 drawdown. V1 holds a position at only 1,127 of 3,240 decision times (34.8%;
 `series.selected.pooled.funnel.total.position_open`). Low exposure in a falling market beats holding on Sharpe and
-Calmar without any entry skill. Random entry shows the same exposure effect and is the sharper test (item 2).
+Calmar without any entry skill. Item 2 is a separate test, and its random runs are not matched on exposure (see Limits).
+
+The 34.8% counts every decision time with a position open, including the 2 trades still open at a fold's end. The
+summary's `series.selected.pooled.baselines.detail.strategy.exposure`, 28.2%, is the share of the span held by the 24
+priced closed trades only.
 
 ## Trade count against the gate
 
@@ -193,13 +198,16 @@ while V1 was built. The ledger follows the sister repo's
 
 - **Small sample.** 24 trades: the interval of the mean is about 1.9 R wide. One year has 9 trades. Per-fold intervals
   rest on 2 to 8 trades. Fold 6 has none.
+- **The bootstrap treats trades as independent.** Trades in one fold share one market path and may be correlated, so
+  the intervals may be too narrow. This cannot rescue item 1: its lower bound is already below zero.
 - **Proxy pool.** Fills, stops and targets use the USDC.e WETH/USDC 0.05% pool's prices. Costs come from the native-USDC
   pool. The price difference between the two pools was not measured ([v1-trades.md](./v1-trades.md)).
 - **Training overlaps the development data.** Every fold's training includes 2023-06-11 to 2024-06-10, the window where
   V1 was built and studied (B05, B05a). That overlap favours the training means: 0.45 to 0.86 R in training against
   0.340 R in the test folds.
 - **Random entry is not matched on exposure or holding time.** It copies the trade count, the stop distances and the
-  target R, not the time in the market ([v1-baselines.md](./v1-baselines.md)).
+  target R, not the time in the market ([v1-baselines.md](./v1-baselines.md)). Here the random runs held a position for
+  20.2% of the span on average, against the strategy's 28.2% (`...pooled.baselines.detail.random_entry.exposure`).
 - **Candle gaps where nothing was swapped.** The pool's 15m series skips quarter hours with no swap. One confirmation
   entry was moved for this reason (above). Drawdown and Sharpe use 4h marks, not intrabar lows, so both understate the
   drawdown, for the strategy and for buy-and-hold alike.
@@ -253,15 +261,23 @@ runs are **byte-identical**: they have the same sha256 file by file. The fix cha
 ## Reproduce
 
 On the code at the commit that adds this report, with the framework environment ([environment.md](./environment.md)),
-and with an API key supplied by a secrets manager's run command:
+and with an API key supplied by a secrets manager's run command (never typed into the shell, where history keeps it).
+Both B08 runs took about 32 minutes. Set the optional `TS_CACHE_PATH` to a folder for the data client's downloads.
 
 ```shell
 TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binance.vision \
 .venv/bin/python -m strategies.supply_demand_v1.run_walk_forward \
-  --config strategies/supply_demand_v1/walk_forward_prereg.json --out-dir <a kept folder> \
+  --config strategies/supply_demand_v1/walk_forward_prereg.json --out-dir <a folder outside the repo> \
   --purpose "<why>" --rerun-reason "<why another run>"
 ```
 
+Keep `--out-dir` (candle files and the indicator cache) outside the checkout. The runner refuses to start on uncommitted
+changes anywhere except `strategies/supply_demand_v1/trials/` and `docs/results/` (`v1_backtest.git_state`). The trade
+logs and the summary go to `docs/results/walk-forward/<run id>/` unless `--log-dir` says otherwise.
+
 The ledger already holds two runs of this configuration, so the runner refuses a new run unless `--rerun-reason` is
-given. Pass `--writer <name>` to write to a new ledger file. Compare the new trade logs' sha256 with ledger lines 28 to
-51 before comparing figures. A run of this design is an extra trial, and it counts as one.
+given. The ledger file defaults to the branch name (`--writer` sets it). Every file in
+`strategies/supply_demand_v1/trials/` counts toward the trials tried, so commit the new ledger file there whatever its
+name. Compare the new trade logs' sha256 with ledger lines 28 to 51 before comparing figures. The data caches are not
+committed, and the data provider may revise its history, so a mismatch can come from changed data as well as changed
+code. A run of this design is an extra trial, and it counts as one.
