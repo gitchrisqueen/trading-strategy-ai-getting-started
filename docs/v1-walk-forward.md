@@ -143,7 +143,7 @@ TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binanc
 
 Then commit the ledger file and the new folder in `docs/results/walk-forward/`. `--out-dir` holds the Binance candle files and the
 indicator cache. The real run is 24 backtests over windows of up to 27 months; on the machine used for the demonstration the
-backtests took about [DEMO_TIMING] each.
+backtests took 47 to 69 seconds each (windows of 3 to 9 months).
 
 ## Limits
 
@@ -165,6 +165,39 @@ backtests took about [DEMO_TIMING] each.
 - **Long trends can stop V1 for months** (task B05a, [v1-trades.md](./v1-trades.md)): a fold with no trade is a likely outcome,
   and is reported as such.
 
-## Demonstration, measured on [DEMO_DATE] (not reproduced by CI)
+## Demonstration, measured on 2026-12-03 (not reproduced by CI)
 
-[DEMO_RESULTS]
+**A mechanics check, not a result.** Every window lies inside 2023-06-11 to 2024-06-09, the in-sample window B05 already read
+(its end, 2024-06-10 00:00, is exclusive), with default parameters except the entry mode. Nothing after that was loaded; no test
+fold of the pre-registration and nothing in the final holdout was read. Configuration `walk_forward_demo.json` (sha256
+`b248746550e85a7fa7986a70bb2869eb5c261b2d90d093ca2ec52dc3d17fdb1a`): six months of training, then two test folds, 2023-12-11 to
+2024-03-10 and 2024-03-11 to 2024-06-09 (labelled short). Run `v1-walk-forward-demo-20261203T091640Z`, code commit `5826d4b` (branch commit);
+ledger `strategies/supply_demand_v1/trials/b07-walk-forward.jsonl`, lines 4 to 13; outputs in
+`docs/results/walk-forward/v1-walk-forward-demo-20261203T091640Z/`.
+
+An earlier attempt (lines 1 to 3, kept) stopped at its first backtest: the framework refuses a backtest whose end is after the
+universe's load end, and that version loaded the universe to one second before the end. The runner now loads it to the end and
+drops the candles that open there. The second run needed `--rerun-reason`, which line 4 records.
+
+What it shows works:
+
+- **Order and ledger.** Per fold, both modes on training, the selection, then both modes on the test fold: 8 backtests, one line
+  each, between a `started` and a `finished` line. Parameter sets tried, read from the ledger: 2 in this run and 2 across every
+  ledger file of the family; the hashes (`8b001e85...` limit, `e45e37c2...` confirmation) are those of the B05 runs.
+- **Selection.** Fold 1: 13 training trades in each mode, mean net R at 1x 0.164 (limit) against -0.016 (confirmation): limit.
+  Fold 2: 23 and 22 trades, 0.632 against 0.615: limit.
+- **Consistency with B05.** Fold 2's training window is B05's window up to 2024-03-10, and every B05 trade opened before March
+  2024: it gave 23 limit and 22 confirmation trades, as B05 did. Training plus test of fold 1 add up to the same counts (13 + 10,
+  13 + 9).
+- **A fold with no trade.** Fold 2's test window (March to June 2024) had no entry in either mode (the curve said Wait; B05a). It
+  is reported with 0 trades, an empty bootstrap interval, baselines status `no_trades`, buy-and-hold still computed (-4.8% at 1x),
+  and its 546 decisions in the funnel.
+
+| Series | Trades (fold 1 + 2) | Win rate | Mean net R at 1x | 95% bootstrap interval at 1x | Random-entry percentile at 1x | Max drawdown at 1% risk, 1x |
+|---|---|---|---|---|---|---|
+| Selected (limit both folds) | 10 + 0 | 50% | 1.243 | -0.343 to 2.851 | 94.7 | 3.9% |
+| Limit held | 10 + 0 | 50% | 1.243 | -0.343 to 2.851 | 94.7 | 3.9% |
+| Confirmation held | 9 + 0 | 55.6% | 1.527 | -0.167 to 3.221 | 96.8 | 3.5% |
+
+Buy-and-hold over the same span (2023-12-11 to 2024-06-09), in USD at 1x: +57.1%. These numbers are in sample, from ten trades
+or fewer: they say the machine produces every figure, nothing about an edge.

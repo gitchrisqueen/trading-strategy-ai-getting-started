@@ -1,0 +1,98 @@
+{
+  "trades": 13,
+  "open_at_end": 0,
+  "trades_per_month": 2.162226775956284,
+  "unpriced": 0,
+  "exits": {
+    "stop": 8,
+    "target": 3,
+    "breakeven_stop": 2
+  },
+  "mean_r_gross": 0.23838539033186162,
+  "mean_r_net_1x": -0.015939687773797475,
+  "mean_r_net_2x": -0.27026476587945647,
+  "win_rate_net_1x": 0.23076923076923078,
+  "win_rate_gross": 0.23076923076923078,
+  "break_even": {
+    "target_r": 10.670696617202529,
+    "c_win": 0.19038514534185424,
+    "c_loss": 0.26418804966346765,
+    "p_break_even_1x": 0.10764086177930278,
+    "p_gross": 0.08568468813815336
+  },
+  "skipped": {
+    "table_not_buy": 21626,
+    "score_below_minimum": 28,
+    "zone_already_traded": 2
+  },
+  "cycles": 1098,
+  "funnel": {
+    "decisions": 1098,
+    "total": {
+      "no_price": 0,
+      "position_open": 411,
+      "no_indicator_row": 0,
+      "no_demand_zone": 0,
+      "curve_unknown": 0,
+      "trend_unknown": 0,
+      "curve_high": 382,
+      "equilibrium_downtrend": 11,
+      "no_trigger": 254,
+      "zone_already_traded": 2,
+      "no_opposing_supply": 0,
+      "score_below_minimum": 25,
+      "partial_data": 0,
+      "fill_at_or_below_stop": 0,
+      "no_size": 0,
+      "entered": 13
+    },
+    "table_wait": 393,
+    "by_month": {
+      "2023-06": {
+        "no_trigger": 19,
+        "entered": 2,
+        "position_open": 42,
+        "curve_high": 56,
+        "score_below_minimum": 1
+      },
+      "2023-07": {
+        "no_trigger": 57,
+        "curve_high": 11,
+        "score_below_minimum": 5,
+        "entered": 6,
+        "position_open": 107
+      },
+      "2023-08": {
+        "position_open": 61,
+        "no_trigger": 71,
+        "score_below_minimum": 16,
+        "entered": 3,
+        "zone_already_traded": 2,
+        "equilibrium_downtrend": 11,
+        "curve_high": 22
+      },
+      "2023-09": {
+        "curve_high": 180
+      },
+      "2023-10": {
+        "curve_high": 83,
+        "score_below_minimum": 2,
+        "no_trigger": 66,
+        "entered": 1,
+        "position_open": 34
+      },
+      "2023-11": {
+        "curve_high": 30,
+        "no_trigger": 11,
+        "entered": 1,
+        "position_open": 138
+      },
+      "2023-12": {
+        "position_open": 29,
+        "no_trigger": 30,
+        "score_below_minimum": 1
+      }
+    }
+  },
+  "final_equity": 10202.52681831873
+}
