@@ -104,16 +104,23 @@ class SupplyDemandParameters:
     # True turns every Sell cell of the decision table into Wait. The shared rules are unchanged.
     long_only: bool = False
 
-    # --- Trade Management. Not B02 rule functions: task B05 revisits these ---
-    # Not from the source: the md caps risk at 2% per trade; spec section 13's default is
-    # 0.01 (research default). 0.02 is the earlier code's value, kept until B05.
-    risk_pct: float = 0.02
+    # --- Trade Management (task B05 set these; spec section 11, plan section 4) ---
+    # Spec section 13 default (research default, low confidence); the md caps it at 2%. The plan's
+    # V1 risks 1% per trade. The earlier code's 0.02 is gone.
+    risk_pct: float = 0.01
     breakeven_at_r: float = 2.0  # stated (md, Preset Plan #1: breakeven at 2R)
     take_profit_at_r: float = 3.0  # stated (md, Preset Plan #1: take profit at 3R)
     min_reward_risk: float = 3.0  # stated (md: target at least 3:1)
-    # Not from the source, and not spec section 12 item 19 (max(2 ticks, 0.1 x ATR)).
-    # The earlier code's 0.1% of price, kept until B05 sets the stop.
-    stop_buffer_pct: float = 0.001
+    # Stop buffer beyond the distal line: max(stop_buffer_atr x ATR(atr_period), stop_buffer_pct x
+    # distal). 0.1 x ATR is spec section 12 item 19 (research default, low confidence). The spec's
+    # other term is 2 ticks ($0.50 ticks on Deribit); a DEX has no tick, so V1 uses the plan's
+    # (section 4) 0.2% of price instead. The earlier code's 0.1% is gone.
+    stop_buffer_atr: float = 0.1
+    stop_buffer_pct: float = 0.002
+    # Plan section 4: spot notional at most 1x equity (not from the source)
+    max_notional_equity: float = 1.0
+    # Spec section 11.4: "off" (default) or "technical" (the supply-and-demand trail)
+    trail_mode: str = "off"
 
     # Multi-Timeframe Configuration. Not from the source (the md lists trader presets such as
     # Daily / 60 / 15); task B04 sets the timeframes (variant V1: weekly curve, daily trend,

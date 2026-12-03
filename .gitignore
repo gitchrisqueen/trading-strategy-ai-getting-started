@@ -26,6 +26,8 @@ tmp/
 
 # FinRL output
 **/results/*
+# V1 trade logs and summaries (task B05) are committed with their trial ledger lines
+!docs/results/b05/
 
 # FinRL model policy files
 *.pt
