@@ -11,10 +11,23 @@ and is committed as `strategies/supply_demand_v1/walk_forward_prereg.json`. The 
 file and records the file's sha256 in every ledger line and in the run summary. The sha256 of the committed file is also pinned
 in code (`walk_forward.PREREG_SHA256`) and in a unit test:
 
-    d1762dd90e0a770f4dc85c21752a24501d9c8ec4b5cc49aca2ff670c057a7552  strategies/supply_demand_v1/walk_forward_prereg.json
+    995d94893764715e053dd7e60e301f804647126fd0a736c38923e94484b8c288  strategies/supply_demand_v1/walk_forward_prereg.json
 
 A pre-registered run refuses a file with any other bytes, so the design cannot change without a commit that also changes the
 pinned hash, which review and the test see.
+
+**Amendment history.** All three versions were written in this pull request before any test fold was read. None changes the
+folds, the holdout, the parameter sets, the selection rule or the statistics of the issue comment; each adds how the result is
+judged, which the issue comment does not say. Reviewers asked for these additions; the readings of plan items 3 and 6 are the
+B07 builder's (the plan leaves their computation open), posted on issue #50
+([comment](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/50#issuecomment-7374382571)) so the owner can
+change them before B08 runs. No owner acknowledgment has been given yet.
+
+| sha256 | Commit | What changed |
+|---|---|---|
+| `c7fd75e6...9414f` | `eaaab66` | First version: the issue comment's design |
+| `d1762dd9...7a7552` | `b3e383b` | Added the primary series (selected, pooled), the gate list with rules for items 1, 2, 4 and 5 (3 and 6 without a rule) and the `open_at_end` sensitivity |
+| `995d9489...b8c288` | `d8c375c` | Rules for gate items 3 and 6 |
 
 | File | What it holds | Needs the framework |
 |---|---|---|
@@ -59,19 +72,19 @@ window, so each fold is four backtests and the real run is 24. All 24 are in the
 **The primary series and the gate.** The go/no-go gate (plan section 6) is judged on the selected series, pooled over every
 fold (`primary` in the file). The fixed-mode series, the per-fold and per-year figures and the `open_at_end` sensitivity are
 descriptive and cannot pass the gate. The file restates each gate item with the rule the runner applies, and the summary's `gate`
-lists each item as `pass`, `fail`, `not_computed` (an input is missing) or `undefined`:
+lists each item as `pass`, `fail` or `not_computed` (an input is missing, for example the baselines could not run):
 
 | Item (plan section 6) | Rule fixed here |
 |---|---|
 | 1. Expectancy above 0R, 95% bootstrap lower bound above 0, at 1x; at or above 0R at 2x | pooled mean net R at 1x > 0, its bootstrap low > 0, and pooled mean net R at 2x >= 0 |
 | 2. Above the 95th percentile of random entry | pooled `passes_p95` (mean net R at 1x above the random runs' 95th percentile) |
-| 3. Beats buy-and-hold on a risk-adjusted basis | none: "materially lower drawdown with comparable return" is not defined by the plan or the issue. Inputs reported; always `undefined`, never a pass |
+| 3. Beats buy-and-hold on a risk-adjusted basis | at 1x over the pooled span, in USD: Sharpe above buy-and-hold's, or Calmar above, or max drawdown at most half of buy-and-hold's with total return at least half of it (at least equal when buy-and-hold's is zero or negative). An undefined figure does not count |
 | 4. At least 100 out-of-sample trades | pooled priced closed trades >= 100 |
 | 5. Max drawdown 20% or less at 1% risk | pooled strategy max drawdown at 1x costs <= 0.20 |
-| 6. No single year carries the result | none: not defined by the plan or the issue. Per-year figures and the pooled figures with each year left out are reported; always `undefined`, never a pass |
+| 6. No single year carries the result | for every calendar year (of entry) with a priced trade: without that year's trades, at least one trade remains, pooled mean net R at 1x > 0 and its bootstrap low > 0. Fewer than two such years fails |
 
-Items 3 and 6 need a rule from the owner before B08 reads any fold. Without one the gate cannot pass, which is the conservative
-reading.
+The plan does not define items 3 and 6 as computations; the rules above are readings fixed before any fold was read ("materially
+lower" as at most half, "comparable" as at least half, "carries" as item 1 failing without that year).
 
 **Numbers produced for B08** (in `walk-forward-summary.json`, for each of the three series):
 
@@ -97,6 +110,9 @@ reading.
   bias the mean either way. The trade log already prices an open trade at the fold-end price with the cost model (not charged as a
   stop), so each stats block also reports the mean net R with those trades included (`open_at_end_sensitivity`). It is
   descriptive only.
+- **Pooled drawdown is stitched.** Each fold's backtest starts flat at $10,000, but the pooled account in `baselines.compare`
+  replays every fold's trades one after another from one $10,000 and compounds them, so the pooled drawdown and Sharpe are those of
+  that stitched account.
 - **Bootstrap.** 10,000 resamples with replacement of the per-trade net R, each the size of the sample, from
   `numpy.random.default_rng(50)`; the interval is the 2.5th and 97.5th percentiles of the resampled means (percentile method,
   numpy's linear interpolation). The same seed is used for every figure, so each is reproducible on its own. With no trade the
@@ -183,7 +199,8 @@ Then commit the ledger file (`strategies/supply_demand_v1/trials/<branch>.jsonl`
 statistics. On the machine used for the demonstration (8 shared cores) a backtest took 47 to 69 seconds for 3 to 9 months, B05's
 took 64 to 98 seconds for 12 months, and the demonstration's statistics (3 series, 1,000 random seeds per span) took under 40
 seconds. Estimate, not measured: 30 to 60 minutes in all. Progress: each backtest appends one line to the ledger file as it ends;
-a run with no new line for 10 minutes is worth checking.
+a run with no new line for 15 minutes is worth checking (the first backtest of a cold cache downloads data first, and after
+the 24th backtest the statistics run without writing a line until the run's `finished` line).
 
 ### If the run stops or fails
 
@@ -195,7 +212,8 @@ There is no resume: a retry runs all 24 backtests again.
 2. Commit them as they are. Never delete or edit a ledger line or a partial folder.
 3. Do not read the partial test-fold files before deciding to retry. A retry is legitimate only for a failure of the machinery
    (network, data API, host, a code error), not because of any figure. Give the cause as `--rerun-reason`; it is recorded in the
-   new run's `started` line, and B08's report quotes it with the earlier run id.
+   new run's `started` line, and B08's report quotes it with the earlier run id. Example: "data API returned HTTP 503 during
+   backtest 17; no fold file was opened".
 4. A code fix before the retry goes through a pull request like any other change, with the failure in its description.
 5. Use the same `--out-dir` (or a `TS_CACHE_PATH`) for the retry to reuse the downloads; `"$(mktemp -d)"` starts empty.
 
@@ -255,7 +273,9 @@ What it shows works:
   is reported with 0 trades, an empty bootstrap interval, baselines status `no_trades`, buy-and-hold still computed (-4.8% at 1x),
   and its 546 decisions in the funnel.
 - **The gate on the primary series** (selected, pooled): item 1 `fail` (bootstrap low -0.343), item 2 `fail` (94.7th
-  percentile), item 3 `undefined`, item 4 `fail` (10 trades), item 5 `pass` (drawdown 3.9%), item 6 `undefined`.
+  percentile), item 3 `undefined`, item 4 `fail` (10 trades), item 5 `pass` (drawdown 3.9%), item 6 `undefined`. Items 3 and 6
+  had no rule when this run was made; their rules were added afterwards (amendment history above), and the demonstration was not
+  run again for them.
 - **Sensitivities.** No trade was open at a fold's end, so the `open_at_end` figure equals the closed-trade mean. Leaving 2023 out
   leaves 6 trades with mean net R at 1x 2.214; leaving 2024 out leaves 4 with -0.214.
 
