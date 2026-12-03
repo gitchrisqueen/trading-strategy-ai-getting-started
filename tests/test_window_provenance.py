@@ -372,8 +372,8 @@ class TestDecisionFunnel:
         symbol_funnel = funnel_data['per_symbol'][0]
         
         required_fields = [
-            'symbol', 'zones_detected', 'zones_fresh', 'candidates_evaluated',
-            'rejected_curve', 'rejected_trend', 'rejected_min_score', 'rejected_min_rr',
+            'symbol', 'zones_detected', 'zones_fresh', 'candidates_scored',
+            'rejected_curve', 'rejected_trend', 'rejected_min_setup_score', 'rejected_min_reward_risk',
             'orders_placed', 'orders_filled', 'orders_expired_ttl'
         ]
         
@@ -407,11 +407,11 @@ class TestDecisionFunnel:
         # (May not be exact due to logic flow, but should be reasonable)
         total_outcomes = (
             agg['rejected_curve'] + agg['rejected_trend'] + 
-            agg['rejected_min_score'] + agg['rejected_min_rr'] + 
+            agg['rejected_min_setup_score'] + agg['rejected_min_reward_risk'] + 
             agg['orders_placed']
         )
         # Total outcomes should not exceed candidates evaluated
-        assert total_outcomes <= agg['candidates_evaluated'] * 2  # Allow some slack
+        assert total_outcomes <= agg['candidates_scored'] * 2  # Allow some slack
 
 
 class TestWindowUtilizationWarnings:
