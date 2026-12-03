@@ -322,7 +322,7 @@ def _strategy_account(rows: Sequence[Mapping[str, Any]], series: baselines.Price
     for key, m in zip(baselines.MULTIPLIER_KEYS, baselines.MULTIPLIERS):
         acct = baselines.run_account(placed, series, model, m, curve=True)
         usd[key] = baselines.equity_metrics(acct.curve, days)
-    return {"trades": len(placed), "usd": usd}
+    return {"trades": len(placed), "usd": usd, "entries_moved": baselines.entries_moved(priced, placed, series)}
 
 
 def _buy_and_hold(series: baselines.PriceSeries, model) -> Dict[str, Any]:
@@ -366,7 +366,8 @@ def baseline_block(rows: Sequence[Mapping[str, Any]], series: baselines.PriceSer
                    random_entry_percentile_1x=mean_r["1x"]["strategy_percentile"], p_value_1x=mean_r["1x"]["p_value"],
                    random_p95_1x=mean_r["1x"]["p95"], passes_p95=result["random_entry"]["passes_p95"],
                    strategy={"trades": result["strategy"]["trades"], "usd": result["strategy"]["usd"],
-                             "excluded": result["strategy"]["excluded"]},
+                             "excluded": result["strategy"]["excluded"],
+                             "entries_moved": result["strategy"]["entries_moved"]},
                    buy_and_hold={"status": "ok", **result["buy_and_hold"]},
                    replay={"reproduced": result["replay"]["reproduced"], "total": result["replay"]["total"]},
                    warnings=result["warnings"], detail=result)

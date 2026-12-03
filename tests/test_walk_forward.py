@@ -370,6 +370,29 @@ def test_a_baselines_value_error_is_reported_not_dropped(monkeypatch):
     assert out["status"] == "value_error" and "no priced closed trade" in out["message"]
 
 
+def test_a_fold_with_an_entry_at_a_decision_time_with_no_candle_runs_and_counts_the_move():
+    s = walk(5, days=150)
+    rows = logged(s, 6)
+    t0 = pd.Timestamp(rows[0]["entry_time"])
+    i0 = s.index_of(t0)
+    keep = np.arange(len(s)) != i0
+    frame = pd.DataFrame({"open": s.open[keep], "high": s.high[keep], "low": s.low[keep], "close": s.close[keep]},
+                         index=s.times_ts[keep])
+    gapped = b.PriceSeries.from_frame(frame)  # no swap in the 15 minutes at the first entry's decision time
+    j = gapped.index_of(s.times_ts[i0 + 1])
+    r = b.simulate_long_exit(gapped, j, rows[0]["initial_stop"], rows[0]["target"],
+                             entry_price=float(gapped.open[j]))
+    assert r is not None and r.exit_time <= pd.Timestamp(rows[1]["entry_time"])
+    rows[0] = dict(rows[0], entry_price=float(gapped.open[j]), exit_time=r.exit_time.isoformat(),
+                   exit_price=r.exit_price, exit_reason=r.reason, gross_r=r.gross_r)
+    out = wf.baseline_block(rows, gapped, cost_model(), seeds=20, base_seed=49)
+    assert out["status"] == "ok" and out["strategy"]["trades"] == len(rows)
+    assert out["strategy"]["entries_moved"]["count"] == 1
+    assert out["replay"] == {"reproduced": len(rows), "total": len(rows)}
+    account = wf._strategy_account(rows, gapped, cost_model())
+    assert account["trades"] == len(rows) and account["entries_moved"]["count"] == 1
+
+
 def test_baselines_on_real_synthetic_trades_give_the_percentile_and_the_drawdown_at_1pct_risk():
     s = walk(4, days=150)
     rows = logged(s, 6)

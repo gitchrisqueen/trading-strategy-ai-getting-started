@@ -62,6 +62,9 @@ LIMITS = (
     "its figures; this slightly favours short holds near the end.",
     "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
     "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md).",
+    "An entry logged at a decision time with no 15m candle (no swap in that quarter hour) is placed on the first "
+    "candle after it inside the same 4h candle, whose open priced the framework's entry; such entries are counted "
+    "in entries_moved. The framework's stop checks inside that gap read the last open before it; the replay does not.",
 )
 
 
@@ -116,6 +119,28 @@ class PriceSeries:
             raise KeyError(f"{pd.Timestamp(t).isoformat()} is not in the price series")
         return i
 
+    def entry_index_of(self, t) -> Tuple[int, bool]:
+        """Index of the candle whose open priced a framework entry at decision time ``t``, and whether it was moved.
+
+        The framework prices an entry at decision time T with the open of the pair's 4h candle at T, the first swap in
+        [T, T + 4h). Usually that is the open of the 15m candle at T: the index is ``index_of(t)`` and ``moved`` is
+        False. A DEX 15m series has no candle for a quarter hour with no swap; when the one at T is missing, the 4h
+        open is the open of the first 15m candle after T inside [T, T + 4h), which is returned with ``moved`` True.
+        KeyError when ``t`` is not a 4h decision time or no 15m candle opens in [T, T + 4h): a real mismatch.
+        """
+        try:
+            return self.index_of(t), False
+        except KeyError:
+            pass
+        value = pd.Timestamp(t).as_unit("ns").value
+        shown = pd.Timestamp(t).isoformat()
+        if value % _NS_4H:
+            raise KeyError(f"{shown} is not in the price series and is not a 4h decision time")
+        i = int(np.searchsorted(self.ns, value))
+        if i >= len(self.ns) or self.ns[i] >= value + _NS_4H:
+            raise KeyError(f"no 15m candle opens in the 4h candle at {shown}")
+        return i, True
+
     @property
     def end_time(self) -> pd.Timestamp:
         """The close of the last candle."""
@@ -155,7 +180,8 @@ def simulate_long_exit(series: PriceSeries, entry_index: int, stop: float, targe
     at D + 4h with the highest high of the candles closed by then and the price at D + 4h
     (``v1_rules.breakeven_stop``). A gap in the series is read as the framework reads it: the first candle after
     the gap decides, and the price at a decision time inside a gap is the last open before it. Returns None when
-    no exit comes before the series ends (the trade is open at the end).
+    no exit comes before the series ends (the trade is open at the end). An entry candle that is not on a 4h
+    boundary (``PriceSeries.entry_index_of`` moved it) keeps the decision times of the 4h candle it opens in.
     """
     if parameters.trail_mode != "off":
         raise ValueError("the baseline exit simulator supports breakeven only; trail_mode must be 'off'")
@@ -164,6 +190,7 @@ def simulate_long_exit(series: PriceSeries, entry_index: int, stop: float, targe
         raise ValueError(f"stop {stop} is not below the entry {entry}")
     ns, opens, highs = series.ns, series.open, series.high
     t0 = int(ns[entry_index])
+    t0 -= t0 % _NS_4H  # the decision time: the entry candle itself when it exists, else the one entry_index_of moved
     last_ns = int(ns[-1])
     current = stop
     moves: List[Tuple[pd.Timestamp, float]] = []
@@ -229,6 +256,7 @@ class ReplayReport:
     max_abs_gross_r_difference: float
     tolerance: float = REPLAY_GROSS_R_TOLERANCE
     entry_price_differences: Tuple[Tuple[Any, float], ...] = ()
+    entries_moved: Tuple[Dict[str, Any], ...] = ()
 
     @property
     def not_reproduced(self) -> List[ReplayRow]:
@@ -239,6 +267,7 @@ class ReplayReport:
                 "max_abs_gross_r_difference": self.max_abs_gross_r_difference,
                 "entry_price_differs_from_series_open": [{"position_id": p, "relative_difference": d}
                                                          for p, d in self.entry_price_differences],
+                "entries_moved": [dict(m) for m in self.entries_moved],
                 "not_reproduced": [dataclasses.asdict(r) for r in self.not_reproduced]}
 
 
@@ -250,11 +279,13 @@ def replay_exits(rows: Sequence[Mapping[str, Any]], series: PriceSeries,
     The simulator starts from the logged entry price, not the candle's open (the framework's price at a
     decision time can differ from the 15m open by a basis point; the report lists such entries). A trade
     reproduces when the exit reason and the exit time are the same and the gross R differs by at most
-    ``tolerance``. Every row is reported; one that does not reproduce says why and is never dropped.
+    ``tolerance``. Every row is reported; one that does not reproduce says why and is never dropped. An entry at a
+    decision time with no 15m candle starts on the candle ``PriceSeries.entry_index_of`` names, and is listed.
     """
     out: List[ReplayRow] = []
     worst = 0.0
     off: List[Tuple[Any, float]] = []
+    moved: List[Dict[str, Any]] = []
     for row in rows:
         pid = row.get("position_id")
         expected_reason = str(row["exit_reason"])
@@ -267,10 +298,12 @@ def replay_exits(rows: Sequence[Mapping[str, Any]], series: PriceSeries,
                                  got.gross_r if got else None))
 
         try:
-            entry_index = series.index_of(row["entry_time"])
+            entry_index, was_moved = series.entry_index_of(row["entry_time"])
         except KeyError:
             fail("entry time is not in the price series")
             continue
+        if was_moved:
+            moved.append(_moved(row, series, entry_index))
         gap = abs(float(series.open[entry_index]) / float(row["entry_price"]) - 1.0)
         if gap > 1e-9:
             off.append((pid, gap))
@@ -297,7 +330,13 @@ def replay_exits(rows: Sequence[Mapping[str, Any]], series: PriceSeries,
         else:
             out.append(ReplayRow(pid, True, "", expected_reason, got.reason, expected_time,
                                  got.exit_time.isoformat(), expected_r, got.gross_r))
-    return ReplayReport(len(out), sum(1 for r in out if r.reproduced), tuple(out), worst, tolerance, tuple(off))
+    return ReplayReport(len(out), sum(1 for r in out if r.reproduced), tuple(out), worst, tolerance, tuple(off),
+                        tuple(moved))
+
+
+def _moved(row: Mapping[str, Any], series: PriceSeries, entry_index: int) -> Dict[str, Any]:
+    return {"position_id": row.get("position_id"), "entry_time": pd.Timestamp(row["entry_time"]).isoformat(),
+            "placed_at": series.times_ts[entry_index].isoformat()}
 
 
 # ---------------------------------------------------------------------------
@@ -310,6 +349,7 @@ class PlacedTrade:
     stop: float
     result: ExitResult
     target: float = float("nan")
+    entry_moved: bool = False  # the entry's decision time had no 15m candle (``PriceSeries.entry_index_of``)
 
 
 @dataclass
@@ -589,13 +629,24 @@ def _is_blank(value) -> bool:
 
 
 def _placed_from_log(row: Mapping[str, Any], series: PriceSeries) -> PlacedTrade:
-    """A logged trade as a placed trade, with the exit the framework run recorded (not re-simulated)."""
-    i = series.index_of(row["entry_time"])
+    """A logged trade as a placed trade, with the exit the framework run recorded (not re-simulated).
+
+    The entry candle is the one whose open priced the framework's entry (``PriceSeries.entry_index_of``); the hold is
+    measured from the logged entry time. The exit time must be a candle in the series (``index_of``)."""
+    i, moved = series.entry_index_of(row["entry_time"])
     j = series.index_of(row["exit_time"])
     t = pd.Timestamp(row["exit_time"])
     result = ExitResult(j, t, float(row["exit_price"]), str(row["exit_reason"]), float(row["gross_r"]),
-                        t - series.times_ts[i], ())
-    return PlacedTrade(i, float(row["initial_stop"]), result, float(row["target"]))
+                        t - pd.Timestamp(row["entry_time"]), ())
+    return PlacedTrade(i, float(row["initial_stop"]), result, float(row["target"]), moved)
+
+
+def entries_moved(rows: Sequence[Mapping[str, Any]], placed: Sequence[PlacedTrade],
+                  series: PriceSeries) -> Dict[str, Any]:
+    """The placed trades whose entry ``PriceSeries.entry_index_of`` moved, counted and listed (``rows`` and ``placed``
+    are in step)."""
+    trades = [_moved(r, series, p.entry_index) for r, p in zip(rows, placed) if p.entry_moved]
+    return {"count": len(trades), "trades": trades}
 
 
 def _spec(row: Mapping[str, Any]) -> TradeSpec:
@@ -697,7 +748,8 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
                                                                                        for p in strat_placed])),
                      "mean_net_r": strat_mean, "logged_mean_net_r_1x": float(np.mean(logged)) if logged else None,
                      "total_return": strat_ret, "usd": strat_usd, "asset": strat_asset,
-                     "exit_mix": dict(strat_mix), "exposure": strat_exposure},
+                     "exit_mix": dict(strat_mix), "exposure": strat_exposure,
+                     "entries_moved": entries_moved(priced, strat_placed, series)},
         "random_entry": {
             "seeds": seeds, "base_seed": base_seed, "trades_per_seed": n, "resampling_pool_size": len(specs),
             "mean_net_r": mean_block, "total_return": return_block, "holding_time": holding,
@@ -730,6 +782,10 @@ def _warnings(out: Dict[str, Any], series: PriceSeries) -> List[str]:
         w.append(f"Fewer than 30 trades ({n}): the strategy's own mean net R is a weak estimate.")
     if out["strategy"]["excluded"]["unpriced"] or out["strategy"]["excluded"]["open_at_end"]:
         w.append(f"Left out of every figure: {out['strategy']['excluded']}.")
+    moved = out["strategy"]["entries_moved"]["count"]
+    if moved:
+        w.append(f"{moved} entries were at a decision time with no 15m candle; each is placed on the first candle "
+                 "after it in the same 4h candle; see strategy.entries_moved.")
     r = out["replay"]
     if r["reproduced"] != r["total"]:
         w.append(f"The replay reproduced {r['reproduced']} of {r['total']} logged exits; see replay.not_reproduced.")

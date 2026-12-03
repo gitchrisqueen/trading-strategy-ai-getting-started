@@ -125,6 +125,13 @@ lower" as at most half, "comparable" as at least half, "carries" as item 1 faili
   the 15m candles of the execution pool inside the span, with the cost model as of the span's end. Its account sizes each trade at
   1% risk and compounds, so its max drawdown is the drawdown at 1% risk. Pooled, the span is the whole out-of-sample period
   (2024-06-11 to 2025-12-02) and the trades are all folds' trades; the account compounds across folds.
+- **An entry at a decision time with no 15m candle.** The pool's 15m candles leave out a quarter hour with no
+  swap. The framework prices an entry at decision time T with the open of the 4h candle at T, the first swap in
+  [T, T + 4h). When the 15m candle at T is missing, the replay places the entry on the first 15m candle after T
+  inside that 4h candle, whose open is that price (`PriceSeries.entry_index_of`). It keeps T's 4h decision times
+  for breakeven and lists the trade in `strategy.entries_moved` and `replay.entries_moved`, with a warning. No
+  15m candle in [T, T + 4h), or a T off the 4h grid, is still an error. Exit times still need an exact candle
+  (`index_of`). Found in B08's first run (issue #51): one entry, 2025-06-18 08:00.
 - **When the baselines cannot run.** Each block has a `status`: `ok`; `no_trades` (no priced closed trade: there is no trade count
   or stop distance for random entries to copy, so no random run); `too_crowded` (`WindowTooCrowded`: the span cannot hold that many
   random trades); `value_error` or another exception's name, with its message. In every case buy-and-hold, and the strategy's own
