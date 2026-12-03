@@ -329,6 +329,21 @@ def drop_entry_candle(s, rows, k):
     return gapped, rows[:k] + [row] + rows[k + 1:], s.times_ts[i0 + 1]
 
 
+def test_a_moved_entry_keeps_the_4h_decision_times_of_the_framework_for_breakeven():
+    # The decision at 00:00 has no candle until 00:30, the entry candle; breakeven runs at 04:00, not at 04:30
+    opens = np.full(80, 101.0)
+    opens[2] = 100.0
+    highs = opens.copy()
+    highs[5] = 104.5
+    opens[17:] = 99.0  # 04:15 opens below entry: after a move at 04:00 this is a breakeven exit
+    s = series_from(opens, highs=highs, drop=(0, 1))
+    i, moved = s.entry_index_of(START)
+    assert moved and s.times_ts[i] == START + 2 * M15
+    r = b.simulate_long_exit(s, i, stop=98.0, target=120.0)
+    assert r.stop_moves == ((START + pd.Timedelta(hours=4), 100.0),)
+    assert r.reason == rules.EXIT_BREAKEVEN and r.exit_time == START + 17 * M15
+
+
 def test_compare_places_an_entry_with_no_candle_where_the_framework_priced_it_and_counts_it():
     s = walk(12, days=150)
     rows = strategy_rows(s, model())
