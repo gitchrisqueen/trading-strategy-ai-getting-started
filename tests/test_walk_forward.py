@@ -537,3 +537,90 @@ def test_the_command_refuses_loaded_data_at_or_after_the_window_it_was_loaded_fo
     with pytest.raises(SystemExit, match="window end"):
         cli._before(pd.date_range("2024-03-01", "2024-03-11", freq="15min"), T("2024-03-11"), "15m candles")
     assert cli.LOAD_MARGIN == pd.Timedelta(seconds=1)
+
+
+# --- review round 1: the pinned hash, reruns by name, the gate, the sensitivities --------------------
+
+PINNED = "d1762dd90e0a770f4dc85c21752a24501d9c8ec4b5cc49aca2ff670c057a7552"
+
+
+def test_the_pre_registration_bytes_are_pinned():
+    # A change here means the design was changed after issue #50 fixed it: that needs the owner, not a new hash
+    assert wf.sha256_file(wf.PREREG_PATH) == PINNED == wf.PREREG_SHA256
+
+
+def test_an_edited_pre_registration_is_refused_even_by_one_byte(tmp_path, monkeypatch):
+    edited = tmp_path / "walk_forward_prereg.json"
+    edited.write_bytes(wf.PREREG_PATH.read_bytes().replace(b"Fixed before", b"Fixed  before"))
+    monkeypatch.setattr(wf, "PREREG_PATH", edited.resolve())
+    config, _ = wf.load_config(edited)
+    with pytest.raises(wf.ConfigError, match="sha256"):
+        wf.validate_config(config, edited)
+
+
+def test_a_second_pre_registered_run_is_refused_even_when_the_file_bytes_differ(tmp_path):
+    run(tmp_path)
+    assert wf.previous_runs(tmp_path / "trials", "0" * 64, "pre-registered", "v1-walk-forward")
+    assert not wf.previous_runs(tmp_path / "trials", "0" * 64)  # matched by name and kind, not by bytes
+    assert not wf.previous_runs(tmp_path / "trials", "0" * 64, "demo", "v1-walk-forward")
+
+
+def test_a_configuration_name_cannot_leave_the_output_folder():
+    with pytest.raises(wf.ConfigError, match="name"):
+        wf.validate_config(_config(name="../../elsewhere"), wf.DEMO_PATH)
+
+
+def test_the_primary_series_is_the_selected_one_pooled():
+    config, _ = wf.load_config(wf.PREREG_PATH)
+    assert config["primary"]["series"] == "selected" and config["primary"]["scope"] == "pooled"
+    assert [g["item"] for g in config["gate"]] == [1, 2, 3, 4, 5, 6]
+    assert [g["item"] for g in config["gate"] if g["rule"] is None] == [3, 6]  # not fixed by the plan or the issue
+    with pytest.raises(wf.ConfigError, match="primary"):
+        wf.validate_config(_config(primary={"series": "limit", "scope": "pooled"}), wf.DEMO_PATH)
+
+
+def _series(trades, mean_1x, low, mean_2x, passes, drawdown):
+    return {"selected": {"pooled": {
+        "stats": {"priced": trades, "mean_net_r": {"0x": None, "1x": mean_1x, "2x": mean_2x}},
+        "bootstrap": {"1x": {"low": low}},
+        "baselines": {"status": "ok", "passes_p95": passes, "random_entry_percentile_1x": 97.0,
+                      "strategy": {"usd": {"1x": {"max_drawdown": drawdown}}}}}}}
+
+
+def test_the_gate_applies_the_fixed_rules_and_never_passes_an_undefined_item():
+    config, _ = wf.load_config(wf.PREREG_PATH)
+    good = {g["item"]: g["status"] for g in wf.gate_check(config, _series(120, 0.4, 0.05, 0.1, True, 0.12))}
+    assert good == {1: "pass", 2: "pass", 3: "undefined", 4: "pass", 5: "pass", 6: "undefined"}
+    bad = {g["item"]: g["status"] for g in wf.gate_check(config, _series(29, 0.4, -0.2, -0.1, False, 0.25))}
+    assert bad == {1: "fail", 2: "fail", 3: "undefined", 4: "fail", 5: "fail", 6: "undefined"}
+    none = wf._clean(_series(0, None, None, None, None, None))
+    none["selected"]["pooled"]["baselines"] = {"status": "no_trades", "strategy": None}
+    empty = {g["item"]: g["status"] for g in wf.gate_check(config, none)}
+    assert empty == {1: "not_computed", 2: "not_computed", 3: "undefined", 4: "fail", 5: "not_computed",
+                     6: "undefined"}
+
+
+def test_open_at_end_trades_are_a_separate_descriptive_figure():
+    rows = [trade("2024-07-01", 2.9, "target"), trade("2024-07-05", -1.1, "stop"),
+            trade("2024-07-12", 0.5, "open_at_end"), trade("2024-07-20", 0.0, "stop", unpriced=True)]
+    s = wf.trade_stats(rows, days=91.0)
+    assert s["mean_net_r"]["1x"] == pytest.approx(0.9)  # closed priced only
+    sens = s["open_at_end_sensitivity"]
+    assert sens["trades"] == 3 and sens["open_at_end"] == 1
+    assert sens["mean_net_r"]["1x"] == pytest.approx((2.9 - 1.1 + 0.5) / 3)
+
+
+def test_leave_one_year_out_drops_each_year_in_turn():
+    rows = [trade("2024-07-01", 1.0), trade("2024-08-01", 3.0), trade("2025-02-01", -1.0)]
+    out = wf.leave_one_year_out(rows, {"resamples": 1000, "level": 0.95, "seed": 50})
+    assert out["2024"]["trades"] == 1 and out["2024"]["mean_net_r"]["1x"] == pytest.approx(-1.0)
+    assert out["2025"]["trades"] == 2 and out["2025"]["mean_net_r"]["1x"] == pytest.approx(2.0)
+    assert out["2025"]["bootstrap_1x"]["n"] == 2
+
+
+def test_the_run_summary_carries_the_gate_and_the_primary_series(tmp_path):
+    result = run(tmp_path)
+    assert result["primary"]["series"] == "selected"
+    assert [g["item"] for g in result["gate"]] == [1, 2, 3, 4, 5, 6]
+    assert result["gate"][3]["status"] == "fail"  # 18 synthetic trades, below 100
+    assert set(result["series"]["selected"]["pooled"]["leave_one_year_out"]) == {"2024", "2025"}

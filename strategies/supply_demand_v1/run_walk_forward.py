@@ -161,7 +161,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     writer = _writer(args.writer)
     ledger_dir = Path(args.ledger_dir)
     trial_ledger.verify(ledger_dir / f"{writer}.jsonl")
-    if wf.previous_runs(ledger_dir, sha) and not args.rerun_reason:
+    if wf.previous_runs(ledger_dir, sha, config["kind"], config["name"]) and not args.rerun_reason:
         raise wf.RerunRefused("the ledger already holds a run of this configuration: pass --rerun-reason (recorded)")
     warnings.simplefilter("ignore", FutureWarning)
     warnings.simplefilter("ignore", DeprecationWarning)

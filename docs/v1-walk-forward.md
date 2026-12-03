@@ -8,7 +8,13 @@ B08 ([#51](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/
 The design was fixed in the issue comment
 ["Design fixed for this task before any test fold is read"](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/50#issuecomment-7373005919)
 and is committed as `strategies/supply_demand_v1/walk_forward_prereg.json`. The runner reads its configuration from that
-file and records the file's sha256 in every ledger line and in the run summary, so a later change to the design is visible.
+file and records the file's sha256 in every ledger line and in the run summary. The sha256 of the committed file is also pinned
+in code (`walk_forward.PREREG_SHA256`) and in a unit test:
+
+    d1762dd90e0a770f4dc85c21752a24501d9c8ec4b5cc49aca2ff670c057a7552  strategies/supply_demand_v1/walk_forward_prereg.json
+
+A pre-registered run refuses a file with any other bytes, so the design cannot change without a commit that also changes the
+pinned hash, which review and the test see.
 
 | File | What it holds | Needs the framework |
 |---|---|---|
@@ -50,6 +56,23 @@ every fold. All three come from the same backtests: every fold runs both modes o
 window, so each fold is four backtests and the real run is 24. All 24 are in the ledger, and the count of parameter sets tried
 (2) is read from it.
 
+**The primary series and the gate.** The go/no-go gate (plan section 6) is judged on the selected series, pooled over every
+fold (`primary` in the file). The fixed-mode series, the per-fold and per-year figures and the `open_at_end` sensitivity are
+descriptive and cannot pass the gate. The file restates each gate item with the rule the runner applies, and the summary's `gate`
+lists each item as `pass`, `fail`, `not_computed` (an input is missing) or `undefined`:
+
+| Item (plan section 6) | Rule fixed here |
+|---|---|
+| 1. Expectancy above 0R, 95% bootstrap lower bound above 0, at 1x; at or above 0R at 2x | pooled mean net R at 1x > 0, its bootstrap low > 0, and pooled mean net R at 2x >= 0 |
+| 2. Above the 95th percentile of random entry | pooled `passes_p95` (mean net R at 1x above the random runs' 95th percentile) |
+| 3. Beats buy-and-hold on a risk-adjusted basis | none: "materially lower drawdown with comparable return" is not defined by the plan or the issue. Inputs reported; always `undefined`, never a pass |
+| 4. At least 100 out-of-sample trades | pooled priced closed trades >= 100 |
+| 5. Max drawdown 20% or less at 1% risk | pooled strategy max drawdown at 1x costs <= 0.20 |
+| 6. No single year carries the result | none: not defined by the plan or the issue. Per-year figures and the pooled figures with each year left out are reported; always `undefined`, never a pass |
+
+Items 3 and 6 need a rule from the owner before B08 reads any fold. Without one the gate cannot pass, which is the conservative
+reading.
+
 **Numbers produced for B08** (in `walk-forward-summary.json`, for each of the three series):
 
 | Figure | Per fold | Per year | Pooled |
@@ -60,12 +83,20 @@ window, so each fold is four backtests and the real run is 24. All 24 are in the
 | Random-entry percentile of mean net R (1,000 seeds, base seed 49), p-value, passes the 95th percentile | yes | no | yes |
 | Buy-and-hold over the same span, in USD and in the asset, at 0x, 1x and 2x | yes | no | yes |
 | Strategy equity metrics at 1% risk: max drawdown, Sharpe, Calmar, at 0x, 1x and 2x | yes | no | yes |
+| `open_at_end` sensitivity: mean net R with trades open at the window's end marked at the end price (descriptive) | yes | yes | yes |
+| Trade count, mean net R and the bootstrap interval at 1x with each calendar year left out | no | no | yes |
+| The gate items above, on the primary series | no | no | yes |
 
 ## How each number is computed
 
 - **Trade statistics** come from `v1_rules.summarise` (the B05 run summary) on the test trade logs, plus the mean net R at 0x.
   Net figures use priced closed trades only; trades open at the end of a fold (`open_at_end`) and unpriced trades are counted and
-  left out, never filled. A year is the calendar year of the entry time; a year's funnel is the decisions in that year.
+  left out, never filled; their counts (`open_at_end`, `unpriced`) sit beside every mean. A year is the calendar year of the
+  entry time; a year's funnel is the decisions in that year.
+- **The `open_at_end` sensitivity.** Dropping trades still open at a fold's end keeps short trades and loses long ones, which can
+  bias the mean either way. The trade log already prices an open trade at the fold-end price with the cost model (not charged as a
+  stop), so each stats block also reports the mean net R with those trades included (`open_at_end_sensitivity`). It is
+  descriptive only.
 - **Bootstrap.** 10,000 resamples with replacement of the per-trade net R, each the size of the sample, from
   `numpy.random.default_rng(50)`; the interval is the 2.5th and 97.5th percentiles of the resampled means (percentile method,
   numpy's linear interpolation). The same seed is used for every figure, so each is reproducible on its own. With no trade the
@@ -91,15 +122,17 @@ is on or after it; `holdout.check_times` refuses loaded data with a timestamp on
   and on the 4h and 15m candles it loaded), `load_signal_candles` and `load_liquidity`. Before this task the backtest refused only
   the last 365 days counted from the day of the run, which would have reached into the holdout as the calendar moved on.
 
-No flag, environment variable or argument moves the date; a configuration whose `holdout_start` differs is refused. The runner
-also requests data only up to one second before each window's end, and refuses loaded data at or after that end, so the last fold
-(ending at the holdout start) reads nothing on or after 2025-12-03. Two further rules keep the honest numbers the only ones:
+No flag, environment variable or argument moves the date; a configuration whose `holdout_start` differs is refused. The data
+client returns the candles that open at a window's end too, so the runner drops them before the universe is built
+(`load_universe(..., drop_end_candles=True)`), requests the signal candles and the TVL up to one second before the end, and refuses
+any loaded data at or after the end. So no strategy code sees anything on or after 2025-12-03 in the last fold. Two further rules
+keep the honest numbers the only ones:
 
-- A configuration of kind `pre-registered` must be the committed file itself, and runs only on committed code (no
-  `--allow-dirty`). A configuration of kind `demo` must end before 2024-06-10, the end of the window B05 already read.
-- A second run of a configuration whose sha256 already has a `started` line in any ledger file is refused unless
-  `--rerun-reason` is given; the reason and the earlier runs are recorded in the new run's `started` line. A run that is killed
-  leaves its `started` line, so it cannot be repeated silently.
+- A configuration of kind `pre-registered` must be the committed file itself with the pinned sha256, and runs only on committed
+  code (no `--allow-dirty`). A configuration of kind `demo` must end before 2024-06-10, the end of the window B05 already read.
+- A second run is refused unless `--rerun-reason` is given when any ledger file holds a `started` line for the same file bytes,
+  or for the same configuration `name` and `kind` whatever the bytes. The reason and the earlier runs are recorded in the new run's
+  `started` line. A run that is killed leaves its `started` line, so it cannot be repeated silently.
 
 ## The trial ledger
 
@@ -120,7 +153,9 @@ include the window, so the B05 runs of the same mode carry the same hash.
 
 ## Run it
 
-Needs the framework environment ([environment.md](./environment.md)) and an API key in the environment, never in a file. From the
+Needs the framework environment ([environment.md](./environment.md)) and an API key in the environment, never in a file: supply it
+with a secrets manager's run command or a prompt that does not save shell history, in place of the `<your key>` placeholder.
+Optional: `TS_CACHE_PATH` sets where the data client caches downloads, so a retry does not download everything again. From the
 repository root, on committed code.
 
 **The demonstration** (a mechanics check inside the window already seen; not a result):
@@ -141,15 +176,38 @@ TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binanc
   --purpose "B08: the one out-of-sample run of the design pre-registered in B07"
 ```
 
-Then commit the ledger file and the new folder in `docs/results/walk-forward/`. `--out-dir` holds the Binance candle files and the
-indicator cache. The real run is 24 backtests over windows of up to 27 months; on the machine used for the demonstration the
-backtests took 47 to 69 seconds each (windows of 3 to 9 months).
+Then commit the ledger file (`strategies/supply_demand_v1/trials/<branch>.jsonl`) and the new folder in
+`docs/results/walk-forward/`. `--out-dir` holds the Binance candle files and the indicator cache.
+
+**How long.** The real run is 24 backtests, on training windows of 12 to 27 months and test windows of 3 months, then the
+statistics. On the machine used for the demonstration (8 shared cores) a backtest took 47 to 69 seconds for 3 to 9 months, B05's
+took 64 to 98 seconds for 12 months, and the demonstration's statistics (3 series, 1,000 random seeds per span) took about 80
+seconds. Estimate, not measured: 30 to 60 minutes in all. Progress: each backtest appends one line to the ledger file as it ends;
+a run with no new line for 10 minutes is worth checking.
+
+### If the run stops or fails
+
+There is no resume: a retry runs all 24 backtests again.
+
+1. What is left: the `started` line and one line per finished backtest in the ledger (a backtest that raised has a `failed` line,
+   and the run a `failed` line; a killed process has neither), and the files written so far in
+   `docs/results/walk-forward/<run id>/`.
+2. Commit them as they are. Never delete or edit a ledger line or a partial folder.
+3. Do not read the partial test-fold files before deciding to retry. A retry is legitimate only for a failure of the machinery
+   (network, data API, host, a code error), not because of any figure. Give the cause as `--rerun-reason`; it is recorded in the
+   new run's `started` line, and B08's report quotes it with the earlier run id.
+4. A code fix before the retry goes through a pull request like any other change, with the failure in its description.
+5. Use the same `--out-dir` (or a `TS_CACHE_PATH`) for the retry to reuse the downloads; `"$(mktemp -d)"` starts empty.
 
 ## Limits
 
-- **Too few trades for the gate.** V1 traded about 1.9 times a month in sample, so the 17 months of test folds should give roughly
-  29 out-of-sample trades in a mode, against the gate's minimum of 100 (plan section 6, item 4, unchanged by the amendment). The
-  report will say the gate was not reached, whatever the other figures show.
+- **Too few trades for the gate.** V1 traded 1.83 to 1.92 times a month in sample, so the 17.7 months of test folds (540 days)
+  should give about 32 to 34 out-of-sample trades in a mode at that rate; the issue comment's own estimate is roughly 29. Either
+  is far below the gate's minimum of 100 (plan section 6, item 4, unchanged by the amendment). The report will say the gate was
+  not reached, whatever the other figures show.
+- **The training data is the development data.** Fold 1 trains on 2023-06-11 to 2024-06-10, the window B05 and B05a studied while
+  V1 was built, and every later fold's training includes it. The count of parameter sets tried (2) covers this design only, not
+  the choices made before it.
 - **The selection step is close to a coin flip.** Two parameter sets, compared on a few dozen training trades whose mean net R has
   a wide interval: which mode wins a fold says little about which is better. The fixed-mode series are reported beside the
   selected one for that reason.
@@ -160,7 +218,8 @@ backtests took 47 to 69 seconds each (windows of 3 to 9 months).
   ([v1-trades.md](./v1-trades.md)). The difference between the two pools' prices was not measured.
 - **Each window is its own backtest.** A test fold starts flat with $10,000 and forgets which zones were bought before it (the "one
   trade per zone" rule resets), and a position still open when a fold ends is left out of every figure as `open_at_end`, so a
-  trade that would cross a fold boundary is lost. The indicators still read the full Binance history from 2017, closed bars only.
+  trade that would cross a fold boundary is lost (the `open_at_end` sensitivity shows how much that matters). The indicators still
+  read the full Binance history from 2017, closed bars only.
 - **One pair.** WETH/USDC on Arbitrum only (plan section 10). The pooled figures are for that one pair.
 - **Long trends can stop V1 for months** (task B05a, [v1-trades.md](./v1-trades.md)): a fold with no trade is a likely outcome,
   and is reported as such.

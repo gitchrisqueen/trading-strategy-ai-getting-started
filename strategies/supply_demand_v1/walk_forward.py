@@ -31,6 +31,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import re
 import time
 from collections import Counter
 from dataclasses import dataclass
@@ -46,6 +47,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 PREREG_PATH = HERE / "walk_forward_prereg.json"
 DEMO_PATH = HERE / "walk_forward_demo.json"
+# sha256 of the committed pre-registration: a pre-registered run refuses a file with any other bytes. Changing the
+# design means changing this constant in the same commit, which review and the unit tests see.
+PREREG_SHA256 = "d1762dd90e0a770f4dc85c21752a24501d9c8ec4b5cc49aca2ff670c057a7552"
 SEEN_END = pd.Timestamp("2024-06-10")  # B05's window end (exclusive): the in-sample data already read
 PRICED_START = pd.Timestamp("2023-06-11")
 FAMILY = "v1-long-demand"  # the backtest family of task B05; one parameter set keeps one hash across tasks
@@ -123,6 +127,15 @@ def validate_config(config: Mapping[str, Any], path: Path) -> List[Fold]:
         raise ConfigError(f"kind must be one of {KINDS}, got {kind!r}")
     if kind == "pre-registered" and Path(path).resolve() != PREREG_PATH:
         raise ConfigError(f"a pre-registered run reads only {shown_path(PREREG_PATH)}, not {Path(path).name}")
+    if kind == "pre-registered" and sha256_file(path) != PREREG_SHA256:
+        raise ConfigError(f"{shown_path(PREREG_PATH)} does not have the pre-registered sha256 {PREREG_SHA256}: the "
+                          "design was changed after it was fixed")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", str(config.get("name", ""))):
+        raise ConfigError("name must be letters, digits, '.', '_' or '-' (it names the output folder)")
+    if config.get("primary") != {**(config.get("primary") or {}), "series": "selected", "scope": "pooled"}:
+        raise ConfigError("primary must be the selected series, pooled")
+    if [g.get("item") for g in config.get("gate") or []] != [1, 2, 3, 4, 5, 6]:
+        raise ConfigError("gate must list plan section 6 items 1 to 6")
     if _day(config.get("holdout_start", ""), "holdout_start") != holdout.HOLDOUT_START:
         raise ConfigError(f"holdout_start must be {holdout.HOLDOUT_START.date()}: a configuration cannot move the "
                           "holdout")
@@ -223,7 +236,16 @@ def trade_stats(rows: Sequence[Mapping[str, Any]], days: float) -> Dict[str, Any
             "mean_r_gross": s["mean_r_gross"],
             "mean_net_r": {"0x": _mean([float(r["net_r_0x"]) for r in priced]), "1x": s["mean_r_net_1x"],
                            "2x": s["mean_r_net_2x"]},
-            "exits": dict(s["exits"]), "days": days}
+            "exits": dict(s["exits"]), "days": days,
+            "open_at_end_sensitivity": open_marked_means(rows)}
+
+
+def open_marked_means(rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+    """Descriptive only: mean net R with trades still open at the window's end included, marked at the end price
+    (the trade log prices them with the cost model, exit not charged as a stop). Unpriced trades stay out."""
+    used = [r for r in rows if r.get("net_r_1x") is not None]
+    return {"trades": len(used), "open_at_end": sum(1 for r in used if r["exit_reason"] == rules.EXIT_OPEN),
+            "mean_net_r": {k: _mean([float(r[f"net_r_{k}"]) for r in used]) for k in MULTIPLIER_KEYS}}
 
 
 def bootstrap_mean_interval(values: Sequence[float], resamples: int, level: float, seed: int) -> Dict[str, Any]:
@@ -366,11 +388,19 @@ def ledger_records(ledger_dir: Path) -> List[Tuple[str, Dict[str, Any]]]:
     return out
 
 
-def previous_runs(ledger_dir: Path, config_sha: str) -> List[str]:
-    """``file:seq`` of every run of this configuration the ledgers hold (its ``started`` lines)."""
-    return [f"{name}:{r['seq']}" for name, r in ledger_records(ledger_dir)
-            if r.get("role") == "run" and r.get("status") == "started"
-            and r.get("walk_forward", {}).get("config_sha256") == config_sha]
+def previous_runs(ledger_dir: Path, config_sha: str, kind: Optional[str] = None,
+                  name: Optional[str] = None) -> List[str]:
+    """``file:seq`` of every earlier run of this configuration the ledgers hold (its ``started`` lines): the same
+    file bytes, or, whatever the bytes, the same configuration ``name`` and ``kind`` (an edited copy of the
+    pre-registration is still the same design)."""
+    out = []
+    for file, r in ledger_records(ledger_dir):
+        w = r.get("walk_forward", {})
+        same = w.get("config_sha256") == config_sha or (
+            kind is not None and name is not None and w.get("kind") == kind and w.get("name") == name)
+        if r.get("role") == "run" and r.get("status") == "started" and same:
+            out.append(f"{file}:{r['seq']}")
+    return out
 
 
 def count_parameter_sets(records: Sequence[Mapping[str, Any]], run_id: Optional[str] = None,
@@ -437,8 +467,54 @@ def series_report(name: str, fold_runs: Sequence[Dict[str, Any]], spec: Mapping[
                            "trades only; open_at_end and unpriced trades are counted and left out. A fold whose "
                            "baselines could not run does not change the pooled baselines, which are computed on the "
                            "whole out-of-sample span with the pooled trades.")}}
+    pooled["leave_one_year_out"] = leave_one_year_out(rows, boot)
     return {"series": name, "folds": folds,
             "years": _years(rows, [f["window"] for f in fold_runs], funnels, boot), "pooled": pooled}
+
+
+def leave_one_year_out(rows: Sequence[Mapping[str, Any]], spec: Mapping[str, Any]) -> Dict[str, Any]:
+    """Pooled trade count, mean net R and bootstrap interval with each calendar year of entry left out in turn
+    (an input to plan section 6 item 6, whose rule is not fixed)."""
+    years = sorted({str(pd.Timestamp(r["entry_time"]).year) for r in rows})
+    out = {}
+    for year in years:
+        rest = [r for r in rows if str(pd.Timestamp(r["entry_time"]).year) != year]
+        priced = priced_trades(rest)
+        out[year] = {"trades": len(priced), "mean_net_r": {k: _mean([float(r[f"net_r_{k}"]) for r in priced])
+                                                           for k in MULTIPLIER_KEYS},
+                     "bootstrap_1x": bootstrap_mean_interval([float(r["net_r_1x"]) for r in priced],
+                                                             spec["resamples"], spec["level"], spec["seed"])}
+    return out
+
+
+def gate_check(config: Mapping[str, Any], series: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    """Plan section 6 on the primary series (selected, pooled), by the rules the configuration fixes.
+
+    Each item is ``pass``, ``fail``, ``not_computed`` (an input is missing, for example the baselines did not
+    run) or ``undefined`` (no rule was fixed before the run: never a pass)."""
+    pooled = series[config["primary"]["series"]]["pooled"]
+    stats, boot, base = pooled["stats"], pooled["bootstrap"], pooled["baselines"]
+    m1, m2, low = stats["mean_net_r"]["1x"], stats["mean_net_r"]["2x"], boot["1x"]["low"]
+    strategy = base.get("strategy") or {}
+    drawdown = (strategy.get("usd") or {}).get("1x", {}).get("max_drawdown")
+    values = {
+        1: (None if None in (m1, m2, low) else (m1 > 0 and low > 0 and m2 >= 0),
+            {"mean_net_r_1x": m1, "bootstrap_low_1x": low, "mean_net_r_2x": m2}),
+        2: (base.get("passes_p95"), {"random_entry_percentile_1x": base.get("random_entry_percentile_1x"),
+                                     "baselines_status": base.get("status")}),
+        4: (stats["priced"] >= 100, {"priced_trades": stats["priced"]}),
+        5: (None if drawdown is None else drawdown <= 0.20, {"max_drawdown_1x": drawdown}),
+    }
+    out = []
+    for item in config["gate"]:
+        k = item["item"]
+        if item.get("rule") is None:
+            out.append({"item": k, "status": "undefined", "rule": None})
+            continue
+        ok, inputs = values[k]
+        status = "not_computed" if ok is None else ("pass" if ok else "fail")
+        out.append({"item": k, "status": status, "rule": item["rule"], "inputs": inputs})
+    return out
 
 
 def run_walk_forward(config: Mapping[str, Any], config_path: Path, config_sha: str, backtester: Backtester,
@@ -451,7 +527,7 @@ def run_walk_forward(config: Mapping[str, Any], config_path: Path, config_sha: s
     if sha256_file(config_path) != config_sha:
         raise ConfigError("the configuration file changed after it was read")
     ledger_dir, out_dir = Path(ledger_dir), Path(out_dir)
-    earlier = previous_runs(ledger_dir, config_sha)
+    earlier = previous_runs(ledger_dir, config_sha, config["kind"], config["name"])
     if earlier and not (rerun_reason and rerun_reason.strip()):
         raise RerunRefused(f"the ledger already holds a run of this configuration ({', '.join(earlier)}); "
                            "a second run needs --rerun-reason, which is recorded")
@@ -467,7 +543,8 @@ def run_walk_forward(config: Mapping[str, Any], config_path: Path, config_sha: s
     run_dir.mkdir(parents=True, exist_ok=True)
     shown_config = shown_path(config_path)
     whole = Window(folds[0].train.start, folds[-1].test.end)
-    wf_base = {"run_id": run_id, "config": shown_config, "config_sha256": config_sha, "kind": config["kind"]}
+    wf_base = {"run_id": run_id, "config": shown_config, "config_sha256": config_sha, "kind": config["kind"],
+               "name": config["name"]}
     base = {"family": FAMILY, "purpose": purpose, "git": dict(git), "writer": writer, "pairs": list(backtester.pairs)}
     trial_ledger.append(ledger_path, _clean({
         **base, "family": RUN_FAMILY, "time": now().strftime("%Y-%m-%dT%H:%M:%SZ"), "role": "run",
@@ -535,6 +612,7 @@ def run_walk_forward(config: Mapping[str, Any], config_path: Path, config_sha: s
             "folds": [{"fold": f.fold, "train": f.train.as_dict(), "test": f.test.as_dict(), "short": f.short}
                       for f in folds],
             "selection": selection, "parameter_sets_tried": tried, "backtests": backtests,
+            "primary": config["primary"], "gate": gate_check(config, series),
             "ledger": {"file": shown_path(ledger_path)}, "series": series})
         summary_path = run_dir / "walk-forward-summary.json"
         summary_path.write_text(json.dumps(result, indent=2) + "\n")
