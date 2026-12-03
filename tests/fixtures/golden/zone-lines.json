@@ -1,0 +1,218 @@
+[
+ {
+  "rule": "lines.demand.proximal",
+  "name": "proximal is the top of the highest base body",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111]
+   ]
+  },
+  "price": 105,
+  "expected": {
+   "type": "demand",
+   "proximal": 92
+  }
+ },
+ {
+  "rule": "lines.demand.distal",
+  "name": "distal is the lowest wick of the base",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111]
+   ]
+  },
+  "price": 105,
+  "expected": {
+   "type": "demand",
+   "distal": 88
+  }
+ },
+ {
+  "rule": "lines.demand.distal.first_legout_wick",
+  "name": "distal reaches the first leg-out candle wick",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 86, 101],
+    [101, 112, 100, 111]
+   ]
+  },
+  "price": 105,
+  "expected": {
+   "type": "demand",
+   "distal": 86
+  }
+ },
+ {
+  "rule": "lines.demand.distal.ignores_leg_in_wick",
+  "name": "distal ignores a leg-in wick below the base",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 85, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111]
+   ]
+  },
+  "price": 105,
+  "expected": {
+   "type": "demand",
+   "distal": 88
+  }
+ },
+ {
+  "rule": "lines.demand.distal.entire_structure",
+  "name": "entire_structure distal reaches the leg-in wick",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 85, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111]
+   ]
+  },
+  "price": 105,
+  "params": {
+   "distal_span": "entire_structure"
+  },
+  "expected": {
+   "type": "demand",
+   "distal": 85
+  }
+ },
+ {
+  "rule": "lines.supply.proximal",
+  "name": "supply, mirrored: proximal is the top of the highest base body",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89]
+   ]
+  },
+  "price": 95,
+  "expected": {
+   "type": "supply",
+   "proximal": 108
+  }
+ },
+ {
+  "rule": "lines.supply.distal",
+  "name": "supply, mirrored: distal is the lowest wick of the base",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89]
+   ]
+  },
+  "price": 95,
+  "expected": {
+   "type": "supply",
+   "distal": 112
+  }
+ },
+ {
+  "rule": "lines.supply.distal.first_legout_wick",
+  "name": "supply, mirrored: distal reaches the first leg-out candle wick",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 114, 98, 99],
+    [99, 100, 88, 89]
+   ]
+  },
+  "price": 95,
+  "expected": {
+   "type": "supply",
+   "distal": 114
+  }
+ },
+ {
+  "rule": "lines.supply.distal.ignores_leg_in_wick",
+  "name": "supply, mirrored: distal ignores a leg-in wick below the base",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 115, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89]
+   ]
+  },
+  "price": 95,
+  "expected": {
+   "type": "supply",
+   "distal": 112
+  }
+ },
+ {
+  "rule": "lines.supply.distal.entire_structure",
+  "name": "supply, mirrored: entire_structure distal reaches the leg-in wick",
+  "kind": "lines",
+  "base": [2, 3],
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 115, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89]
+   ]
+  },
+  "price": 95,
+  "params": {
+   "distal_span": "entire_structure"
+  },
+  "expected": {
+   "type": "supply",
+   "distal": 115
+  }
+ }
+]

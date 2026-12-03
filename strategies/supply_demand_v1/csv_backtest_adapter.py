@@ -1114,6 +1114,7 @@ def execute_backtest_for_symbol(
     from strategies.supply_demand_v1.zone_freshness_precompute import (
         precompute_zone_freshness,
         is_zone_fresh_at_idx,
+        zone_visits_at_idx,
         build_zone_creation_index,
         cache_zone_metrics
     )
@@ -1577,6 +1578,21 @@ def execute_backtest_for_symbol(
                     continue
                 
                 zone = active_zones[zone_id]
+                if not params.enable_polarity_flip:
+                    # Rulebook (task B02): a zone's type is fixed at detection. A close beyond
+                    # the distal line removes the zone; it is never re-typed (spec 4 and 5.1)
+                    if zone.zone_type == ZoneType.DEMAND:
+                        beyond_distal = current_close < zone.distal
+                    else:
+                        beyond_distal = current_close > zone.distal
+                    if beyond_distal:
+                        del active_zones[zone_id]
+                        try:
+                            flip_boundary_index.remove((distal, zone_id))
+                        except ValueError:
+                            pass
+                        zone_id_to_distal.pop(zone_id, None)
+                    continue
                 polarity_before = get_zone_polarity_at_idx(zone, ltf_idx - 1)
                 flipped = check_polarity_flip(zone, ltf_idx, current_close, prev_close)
                 
@@ -1687,13 +1703,16 @@ def execute_backtest_for_symbol(
                 base_score = 0.0
                 
                 # Check if trade should be allowed based on curve + trend gating
-                allowed, adjusted_score = should_allow_trade(
-                    zone,
-                    curve_str,
-                    trend_str,
-                    base_score,
-                    params
-                )
+                if params.mtf_gating_enabled:
+                    allowed, adjusted_score = should_allow_trade(
+                        zone,
+                        curve_str,
+                        trend_str,
+                        base_score,
+                        params
+                    )
+                else:
+                    allowed, adjusted_score = True, base_score
                 
                 if not allowed:
                     # Track rejection reason (simplified logic)
@@ -1770,6 +1789,9 @@ def execute_backtest_for_symbol(
                                 if opposing_zone is None or z.proximal > opposing_zone.proximal:
                                     opposing_zone = z
                 
+                # Freshness as of this candle only (task B02: the precompute no longer
+                # writes an end-of-data touch count onto the zone)
+                zone.freshness_touches = zone_visits_at_idx(zone, ltf_idx)
                 score = odds_enhancer_score(
                     zone,
                     current_price,
@@ -2058,6 +2080,13 @@ def execute_backtest_for_symbol(
     # Count from zone_dicts (which will be written to zones.csv)
     # We'll compute them here first, then use them again when building zone_dicts
     
+    # End-of-run report fields. The simulation is over, so reading the state at end_idx is
+    # reporting, not a decision input (task B02: the precompute no longer writes these).
+    for z in ltf_zones:
+        z.freshness_touches = zone_visits_at_idx(z, end_idx)
+        z.ever_touched = z.first_touch_idx is not None and z.first_touch_idx <= end_idx
+        z.is_fresh = not z.ever_touched
+
     # Count zones where is_fresh==True (never touched during entire simulation)
     # is_fresh is inverted from ever_touched: is_fresh = not ever_touched
     zones_never_touched = [z for z in ltf_zones if not z.ever_touched]
@@ -2575,6 +2604,9 @@ def run_backtest_experiment(config_path: str = None, config: Dict[str, Any] = No
         # Zone attempt tracking configuration (with defaults)
         max_attempts_per_zone=config.get('zone_attempts', {}).get('max_attempts', 1),
         cooldown_bars=config.get('zone_attempts', {}).get('cooldown_bars', None),
+        # Zone polarity flip (PR #29): off unless the config turns it on (task B02)
+        enable_polarity_flip=config.get('zone_detection', {}).get('enable_polarity_flip', False),
+        mtf_gating_enabled=config.get('mtf_gating', {}).get('enabled', True),
     )
     
     # Validate timeframe hierarchy: RTF must be lower than LTF
