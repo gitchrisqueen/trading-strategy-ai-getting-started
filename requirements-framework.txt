@@ -1,0 +1,5 @@
+# The Trading Strategy framework, pinned to an upstream commit (tag v1487, 2026-12-01).
+# Install into a Python 3.14 environment with:
+#   uv pip install -r requirements-framework.txt      (or: pip install -r requirements-framework.txt)
+# The commit carries a git submodule that uv and pip fetch themselves. See docs/environment.md.
+trade-executor[execution] @ git+https://github.com/tradingstrategy-ai/trade-executor.git@28a607a061d3b50c14eecd31ccfa37cbf7442805

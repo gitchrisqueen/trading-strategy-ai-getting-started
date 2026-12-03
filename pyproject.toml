@@ -13,13 +13,11 @@ repository = "https://github.com/tradingstrategy-ai/getting-started"
 version = "0.1"
 
 #
-# TODO: It's very hard to make local dev env to have trade-executor
-# editable dependency with Poetry at the moment.
-# Thus we assume is that if you install yourself, you have cloned
-# trade-executor to ../trade-executor path.
-# Or change the line below.
-#
-# Poetry develop = true and Visual Studio Code bug https://github.com/microsoft/pylance-release/issues/4664
+# trade-executor is not a Poetry dependency. It is pinned in requirements-framework.txt
+# (upstream commit 28a607a, tag v1487) and installed with uv or pip, because Poetry cannot
+# lock that commit: it builds the checkout's path dependencies on the lock machine and
+# fails there. PyPI has only trade-executor 0.3, which needs Python >=3.10,<3.11, so it
+# cannot be used with Python 3.14. See docs/environment.md.
 #
 [tool.poetry.dependencies]
 dotenv = "^0.9.9"
@@ -38,7 +36,6 @@ python = ">=3.14,<3.15"
 selenium = "^4.28.0"
 torch-geometric = "^2.6.1"
 tqdm-loggable = "^0.4"  # Needed to force terminal tqdm output from jupyter execute notebook kernels
-trade-executor = {path = "../trade-executor", develop = true, extras = ["execution", "quantstats"]}
 webdriver-manager = "^4.0.2"
 
 [tool.poetry.group.test.dependencies]
