@@ -20,8 +20,10 @@ What each cost is, and which parts are assumptions (see `docs/dex-cost-model.md`
   in-range liquidity). Uniswap v3 liquidity is concentrated, so impact from TVL is an
   approximation. The model treats the pool as a constant-product pool whose quote side holds half
   the TVL, which gives an execution price `2 * notional / TVL` above mid for a buy. The
-  `concentration_factor` parameter multiplies that depth. Its default of 1 is the pessimistic
-  bound, with no concentration credit. Any other value is an assumption.
+  `concentration_factor` parameter multiplies that depth. Its default of 1 is a
+  no-concentration-credit baseline, not a strict bound: TVL includes out-of-range single-sided
+  positions that add no depth at the current price, and the model prices one pool, with no
+  routing across fee tiers or venues. Any other value is an assumption.
 * Gas: a parameter in USD per swap. The default is an assumption.
 * Stop-slippage penalty: a parameter as a fraction of the swap. The default is an assumption.
 * Cost multiplier: scales every cost above, for the 0x, 1x and 2x sweep.

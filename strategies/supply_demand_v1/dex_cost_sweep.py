@@ -45,7 +45,7 @@ DEFAULT_NOTIONAL_CAP = 1.0  # plan section 4, V1: notional capped at 1x equity
 MULTIPLIERS = (0.0, 1.0, 2.0)
 # Price-impact budgets for the capacity table (fractions per swap). Assumptions.
 DEFAULT_IMPACT_BUDGETS = (0.0003, 0.0020)  # 3 bps (the plan's assumed impact) and 20 bps (a tenth of a 2% stop)
-CONCENTRATION_FACTORS = (1.0, 10.0, 50.0)  # sensitivity only; 1 is the pessimistic bound
+CONCENTRATION_FACTORS = (1.0, 10.0, 50.0)  # sensitivity only; 1 is the no-concentration-credit baseline
 
 
 @dataclass(frozen=True)
@@ -356,7 +356,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     print(f"Maximum TVL sample age: {args.max_staleness_days:g} days (assumption).")
     print(plan_reference_line(args.target_r))
     for conc in args.concentration:
-        print(f"\n## Concentration factor {conc:g} ({'pessimistic bound' if conc == 1 else 'assumption'})\n")
+        label = "no-concentration-credit baseline" if conc == 1 else "assumption"
+        print(f"\n## Concentration factor {conc:g} ({label})\n")
         rows = run_sweep(
             pools,
             target_r=args.target_r,

@@ -36,8 +36,9 @@ The framework gives pool TVL as a **daily** series (`liquidity=True` in `load_pa
 It gives no tick data and no in-range liquidity. Uniswap v3 liquidity is concentrated in price ranges, so impact from TVL is an approximation:
 
 - The model treats the pool as constant-product with half the TVL on the quote side. A buy of `S` dollars then moves the average price by `2 S / TVL`.
-- `concentration_factor` multiplies that depth, to credit liquidity concentrated near the price. **The default is 1: the pessimistic bound with no
-  concentration credit.** Any other value is an assumption. The data cannot tell us the true factor, so the sweep prints 1, 10 and 50 side by side. The values 10 and 50 are
+- `concentration_factor` multiplies that depth, to credit liquidity concentrated near the price. **The default is 1: a no-concentration-credit baseline, not a strict bound.**
+  TVL includes out-of-range single-sided positions that add no depth at the current price, and the model prices one pool, with no routing across fee tiers or
+  other venues, so real cost can be above or below it. Any other value is an assumption. The data cannot tell us the true factor, so the sweep prints 1, 10 and 50 side by side. The values 10 and 50 are
   sensitivity points, not estimates.
 - The TVL is for the pools the data set lists, which are quoted in USDC.e (`docs/data-coverage.md`). If trading moved to native-USDC pools, these pools' TVL
   understates the liquidity a real swap would find.
@@ -64,6 +65,8 @@ so a $5,000 swap each way, priced at every 4h bar close. The key is read from th
 (it has no key); the unit tests cover the same functions on synthetic data.
 
 ## Results, measured on 2026-12-03 (not reproduced by CI)
+
+A later run reads newer data, so the 2026 rows will drift.
 
 Break-even win rate at 3R (gross 25.0%), reference trade $5,000, 2% stop, default assumptions, 7-day staleness. "Usable" is the share of 4h bars that had a
 liquidity sample; the rest are skipped and counted, never filled. The 2026 rows and the 2025 rows include the plan's final 12-month holdout window
@@ -104,9 +107,14 @@ Selected quarters, factor 1 (multiply by the factor for the others):
   2190 bars in 2023 and 344 of 2196 in 2024 have a sample no older than 7 days. With a 30-day limit the usable bars are 385 and 1306
   (`--max-staleness-days 30`). The 2025 and 2026 break-even figures hardly change (WETH 2025 at 1x and factor 1: 40.8% becomes 40.0%); the 2023 and
   2024 figures do (WBTC 2023: 71.3% becomes 80.7%), because the extra bars come from other days.
-- **Recent liquidity is thin.** In 2026 the WETH pool's median TVL is $0.68M and the WBTC pool's is $0.10M. The reference $5,000 swap is 0.7% of the WETH pool's TVL and 4.8%
-  of the WBTC pool's. At the pessimistic bound (factor 1) the break-even win rate is 65.2% at 1x costs and not reachable at 2x for WETH in 2026, and above 100% for WBTC in 2024 and later
-  at 1x.
+- **Recent liquidity in these pools is thin, and the cause is probably the data set, not the market.** The same WETH pool's median TVL falls from $28.5M (2023) to
+  $0.68M (2026). That is more consistent with liquidity moving to native-USDC pools than with the market thinning (`docs/data-coverage.md`, "The data set only has USDC.e pools").
+  These figures describe USDC.e pools that probably are no longer where trading happens. Checked on 2026-12-03: the pair listing has no Arbitrum Uniswap v3 WETH or WBTC pool
+  quoted in native USDC, so a native-USDC pool's TVL could not be read. In 2026 the WETH pool's median TVL is $0.68M and the WBTC pool's is $0.10M. The reference $5,000 swap is 0.7% of the WETH pool's TVL and 4.8%
+  of the WBTC pool's. At the baseline (factor 1) the break-even win rate is 65.2% at 1x costs and not reachable at 2x for WETH in 2026, and above 100% for WBTC in 2024 and later
+  at 1x. The first next step is to find and price native-USDC pools, or to add tick data.
+- **Out of scope:** MEV and sandwich cost, aggregator routing, and the delay between a 4h bar close and the swap are not modelled. Arbitrum gas is mostly L1 data cost, so $0.05 is the
+  figure to vary first (`--gas-usd`).
 - **The answer depends on a number the data does not hold.** The break-even rate in 2026 ranges from 65.2% to 27.9% for WETH, and from 271.9% to 32.1% for WBTC, across
   factors 1 to 50. Resolving it needs in-range liquidity (tick data from the pool, or measured swap fills), which this task does not have.
 - Gas, the stop penalty, the reference equity, the stop distance, the 7-day staleness and the capacity budgets are assumptions. Nothing here is a claim that the strategy has an edge.
