@@ -71,16 +71,21 @@ class FrameworkBacktester:
         holdout.check_window(start, end, "data window")
         load_end = end - LOAD_MARGIN
         universe = v1_backtest.load_universe(self.client, self.pools, start, load_end)
+        _before(universe.data_universe.candles.df["timestamp"], end, "4h candles")
+        _before(universe.backtest_stop_loss_candles.df["timestamp"], end, "15m candles")
         signal_dir = self.work / f"signals-{end:%Y%m%d}"
         signal_dir.mkdir(parents=True, exist_ok=True)
-        v1_backtest.load_signal_candles(self.pools, signal_dir, self.history_start, load_end)
+        for base, frame in v1_backtest.load_signal_candles(self.pools, signal_dir, self.history_start,
+                                                           load_end).items():
+            _before(frame.index, end, f"{base} signal candles")
         costs, names = {}, {}
         for pair in universe.iterate_pairs():
             pool = next(p for p in self.pools if p.price_pool == pair.pool_address.lower())
             fee_bps, cost_pair_id = self._fees[pool.cost_pool]
-            costs[pair.internal_id] = v1_backtest.DexCostModel(
-                v1_backtest.DexCostParams(pool_fee_bps=fee_bps),
-                v1_backtest.load_liquidity(self.client, cost_pair_id, load_end))
+            liquidity = v1_backtest.load_liquidity(self.client, cost_pair_id, load_end)
+            _before(liquidity._stamps, end, "TVL samples")
+            costs[pair.internal_id] = v1_backtest.DexCostModel(v1_backtest.DexCostParams(pool_fee_bps=fee_bps),
+                                                               liquidity)
             names[pair.internal_id] = pool.name
         data = _Data(universe, signal_dir, costs, names, v1_backtest.m15_frames(universe))
         self._data[end] = data
@@ -103,6 +108,15 @@ class FrameworkBacktester:
         frame = frame[(frame.index >= window.start) & (frame.index < window.end)]
         holdout.check_times(frame.index, "baseline candles")
         return baselines.PriceSeries.from_frame(frame), data.costs[pair_id]
+
+
+def _before(times, end: pd.Timestamp, what: str) -> None:
+    """Refuse loaded data at or after the end of the window it was loaded for: every load stays windowed."""
+    index = pd.DatetimeIndex(pd.to_datetime(list(times)))
+    if index.tz is not None:
+        index = index.tz_convert("UTC").tz_localize(None)
+    if len(index) and index.max() >= end:
+        raise SystemExit(f"{what} reach {index.max().isoformat()}, at or after the window end {end.isoformat()}")
 
 
 def _writer(name: Optional[str]) -> str:
