@@ -7,7 +7,7 @@ Code: `strategies/supply_demand_v1/dex_venue_survey.py`. It calls the B03 cost m
 ## Result
 
 - **WETH: one pool qualifies, Uniswap v3 WETH/USDC 0.05% on Arbitrum, the native-USDC pool** (pool contract `0xC6962004f452bE9203591991D15f6b388e09E8D0`). Priced window 2023-06-11 to 2026-12-03 (41.8 months, room for 5 test folds); median TVL in each calendar year of the window is $23.0M (2023), $39.4M, $77.3M and $56.5M (2026). Break-even win rate at 3R, 1x costs, concentration factor 1: 28.9% (2023), 28.0%, 27.5% and 27.6% (2026), against the plan's own assumed 27.9%.
-- **WBTC (or any BTC): no pool qualifies.** No Arbitrum or Base dollar pool for BTC has a worst-year median TVL above $0.23M (the deepest BTC cross pool on Base, cbBTC/WETH 0.3%, is $3.3M in its worst year, and on Arbitrum WBTC/WETH 0.3% is $1.2M). The two Ethereum mainnet dollar pools that reach $20M (WBTC/USDC 0.3%, WBTC/USDT 0.3%) have a TVL series that is too short in this data set, under either TVL query (see "Ethereum mainnet").
+- **WBTC (or any BTC): no pool qualifies.** No Arbitrum or Base dollar pool for BTC has a worst-year median TVL above $0.23M (the deepest BTC cross pool on Base, cbBTC/WETH 0.3%, is $3.3M in its worst year, and on Arbitrum WBTC/WETH 0.3% is $1.2M). The two Ethereum mainnet WBTC dollar pools that reach $20M in every year of a series (WBTC/USDC 0.3% under `v1` and `v2`, WBTC/USDT 0.3% under `v2` only) have a TVL series that is too short in this data set under that query (see "Ethereum mainnet").
 - **The earlier finding that the data set has no native-USDC pool was wrong.** The data set lists the four Arbitrum native-USDC WETH pools with the quote token as the base (base `USDC`, quote `WETH`), so a lookup for base `WETH` and quote `USDC` returns the bridged USDC.e pools instead. A lookup by token contract address finds them (next section). There is still no WBTC pool against native USDC on Arbitrum.
 - The choice of where V1 is tested stays with the lane. The sections below give the evidence and the limits.
 
@@ -323,6 +323,10 @@ On Arbitrum gas is 1.1% to 1.6% of cost for the native pool at $0.05 and 0.6% to
 ## Limits
 
 - **TVL is not in-range liquidity.** Uniswap v3 liquidity is concentrated. The data gives total value locked per day, and no tick data. A $23M pool may hold far less liquidity near the price, or more. The concentration factors 10 and 50 only show how far the answer moves. A keyless public source for the pool's in-range liquidity (an RPC read of the pool's current liquidity and ticks) would settle this; it is a follow-up and was not built here.
+- **The break-even figures are a lower bound on cost, not a forecast.** The price-impact term uses total TVL, with no in-range liquidity (B03's model), and the sweep prices each pool alone.
+- **Venue choice used holdout-period TVL.** The criteria read the whole window, including the final 12 months. Any later V1 result should say so.
+- **Two median TVLs per pool-year.** The survey table's yearly median is over daily TVL samples in the window; the sweep's median is over the 4h bars that had a usable sample, so they differ slightly (2023: $23.03M and $23.00M).
+- **The gas figures have no date or percentile.** They are round assumptions; whoever reruns the survey refreshes them by editing `GAS_USD_BY_CHAIN`. Nothing in the data set supplies them.
 - **No routing.** Each pool is priced alone. Aggregators split orders across fee tiers and venues, so a real swap can cost less than the single-pool figure.
 - **No MEV, no latency** between the 4h close and the swap, and no cost for the exit being sized at the entry notional (B03's simplifications).
 - **The `v1` and `v2` TVL queries disagree** on the mainnet pools; the survey reports both and combines neither.
@@ -339,4 +343,4 @@ TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binanc
 .venv/bin/python -m strategies.supply_demand_v1.dex_venue_survey --raw-dir <folder> --detail all
 ```
 
-`--raw-dir` keeps each pool's raw series so a second run does not download again. `--tvl-query v2` runs the second TVL query, `--chains` limits it, `--detail top` prints the sweep for the three best pools per asset only. The key is read from the environment and never printed or written. The survey loads only the candidate pairs, six at a time, one chain at a time.
+`--raw-dir` keeps each pool's raw series so a second run does not download again, and a run that stopped part-way resumes from the files already there. Pick a folder outside the repository: the files are provider market data, are read back without any check, and should be treated as trusted-local. The first full run on 2026-12-03 took a few minutes. A re-run will print different numbers, because the data set keeps growing; the tables in this doc are a dated snapshot, not a fixture. `--tvl-query v2` runs the second TVL query, `--chains` limits it, `--detail top` prints the sweep for the three best pools per asset only. The key is read from the environment and never printed or written. The survey loads only the candidate pairs, six at a time, one chain at a time.

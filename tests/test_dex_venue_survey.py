@@ -18,6 +18,7 @@ from strategies.supply_demand_v1.dex_venue_survey import (
     check_known_pools,
     discover_candidates,
     evaluate,
+    fetch_with_fallback,
     gas_share_of_round_trip,
     liquidity_by_year,
     priced_window,
@@ -477,3 +478,53 @@ def test_custom_criteria_object_is_respected():
     loose = SurveyCriteria(liquidity_floor_usd=1e6)
     s = stats_for(D(2022, 1, 1), D(2026, 1, 1), {y: 2e6 for y in range(2022, 2027)})
     assert evaluate(s, loose).qualifies and not evaluate(s).qualifies
+
+
+# --- the batched loader's fallback ------------------------------------------------------------------
+
+
+def test_fetch_with_fallback_retries_every_id_alone_when_a_batch_raises():
+    calls = []
+
+    def fetch(ids):
+        calls.append(list(ids))
+        if len(ids) > 1:
+            raise RuntimeError("batch failed")
+        return {ids[0]: f"data{ids[0]}"}
+
+    values, errors = fetch_with_fallback(fetch, [1, 2, 3, 4, 5], batch_size=3)
+    # the regression: after the first single retry succeeded the loop used to stop, dropping the rest of the batch
+    assert values == {i: f"data{i}" for i in range(1, 6)} and errors == {}
+    assert calls[0] == [1, 2, 3] and [1] in calls and [2] in calls and [3] in calls and [4, 5] in calls
+
+
+def test_fetch_with_fallback_records_the_ids_that_still_fail_and_keeps_the_rest():
+    def fetch(ids):
+        if len(ids) > 1 or ids[0] == 2:
+            raise ValueError("no data")
+        return {ids[0]: "ok"}
+
+    values, errors = fetch_with_fallback(fetch, [1, 2, 3])
+    assert values == {1: "ok", 3: "ok"} and errors == {2: "ValueError"}
+
+
+def test_fetch_with_fallback_records_a_single_id_batch_failure_without_retrying():
+    calls = []
+
+    def fetch(ids):
+        calls.append(list(ids))
+        raise KeyError("x")
+
+    values, errors = fetch_with_fallback(fetch, [7], batch_size=6)
+    assert values == {} and errors == {7: "KeyError"} and calls == [[7]]
+
+
+def test_fetch_with_fallback_batches_without_retries_when_all_succeeds():
+    calls = []
+
+    def fetch(ids):
+        calls.append(list(ids))
+        return {i: i for i in ids}
+
+    values, errors = fetch_with_fallback(fetch, list(range(10)), batch_size=4)
+    assert len(values) == 10 and errors == {} and [len(c) for c in calls] == [4, 4, 2]

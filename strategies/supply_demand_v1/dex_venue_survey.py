@@ -711,6 +711,32 @@ def format_sweep(s: CandidateStats, rows: Sequence[SurveySweepRow], gas_usd: flo
 # --- loading from the data set (lazy) ---------------------------------------------------------------
 
 
+def fetch_with_fallback(fetch, ids: Sequence[int], batch_size: int = 6):
+    """Call `fetch(list of ids) -> {id: value}` a few ids at a time; when a batch raises, retry each id alone.
+
+    Returns (values, errors): `errors` maps an id that still raised to the exception's type name. Every id ends up
+    in exactly one of the two.
+    """
+    values: Dict[int, object] = {}
+    errors: Dict[int, str] = {}
+    ids = list(ids)
+    for i in range(0, len(ids), batch_size):
+        batch = ids[i : i + batch_size]
+        try:
+            values.update(fetch(batch))
+            continue
+        except Exception as exc:  # a pool with no data raises; keep going and say so
+            if len(batch) == 1:
+                errors[batch[0]] = type(exc).__name__
+                continue
+        for pid in batch:
+            try:
+                values.update(fetch([pid]))
+            except Exception as exc:
+                errors[pid] = type(exc).__name__
+    return values, errors
+
+
 def _load_series(
     client, candidates: Sequence[Candidate], raw_dir: Optional[Path], tvl_query: str = "v1"
 ) -> Tuple[Dict[int, SeriesData], Dict[int, str]]:
@@ -747,26 +773,25 @@ def _load_series(
                 frames[(kind, c.pair_id)] = pd.read_parquet(p)
             else:
                 todo.append(c.pair_id)
-        for i in range(0, len(todo), 6):
-            batch = todo[i : i + 6]
-            for ids in [batch] + ([[p] for p in batch] if len(batch) > 1 else []):
-                try:
-                    got = fetch(kind, ids)
-                except Exception as exc:  # a pool with no data raises; keep going and say so
-                    if len(ids) == 1:
-                        errors[ids[0]] = f"{kind}: {type(exc).__name__}"
-                        frames[(kind, ids[0])] = pd.DataFrame({c: [] for c in columns[kind]})
-                    continue
-                for pid in ids:
-                    f = got[got.pair_id == pid][columns[kind]].reset_index(drop=True) if len(got) else got
-                    if not len(got):
-                        f = pd.DataFrame({c: [] for c in columns[kind]})
-                    p = path(kind, pid)
-                    if p is not None:
-                        raw_dir.mkdir(parents=True, exist_ok=True)
-                        f.to_parquet(p)
-                    frames[(kind, pid)] = f
-                break
+
+        def fetch_split(ids: List[int], kind=kind) -> Dict[int, "pd.DataFrame"]:
+            got = fetch(kind, ids)
+            empty = pd.DataFrame({c: [] for c in columns[kind]})
+            return {
+                pid: (got[got.pair_id == pid][columns[kind]].reset_index(drop=True) if len(got) else empty)
+                for pid in ids
+            }
+
+        values, errs = fetch_with_fallback(fetch_split, todo)
+        for pid, f in values.items():
+            p = path(kind, pid)
+            if p is not None:
+                raw_dir.mkdir(parents=True, exist_ok=True)
+                f.to_parquet(p)
+            frames[(kind, pid)] = f
+        for pid, name in errs.items():
+            errors[pid] = f"{kind}: {name}"
+            frames[(kind, pid)] = pd.DataFrame({c: [] for c in columns[kind]})
     out = {c.pair_id: _to_series(frames[("candles", c.pair_id)], frames[("tvl", c.pair_id)]) for c in candidates}
     return out, errors
 
@@ -842,6 +867,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             series[c.key] = data[c.pair_id]
             s = build_stats(c, data[c.pair_id])
             results.append((s, evaluate(s)))
+    if not any(series[c.key].candle_times for c in candidates):
+        raise SystemExit("No candles were loaded for any pool: check the API key and the network, then run again.")
     print("\n## Survey\n\n" + format_survey(results))
     if errors:
         by_id = {c.pair_id: c.name for c in candidates}
