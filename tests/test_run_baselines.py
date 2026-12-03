@@ -43,7 +43,8 @@ def write_log(path, folder):
             break
         free = r.exit_index
         rows.append({"pair": "WETH/USDC 0.05% Arbitrum", "position_id": k + 1,
-                     "entry_time": series.times_ts[i].isoformat(), "entry_price": entry, "initial_stop": stop, "target": target,
+                     "entry_time": series.times_ts[i].isoformat(), "entry_price": entry, "initial_stop": stop,
+                     "target": target,
                      "exit_time": r.exit_time.isoformat(), "exit_price": r.exit_price, "exit_reason": r.reason,
                      "gross_r": r.gross_r, "unpriced_reason": ""})
     pd.DataFrame(rows).to_csv(path, index=False)

@@ -637,6 +637,7 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
         strat_asset[key] = equity_metrics(acct.curve / marks, days_all)
         strat_mean[key] = acct.mean_net_r
         strat_ret[key] = acct.final_equity / equity - 1.0
+    strat_gross = float(np.mean([p.result.gross_r for p in strat_placed]))
     holds_strategy = [p.result.hold / pd.Timedelta(hours=1) for p in strat_placed]
     strat_exposure = _exposure(holds_strategy, window_days)
     strat_mix = Counter(p.result.reason for p in strat_placed)
@@ -681,7 +682,8 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
                "ks_distance": ks_distance(holds_strategy, random_holds),
                "median_difference_hours": float(np.median(random_holds) - np.median(holds_strategy)),
                "ks_critical_5pct": float(1.36 / math.sqrt(len(holds_strategy)))}
-    lone = single_trade_holds(series, specs, np.random.default_rng([base_seed, SINGLE_TRADE_STREAM]), SINGLE_TRADE_DRAWS, parameters)
+    lone_rng = np.random.default_rng([base_seed, SINGLE_TRADE_STREAM])
+    lone = single_trade_holds(series, specs, lone_rng, SINGLE_TRADE_DRAWS, parameters)
     holding["random_single_trade_median_hours"] = float(np.median(lone))
     holding["random_single_trade_mean_hours"] = float(np.mean(lone))
     holding["single_trade_draws"] = SINGLE_TRADE_DRAWS
@@ -701,7 +703,7 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
             "mean_net_r": mean_block, "total_return": return_block, "holding_time": holding,
             "exit_mix": {k: v / total_random for k, v in sorted(random_mix.items())},
             "exposure": {"strategy": strat_exposure, "random_mean": float(np.mean(random_exposure))},
-            "cost_r_per_trade_1x": {"strategy": float(np.mean([p.result.gross_r for p in strat_placed]) - strat_mean["1x"]),
+            "cost_r_per_trade_1x": {"strategy": float(strat_gross - strat_mean["1x"]),
                                     "random_mean": float(np.mean(random_cost_r))},
             "draws": {"trades_placed": total_random, **{k: int(v) for k, v in sorted(random_draws.items())}},
             "passes_p95": bool(strat_mean["1x"] > mean_block["1x"]["p95"]),
