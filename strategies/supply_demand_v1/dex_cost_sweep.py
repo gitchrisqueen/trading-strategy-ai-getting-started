@@ -26,6 +26,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from strategies.supply_demand_v1.dex_cost_model import (
     DEFAULT_GAS_USD,
+    DEFAULT_MAX_STALENESS,
     DEFAULT_STOP_SLIPPAGE_PENALTY,
     DexCostModel,
     DexCostParams,
@@ -278,7 +279,9 @@ def plan_reference_line(target_r: float = 3.0) -> str:
 # --- loading from the framework (lazy) ---------------------------------------------------------
 
 
-def load_pools(cache_path: Optional[Path] = None) -> List[PoolInput]:
+def load_pools(
+    cache_path: Optional[Path] = None, max_staleness: dt.timedelta = DEFAULT_MAX_STALENESS
+) -> List[PoolInput]:
     """Load the plan's two pools through the Trading Strategy client. Needs the framework and an API key."""
     api_key = os.environ.get("TRADING_STRATEGY_API_KEY")
     if not api_key:
@@ -310,14 +313,16 @@ def load_pools(cache_path: Optional[Path] = None) -> List[PoolInput]:
             end_at=end,
         )
         meta = data.pairs.iloc[0]
-        tvl = data.liquidity.sort_values("timestamp")
-        bars = pd.to_datetime(data.candles.sort_values("timestamp").timestamp)
+        tvl = data.liquidity.reset_index(drop=True).sort_values("timestamp")
+        bars = pd.to_datetime(data.candles.reset_index(drop=True).sort_values("timestamp").timestamp)
         pools.append(
             PoolInput(
                 name=f"{base}/USDC 0.05%",
                 fee_bps=float(meta.fee),
                 liquidity=LiquiditySeries(
-                    [t.to_pydatetime() for t in pd.to_datetime(tvl.timestamp)], [float(v) for v in tvl.close]
+                    [t.to_pydatetime() for t in pd.to_datetime(tvl.timestamp)],
+                    [float(v) for v in tvl.close],
+                    max_staleness=max_staleness,
                 ),
                 # a decision is taken when a 4h candle has closed
                 decision_times=[t.to_pydatetime() + dt.timedelta(hours=4) for t in bars],
@@ -335,13 +340,20 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument("--gas-usd", type=float, default=DEFAULT_GAS_USD)
     ap.add_argument("--stop-penalty", type=float, default=DEFAULT_STOP_SLIPPAGE_PENALTY)
     ap.add_argument("--concentration", type=float, nargs="+", default=list(CONCENTRATION_FACTORS))
+    ap.add_argument(
+        "--max-staleness-days",
+        type=float,
+        default=DEFAULT_MAX_STALENESS.days,
+        help="a TVL sample older than this is not used (an assumption); bars with no usable sample are skipped",
+    )
     ap.add_argument("--sweep-period", choices=("year", "quarter"), default="year")
     ap.add_argument("--capacity-period", choices=("year", "quarter"), default="quarter")
     args = ap.parse_args(argv)
 
-    pools = load_pools(args.cache_path)
+    pools = load_pools(args.cache_path, dt.timedelta(days=args.max_staleness_days))
     notional = position_notional(args.equity_usd, args.stop_distance, DEFAULT_RISK_FRACTION, DEFAULT_NOTIONAL_CAP)
     print(f"Run on {dt.datetime.now(dt.UTC):%Y-%m-%d}. Costs and liquidity only: no strategy was run.")
+    print(f"Maximum TVL sample age: {args.max_staleness_days:g} days (assumption).")
     print(plan_reference_line(args.target_r))
     for conc in args.concentration:
         print(f"\n## Concentration factor {conc:g} ({'pessimistic bound' if conc == 1 else 'assumption'})\n")
