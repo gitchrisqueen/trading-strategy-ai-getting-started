@@ -15,6 +15,7 @@ from strategies.supply_demand_v1.dex_venue_survey import (
     SurveyCriteria,
     Verdict,
     build_stats,
+    cached_fetch,
     check_known_pools,
     discover_candidates,
     evaluate,
@@ -22,6 +23,7 @@ from strategies.supply_demand_v1.dex_venue_survey import (
     gas_share_of_round_trip,
     liquidity_by_year,
     priced_window,
+    samples_by_year,
     rank_key,
     select_per_asset,
     sweep_candidate,
@@ -528,3 +530,109 @@ def test_fetch_with_fallback_batches_without_retries_when_all_succeeds():
 
     values, errors = fetch_with_fallback(fetch, list(range(10)), batch_size=4)
     assert len(values) == 10 and errors == {} and [len(c) for c in calls] == [4, 4, 2]
+
+
+# --- cache that never keeps an empty answer ----------------------------------------------------------
+
+
+class FakeCache:
+    def __init__(self, items=None):
+        self.items = dict(items or {})
+        self.writes = []
+
+    def read(self, pid):
+        return self.items.get(pid)
+
+    def write(self, pid, frame):
+        self.items[pid] = frame
+        self.writes.append(pid)
+
+
+def test_cached_fetch_does_not_keep_an_empty_answer_and_asks_again_next_run():
+    cache = FakeCache()
+    answers = {"first": [[], [1, 2]], "second": [[1], [1, 2]]}
+    calls = []
+
+    def run(label):
+        def fetch(ids):
+            calls.append((label, list(ids)))
+            return {pid: (answers[label][0] if pid == 1 else answers[label][1]) for pid in ids}
+
+        return cached_fetch([1, 2], cache.read, cache.write, fetch)
+
+    values, errors, empty = run("first")
+    assert empty == [1] and errors == {} and cache.writes == [2]  # pool 1 came back empty: not written
+    values, errors, empty = run("second")
+    # run 2 asked again for pool 1 only (pool 2 came from the cache) and kept the real answer
+    assert calls == [("first", [1, 2]), ("second", [1])]
+    assert values[1] == [1] and values[2] == [1, 2] and empty == [] and cache.writes == [2, 1]
+
+
+def test_cached_fetch_treats_a_zero_row_file_already_on_disk_as_a_miss():
+    cache = FakeCache({1: []})
+    calls = []
+
+    def fetch(ids):
+        calls.append(list(ids))
+        return {pid: [9] for pid in ids}
+
+    values, errors, empty = cached_fetch([1], cache.read, cache.write, fetch)
+    assert calls == [[1]] and values == {1: [9]} and cache.items[1] == [9]
+
+
+def test_cached_fetch_reports_errors_separately_from_empty_answers():
+    cache = FakeCache()
+
+    def fetch(ids):
+        if ids == [3]:
+            raise RuntimeError("down")
+        return {pid: [] for pid in ids}
+
+    values, errors, empty = cached_fetch([2, 3], cache.read, cache.write, fetch, batch_size=1)
+    assert errors == {3: "RuntimeError"} and empty == [2] and cache.writes == []
+
+
+# --- the sample-count rule for a calendar year ---------------------------------------------------------
+
+
+def test_samples_by_year_counts_daily_samples_inside_the_window():
+    stamps = [D(2022, 12, 20) + i * DAY for i in range(20)]  # Dec 20 to Jan 8
+    out = samples_by_year(stamps, [30e6] * 20, D(2022, 12, 22), D(2023, 1, 9))
+    assert out == {2022: 10, 2023: 8}
+
+
+def test_a_year_under_30_samples_fails_even_with_a_deep_pool():
+    s = stats_for(D(2022, 12, 22), D(2026, 12, 22), {y: 40e6 for y in range(2022, 2027)})
+    s = CandidateStats(**{**s.__dict__, "yearly_samples": {2022: 10, 2023: 365, 2024: 366, 2025: 365, 2026: 355}})
+    v = evaluate(s)
+    assert not v.liquidity_ok and v.failing_years == (2022,) and not v.qualifies
+
+
+def test_the_sample_rule_is_inclusive_and_skipped_when_counts_are_unknown():
+    base = stats_for(D(2022, 1, 1), D(2026, 1, 1), {y: 40e6 for y in range(2022, 2027)})
+    at_30 = CandidateStats(**{**base.__dict__, "yearly_samples": {y: 30 for y in range(2022, 2027)}})
+    assert evaluate(at_30).qualifies
+    at_29 = CandidateStats(**{**base.__dict__, "yearly_samples": {**{y: 30 for y in range(2022, 2027)}, 2024: 29}})
+    assert evaluate(at_29).failing_years == (2024,)
+    assert evaluate(base).qualifies  # hand-built stats with no counts: the rule does not apply
+
+
+def test_build_stats_records_the_sample_counts_and_applies_the_rule():
+    # a pool with deep TVL for 4 years, window starting Dec 22 2022: 2022 has only 9 samples in the window
+    data = series(D(2022, 12, 21), 1500, 40_000_000)
+    cand = stats_for(D(2024, 1, 1), D(2024, 1, 2), {}).candidate
+    s = build_stats(cand, data)
+    assert s.yearly_samples[2022] == 10 and s.yearly_samples[2023] == 365
+    assert s.window_months > 36 and not evaluate(s).liquidity_ok and evaluate(s).failing_years == (2022, 2027)
+
+
+def test_rank_key_orders_fee_tiers_as_numbers_not_strings():
+    def pool(fee):
+        s = stats_for(
+            D(2022, 1, 1), D(2026, 1, 1), {y: 30e6 for y in range(2022, 2027)}, key=f"arbitrum:WETH/USDC:{fee}"
+        )
+        c = s.candidate
+        return CandidateStats(**{**s.__dict__, "candidate": Candidate(**{**c.__dict__, "fee_bps": fee, "key": c.key})})
+
+    ordered = sorted(verdicted(pool(30), pool(5)), key=lambda sv: rank_key(*sv))
+    assert [s.candidate.fee_bps for s, _ in ordered] == [5, 30]

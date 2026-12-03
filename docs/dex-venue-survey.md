@@ -8,23 +8,23 @@ Code: `strategies/supply_demand_v1/dex_venue_survey.py`. It calls the B03 cost m
 
 - **WETH: one pool qualifies, Uniswap v3 WETH/USDC 0.05% on Arbitrum, the native-USDC pool** (pool contract `0xC6962004f452bE9203591991D15f6b388e09E8D0`). Priced window 2023-06-11 to 2026-12-03 (41.8 months, room for 5 test folds); median TVL in each calendar year of the window is $23.0M (2023), $39.4M, $77.3M and $56.5M (2026). Break-even win rate at 3R, 1x costs, concentration factor 1: 28.9% (2023), 28.0%, 27.5% and 27.6% (2026), against the plan's own assumed 27.9%.
 - **WBTC (or any BTC): no pool qualifies.** No Arbitrum or Base dollar pool for BTC has a worst-year median TVL above $0.23M (the deepest BTC cross pool on Base, cbBTC/WETH 0.3%, is $3.3M in its worst year, and on Arbitrum WBTC/WETH 0.3% is $1.2M). The two Ethereum mainnet WBTC dollar pools that reach $20M in every year of a series (WBTC/USDC 0.3% under `v1` and `v2`, WBTC/USDT 0.3% under `v2` only) have a TVL series that is too short in this data set under that query (see "Ethereum mainnet").
-- **The earlier finding that the data set has no native-USDC pool was wrong.** The data set lists the four Arbitrum native-USDC WETH pools with the quote token as the base (base `USDC`, quote `WETH`), so a lookup for base `WETH` and quote `USDC` returns the bridged USDC.e pools instead. A lookup by token contract address finds them (next section). There is still no WBTC pool against native USDC on Arbitrum.
+- **The earlier finding that the data set has no native-USDC pool was wrong.** (Statements that rest on it are still in `docs/data-coverage.md`, lines 61 and 62 "The data set only has USDC.e pools", and in `docs/dex-cost-model.md`, lines 43, 111 to 113 and 115. This change does not edit those files; they should be corrected or pointed here in a follow-up.) The data set lists the four Arbitrum native-USDC WETH pools with the quote token as the base (base `USDC`, quote `WETH`), so a lookup for base `WETH` and quote `USDC` returns the bridged USDC.e pools instead. A lookup by token contract address finds them (next section). There is still no WBTC pool against native USDC on Arbitrum.
 - The choice of where V1 is tested stays with the lane. The sections below give the evidence and the limits.
 
-## Criteria (fixed in the code before any result was read)
+## Criteria
 
-`SurveyCriteria` and `evaluate` in the script hold these. Selection never looks at costs.
+`SurveyCriteria` and `evaluate` in the script hold these. Selection never looks at costs. The author states that criteria 1 and 2 were chosen before the results were read; the module and its tests are one commit, so git history does not show the order. Two things were added after seeing results, and are marked: the second TVL query (`v2`, see "Ethereum mainnet") and the minimum of 30 daily samples per calendar year (added after the first review round; applied to the measured data it changes no pool's verdict or the selection, and adds one year to one pool's failing list: 2023 for Arbitrum WETH/USDC.e 0.05%, which has fewer than 30 samples that year).
 
 | # | Criterion | Value |
 |---|---|---|
 | 1 | Priced history: the window in which a pool has both a 4h candle and a usable TVL sample is long enough for the plan's walk-forward design | At least 36 months: 12 training, 4 test folds of 3 months, 12 final holdout |
-| 2 | Liquidity: the plan's section 6, item 4 floor | Median daily TVL of every calendar year the window touches is at least $20M |
+| 2 | Liquidity: the plan's section 6, item 4 floor | Median daily TVL of every calendar year the window touches is at least $20M, and each year's median rests on at least 30 daily samples (a thinner year fails) |
 
 Definitions, all fixed in the same step:
 
 - A daily TVL sample stamped day D is complete on D + 1 (the B03 rule). The window starts at the later of the first 4h candle and the first complete sample, and ends at the earlier of the last candle's close and the last sample's completion.
 - TVL samples under $1,000 are treated as a pool that has not launched and are ignored (an assumption; the native pool's first sample is $0.04, the next day's is $306k).
-- A calendar year with no sample in the window fails criterion 2. A year is judged by its median, so a year can pass while some of its months are under the floor.
+- A calendar year with no sample, or fewer than 30 samples, in the window fails criterion 2. The sample count behind each yearly median is shown in the yearly table. A year is judged by its median, so a year can pass while some of its months are under the floor.
 - Per asset, a qualifying pool with the highest worst-year median TVL is chosen (ties: longer window, then key). A cross pool (WBTC/WETH) is used only if no dollar pool qualifies. "None qualifies" is a valid answer.
 - Costs are reported for every pool but do not decide the selection.
 
@@ -135,7 +135,7 @@ The table is the script's output with the default TVL query (`v1`, the one the f
 | WETH/USDC.e 0.01% Arbitrum | as named | 2023-03-23 to 2026-12-03 (196) | 2023-08-28 to 2026-12-03 (53%) | 2023-08-29 to 2026-11-19 (38.7, 4) | $1k | 2023, 2024, 2025, 2026 | yes | no | no |
 | WETH/USDC.e 1% Arbitrum | as named | 2021-08-31 to 2026-12-03 (2077) | 2023-08-28 to 2026-12-03 (53%) | 2023-08-29 to 2026-12-03 (39.2, 5) | $4k | 2023, 2024, 2025, 2026 | yes | no | no |
 | WETH/USDC.e 0.3% Arbitrum | as named | 2021-07-12 to 2026-12-03 (88) | 2023-08-28 to 2026-12-03 (53%) | 2023-08-29 to 2026-12-03 (39.2, 5) | $271k | 2023, 2024, 2025, 2026 | yes | no | no |
-| WETH/USDC.e 0.05% Arbitrum | as named | 2021-08-31 to 2026-12-03 (5) | 2023-08-28 to 2026-12-03 (53%) | 2023-08-29 to 2026-12-03 (39.2, 5) | $681k | 2024, 2025, 2026 | yes | no | no |
+| WETH/USDC.e 0.05% Arbitrum | as named | 2021-08-31 to 2026-12-03 (5) | 2023-08-28 to 2026-12-03 (53%) | 2023-08-29 to 2026-12-03 (39.2, 5) | $681k | 2023, 2024, 2025, 2026 | yes | no | no |
 | WETH/USDC 0.01% Arbitrum | quote as base | 2023-06-10 to 2026-12-03 (20) | 2023-06-11 to 2026-12-03 (100%) | 2023-06-12 to 2026-12-03 (41.7, 5) | $5k | 2023, 2024, 2025, 2026 | yes | no | no |
 | WETH/USDC 1% Arbitrum | quote as base | 2023-06-12 to 2026-12-03 (485) | 2023-06-13 to 2026-12-03 (100%) | 2023-07-03 to 2026-12-03 (41.0, 5) | $26k | 2023, 2024, 2025, 2026 | yes | no | no |
 | WETH/USDC 0.3% Arbitrum | quote as base | 2023-06-09 to 2026-12-03 (73) | 2023-06-09 to 2026-12-03 (100%) | 2023-06-11 to 2026-12-03 (41.8, 5) | $543k | 2023, 2024, 2025, 2026 | yes | no | no |
@@ -178,11 +178,11 @@ The data set has a second TVL query (`tvl_v2`, `--tvl-query v2`). It was tried a
 |---|---|---|---|---|---|---|---|---|---|
 | WBTC/USDC 0.01% Ethereum | as named | 2022-11-20 to 2026-12-02 (195) | 2022-03-09 to 2026-12-01 (52%) | 2025-08-30 to 2026-04-22 (7.7, 0) | $5k | 2025, 2026 | no | no | no |
 | WBTC/USDC 1% Ethereum | as named | 2021-06-12 to 2026-12-03 (1403) | 2024-11-04 to 2026-12-01 (96%) | 2025-02-02 to 2026-12-02 (21.9, 0) | $5k | 2025, 2026 | no | no | no |
-| WBTC/USDC 0.3% Ethereum | as named | 2021-05-06 to 2026-12-03 (196) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $21.76M | none | no | yes | no |
+| WBTC/USDC 0.3% Ethereum | as named | 2021-05-06 to 2026-12-03 (196) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $21.76M | 2024 | no | no | no |
 | WBTC/USDC 0.05% Ethereum | as named | 2021-06-03 to 2026-12-03 (46) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $395k | 2024, 2025, 2026 | no | no | no |
 | WBTC/USDT 0.01% Ethereum | as named | 2024-08-28 to 2026-12-02 (532) | 2022-03-09 to 2026-12-01 (94%) | 2024-12-12 to 2026-02-03 (13.7, 0) | $1k | 2024, 2025, 2026 | no | no | no |
 | WBTC/USDT 1% Ethereum | as named | 2021-06-12 to 2026-12-03 (309) | 2024-11-04 to 2026-12-01 (30%) | 2025-03-14 to 2026-12-02 (20.6, 0) | $40k | 2025, 2026 | no | no | no |
-| WBTC/USDT 0.3% Ethereum | as named | 2021-05-06 to 2026-12-03 (278) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $27.09M | none | no | yes | no |
+| WBTC/USDT 0.3% Ethereum | as named | 2021-05-06 to 2026-12-03 (278) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $27.09M | 2024 | no | no | no |
 | WBTC/USDT 0.05% Ethereum | as named | 2021-06-12 to 2026-12-03 (498) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $2.34M | 2024, 2025, 2026 | no | no | no |
 | WETH/USDC 0.01% Ethereum | as named | 2021-11-14 to 2026-12-03 (634) | 2022-03-10 to 2026-12-01 (45%) | 2022-03-11 to 2026-12-02 (56.7, 10) | $0 | 2022, 2023, 2024, 2025, 2026 | yes | no | no |
 | WETH/USDC 1% Ethereum | as named | 2021-05-06 to 2026-12-03 (1920) | 2022-03-10 to 2026-12-01 (45%) | 2022-03-11 to 2026-12-02 (56.7, 10) | $0 | 2022, 2023, 2024, 2025, 2026 | yes | no | no |
@@ -190,7 +190,7 @@ The data set has a second TVL query (`tvl_v2`, `--tvl-query v2`). It was tried a
 | WETH/USDC 0.05% Ethereum | as named | 2021-05-06 to 2026-12-03 (1) | 2022-03-10 to 2026-12-01 (45%) | 2022-03-11 to 2026-12-02 (56.7, 10) | $0 | 2023 | yes | no | no |
 | WETH/USDT 1% Ethereum | as named | 2021-05-06 to 2026-12-03 (2049) | 2023-09-19 to 2026-12-01 (62%) | 2023-09-20 to 2026-12-02 (38.4, 4) | $0 | 2023, 2024, 2025, 2026 | yes | no | no |
 | WETH/USDT 0.3% Ethereum | as named | 2021-05-06 to 2026-12-03 (26) | 2023-09-19 to 2026-12-01 (62%) | 2023-09-20 to 2026-12-02 (38.4, 4) | $0 | 2023 | yes | no | no |
-| WETH/USDT 0.05% Ethereum | as named | 2021-05-06 to 2026-12-03 (1) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $8.29M | 2025, 2026 | no | no | no |
+| WETH/USDT 0.05% Ethereum | as named | 2021-05-06 to 2026-12-03 (1) | 2024-11-04 to 2026-12-01 (96%) | 2024-11-05 to 2026-12-02 (24.9, 0) | $8.29M | 2024, 2025, 2026 | no | no | no |
 
 Under `v2` the selection is unchanged: WETH still has one qualifying pool (the Arbitrum native pool) and BTC has none. Mainnet WETH/USDC 0.05% has a window of 56.7 months but a TVL sample on only 45% of days, none at all in 2023, and fails criterion 2 for that reason, not for lack of depth. Mainnet WBTC/USDC 0.3% and WBTC/USDT 0.3% hold at least $20M in every year of their `v2` window ($21.8M and $27.1M), but the window starts on 2024-11-05 and is 24.9 months, which leaves no room for a test fold.
 
@@ -200,28 +200,28 @@ A lead that this survey does not rely on: joining `v1` (to 2024-12-08) and `v2` 
 
 The three best pools per asset by the selection's ranking, plus the B03 pool (WETH/USDC.e 0.05%) for reference. Years are calendar years inside the priced window, so 2023 is partial. The 2025 and 2026 rows include the plan's final 12-month holdout (2025-12-03 to 2026-12-03); these are liquidity statistics only, not strategy results. Volume is the median over days of the day's summed 4h candle volume.
 
-| Pool | Year | Median TVL | Median daily volume |
-|---|---|---|---|
-| WETH/USDC 0.05% Arbitrum | 2023 | $23.03M | $22.22M |
-| WETH/USDC 0.05% Arbitrum | 2024 | $39.43M | $102.70M |
-| WETH/USDC 0.05% Arbitrum | 2025 | $77.29M | $184.45M |
-| WETH/USDC 0.05% Arbitrum | 2026 | $56.48M | $54.43M |
-| WETH/USDC 0.05% Ethereum | 2023 | $199.98M | $187.86M |
-| WETH/USDC 0.05% Ethereum | 2024 | $156.01M | $207.13M |
-| WETH/USDC.e 0.05% Arbitrum | 2023 | $35.89M | $53.13M |
-| WETH/USDC.e 0.05% Arbitrum | 2024 | $12.76M | $24.64M |
-| WETH/USDC.e 0.05% Arbitrum | 2025 | $2.42M | $3.45M |
-| WETH/USDC.e 0.05% Arbitrum | 2026 | $681k | $453k |
-| WBTC/USDC 0.3% Ethereum | 2023 | $32.59M | $2.62M |
-| WBTC/USDC 0.3% Ethereum | 2024 | $20.08M | $2.75M |
-| WBTC/USDC.e 0.05% Arbitrum | 2023 | $827k | $773k |
-| WBTC/USDC.e 0.05% Arbitrum | 2024 | $390k | $862k |
-| WBTC/USDC.e 0.05% Arbitrum | 2025 | $116k | $88k |
-| WBTC/USDC.e 0.05% Arbitrum | 2026 | $104k | $42k |
-| WBTC/USDC 0.05% Ethereum | 2021 | $99k | $109k |
-| WBTC/USDC 0.05% Ethereum | 2022 | $547k | $355k |
-| WBTC/USDC 0.05% Ethereum | 2023 | $1.80M | $2.17M |
-| WBTC/USDC 0.05% Ethereum | 2024 | $1.91M | $3.48M |
+| Pool | Year | Median TVL | Daily TVL samples | Median daily volume |
+|---|---|---|---|---|
+| WETH/USDC 0.05% Arbitrum | 2023 | $23.03M | 204 | $22.22M |
+| WETH/USDC 0.05% Arbitrum | 2024 | $39.43M | 366 | $102.70M |
+| WETH/USDC 0.05% Arbitrum | 2025 | $77.29M | 365 | $184.45M |
+| WETH/USDC 0.05% Arbitrum | 2026 | $56.48M | 337 | $54.43M |
+| WETH/USDC 0.05% Ethereum | 2023 | $199.98M | 192 | $187.86M |
+| WETH/USDC 0.05% Ethereum | 2024 | $156.01M | 337 | $207.13M |
+| WETH/USDC.e 0.05% Arbitrum | 2023 | $35.89M | 5 | $53.13M |
+| WETH/USDC.e 0.05% Arbitrum | 2024 | $12.76M | 10 | $24.64M |
+| WETH/USDC.e 0.05% Arbitrum | 2025 | $2.42M | 279 | $3.45M |
+| WETH/USDC.e 0.05% Arbitrum | 2026 | $681k | 337 | $453k |
+| WBTC/USDC 0.3% Ethereum | 2023 | $32.59M | 190 | $2.62M |
+| WBTC/USDC 0.3% Ethereum | 2024 | $20.08M | 337 | $2.75M |
+| WBTC/USDC.e 0.05% Arbitrum | 2023 | $827k | 5 | $773k |
+| WBTC/USDC.e 0.05% Arbitrum | 2024 | $390k | 10 | $862k |
+| WBTC/USDC.e 0.05% Arbitrum | 2025 | $116k | 279 | $88k |
+| WBTC/USDC.e 0.05% Arbitrum | 2026 | $104k | 337 | $42k |
+| WBTC/USDC 0.05% Ethereum | 2021 | $99k | 98 | $109k |
+| WBTC/USDC 0.05% Ethereum | 2022 | $547k | 142 | $355k |
+| WBTC/USDC 0.05% Ethereum | 2023 | $1.80M | 365 | $2.17M |
+| WBTC/USDC 0.05% Ethereum | 2024 | $1.91M | 337 | $3.48M |
 
 ## Cost sweep (the B03 sweep, same reference trade)
 
@@ -315,7 +315,7 @@ On Arbitrum gas is 1.1% to 1.6% of cost for the native pool at $0.05 and 0.6% to
 ## Recommendation
 
 - **WETH:** WETH/USDC 0.05% on Arbitrum, the native-USDC pool. It is the only pool of 70 that meets both criteria under the default TVL query, and it is the only one that does under `v2` too. At the 1x baseline its break-even win rate is 27.5% to 28.9% in every year, so the costs on this pool are close to what the plan assumed. Conditions on the choice:
-  - Its median TVL in 2023 is $23.0M and the pool was still growing then: the monthly medians were $19.4M in 2023-12, $19.6M in 2024-01, $17.0M in 2024-02 and $21.4M in 2024-03, so some months are under the floor even though the years pass.
+  - Its median TVL in 2023 is $23.0M and the pool had launched in June 2023 and its TVL was still finding its level: the monthly medians were $19.4M in 2023-12, $19.6M in 2024-01, $17.0M in 2024-02 and $21.4M in 2024-03, so some months are under the floor even though the years pass. (These monthly medians were computed ad hoc from the same series and are not in the script's output.)
   - The data set lists it with the quote token as the base. Its 4h candles price USDC (close near 1.0), with the WETH/USD rate in the `exchange_rate` column. Anyone who builds execution on these candles must invert them or take prices from the Binance series the plan builds zones on; the cost model needs only the TVL.
   - The pool's first TVL sample (2023-06-09) is $0.04 and the second $306k; the survey ignores samples under $1,000.
 - **WBTC / BTC: none qualifies.** If the lane keeps BTC in V1, the options the data allows are: run V1 on WETH only; or test BTC on Ethereum mainnet WBTC/USDC 0.3% only after the question of which TVL query to trust is settled, and with gas at $3 per swap taking about 15% of cost there (break-even 35.9% at 1x in 2024). Stopping the DEX track is the lane's call and is not something this survey shows.
@@ -323,8 +323,9 @@ On Arbitrum gas is 1.1% to 1.6% of cost for the native pool at $0.05 and 0.6% to
 ## Limits
 
 - **TVL is not in-range liquidity.** Uniswap v3 liquidity is concentrated. The data gives total value locked per day, and no tick data. A $23M pool may hold far less liquidity near the price, or more. The concentration factors 10 and 50 only show how far the answer moves. A keyless public source for the pool's in-range liquidity (an RPC read of the pool's current liquidity and ticks) would settle this; it is a follow-up and was not built here.
+- **The floor is a plan value, not derived from order size.** With the model's price impact, a $5,000 swap in a $20M pool costs about 5 bps per swap (2 x 5,000 / 20,000,000), against a stop of 200 bps.
 - **The break-even figures are a lower bound on cost, not a forecast.** The price-impact term uses total TVL, with no in-range liquidity (B03's model), and the sweep prices each pool alone.
-- **Venue choice used holdout-period TVL.** The criteria read the whole window, including the final 12 months. Any later V1 result should say so.
+- **Venue choice used holdout-period TVL, and one pool was picked out of 70.** The criteria read the whole window, including the final 12 months, so the chosen pool's holdout-period liquidity is by construction not independent evidence. Any later V1 result should say so.
 - **Two median TVLs per pool-year.** The survey table's yearly median is over daily TVL samples in the window; the sweep's median is over the 4h bars that had a usable sample, so they differ slightly (2023: $23.03M and $23.00M).
 - **The gas figures have no date or percentile.** They are round assumptions; whoever reruns the survey refreshes them by editing `GAS_USD_BY_CHAIN`. Nothing in the data set supplies them.
 - **No routing.** Each pool is priced alone. Aggregators split orders across fee tiers and venues, so a real swap can cost less than the single-pool figure.
@@ -343,4 +344,4 @@ TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binanc
 .venv/bin/python -m strategies.supply_demand_v1.dex_venue_survey --raw-dir <folder> --detail all
 ```
 
-`--raw-dir` keeps each pool's raw series so a second run does not download again, and a run that stopped part-way resumes from the files already there. Pick a folder outside the repository: the files are provider market data, are read back without any check, and should be treated as trusted-local. The first full run on 2026-12-03 took a few minutes. A re-run will print different numbers, because the data set keeps growing; the tables in this doc are a dated snapshot, not a fixture. `--tvl-query v2` runs the second TVL query, `--chains` limits it, `--detail top` prints the sweep for the three best pools per asset only. The key is read from the environment and never printed or written. The survey loads only the candidate pairs, six at a time, one chain at a time.
+`--raw-dir` keeps each pool's raw series so a second run does not download again, and a run that stopped part-way resumes from the files already there. A fetch that returns no rows is not cached and is asked again next run, and is listed in the output as "returned no rows" (a pool with no TVL series shows up this way). A fetch that raises is listed as a fetch error with its kind (candles or tvl), the survey then says its selection is not valid, and the script exits with a non-zero status. **To refresh the data, point `--raw-dir` at a new folder or delete the old one**: files are never re-checked, so a second run into the same folder returns the first run's data. Pick a folder outside the repository: the files are provider market data, are read back without any check, and should be treated as trusted-local. The first full run on 2026-12-03 took a few minutes. A re-run will print different numbers, because the data set keeps growing; the tables in this doc are a dated snapshot, not a fixture. `--cache-path` (or the `TS_CACHE_PATH` environment variable) sets the client's own cache folder, which should also be outside the repository. The code needs Python 3.11 or later (`dt.UTC`); the repository's environment uses 3.14. `--tvl-query v2` runs the second TVL query, `--chains` limits it, `--detail top` prints the sweep for the three best pools per asset only. The key is read from the environment and never printed or written. The survey loads only the candidate pairs, six at a time, one chain at a time.

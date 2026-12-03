@@ -68,6 +68,9 @@ class SurveyCriteria:
     min_test_folds: int = 4
     holdout_months: int = 12
     liquidity_floor_usd: float = 20_000_000.0  # plan section 6, item 4
+    # A calendar year is judged on a median over at least this many daily samples; a thinner year fails.
+    # Added after the first review round; applied to the measured data it changes no result (see the doc).
+    min_year_samples: int = 30
     dust_tvl_usd: float = 1_000.0  # a TVL sample below this is a pool that has not launched; it is not used
 
     @property
@@ -248,6 +251,23 @@ def liquidity_by_year(
     return {y: (statistics.median(by_year[y]) if by_year.get(y) else None) for y in range(start.year, last_year + 1)}
 
 
+def samples_by_year(
+    tvl_times: Sequence[dt.datetime],
+    tvl_values: Sequence[float],
+    start: dt.datetime,
+    end: dt.datetime,
+    criteria: SurveyCriteria = CRITERIA,
+) -> Dict[int, int]:
+    """How many daily TVL samples back each calendar year's median inside the window."""
+    stamps, _ = _real_tvl(tvl_times, tvl_values, criteria)
+    counts: Dict[int, int] = defaultdict(int)
+    for t in stamps:
+        if start <= t < end:
+            counts[t.year] += 1
+    last_year = (end - dt.timedelta(microseconds=1)).year
+    return {y: counts.get(y, 0) for y in range(start.year, last_year + 1)}
+
+
 def median_daily_volume_by_year(
     candle_times: Sequence[dt.datetime],
     volumes: Sequence[float],
@@ -284,6 +304,7 @@ class CandidateStats:
     yearly_median_tvl: Mapping[int, Optional[float]]
     yearly_median_volume: Mapping[int, float]
     tvl_dust_samples: int = 0
+    yearly_samples: Mapping[int, int] = field(default_factory=dict)
 
     @property
     def tvl_coverage(self) -> Optional[float]:
@@ -347,6 +368,7 @@ def build_stats(candidate: Candidate, data: SeriesData, criteria: SurveyCriteria
             {},
             {},
             dust,
+            {},
         )
     start, end = window
     months = window_months(start, end)
@@ -368,6 +390,7 @@ def build_stats(candidate: Candidate, data: SeriesData, criteria: SurveyCriteria
         liquidity_by_year(data.tvl_times, data.tvl_values, start, end, criteria),
         median_daily_volume_by_year(candles, data.candle_volumes, start, end),
         dust,
+        samples_by_year(data.tvl_times, data.tvl_values, start, end, criteria),
     )
 
 
@@ -380,13 +403,19 @@ def evaluate(stats: CandidateStats, criteria: SurveyCriteria = CRITERIA) -> Verd
     history_ok = stats.window_months >= need
     if not history_ok:
         reasons.append(f"priced window {stats.window_months:.1f} months, needs {need}")
+    thin = {y for y, n in stats.yearly_samples.items() if n < criteria.min_year_samples}
     failing = tuple(
-        y for y, v in sorted(stats.yearly_median_tvl.items()) if v is None or v < criteria.liquidity_floor_usd
+        y
+        for y, v in sorted(stats.yearly_median_tvl.items())
+        if v is None or v < criteria.liquidity_floor_usd or y in thin
     )
     liquidity_ok = bool(stats.yearly_median_tvl) and not failing
     if not liquidity_ok:
         floor = f"${criteria.liquidity_floor_usd / 1e6:g}M"
-        reasons.append(f"median TVL under {floor} in {', '.join(str(y) for y in failing) or 'every year'}")
+        reasons.append(
+            f"median TVL under {floor}, or under {criteria.min_year_samples} daily samples, in "
+            f"{', '.join(str(y) for y in failing) or 'every year'}"
+        )
     return Verdict(history_ok, liquidity_ok, history_ok and liquidity_ok, failing, tuple(reasons))
 
 
@@ -398,6 +427,10 @@ def rank_key(stats: CandidateStats, verdict: Verdict):
         stats.candidate.kind == "cross",
         -stats.worst_year_tvl,
         -stats.window_months,
+        stats.candidate.chain,
+        stats.candidate.asset,
+        stats.candidate.quote,
+        stats.candidate.fee_bps,  # a number: the string key would sort 30 before 5
         stats.candidate.key,
     )
 
@@ -680,9 +713,16 @@ def format_survey(results: Sequence[Tuple[CandidateStats, Verdict]]) -> str:
 
 
 def format_yearly(s: CandidateStats) -> str:
-    lines = ["| Pool | Year | Median TVL | Median daily volume |", "|---|---|---|---|"]
+    lines = [
+        "| Pool | Year | Median TVL | Daily TVL samples | Median daily volume |",
+        "|---|---|---|---|---|",
+    ]
     for y, v in sorted(s.yearly_median_tvl.items()):
-        lines.append(f"| {s.candidate.name} | {y} | {_m(v)} | {_m(s.yearly_median_volume.get(y))} |")
+        n = s.yearly_samples.get(y)
+        lines.append(
+            f"| {s.candidate.name} | {y} | {_m(v)} | {'n/a' if n is None else n} "
+            f"| {_m(s.yearly_median_volume.get(y))} |"
+        )
     return "\n".join(lines)
 
 
@@ -737,12 +777,40 @@ def fetch_with_fallback(fetch, ids: Sequence[int], batch_size: int = 6):
     return values, errors
 
 
+def cached_fetch(ids: Sequence[int], read_cache, write_cache, fetch_many, batch_size: int = 6):
+    """Read each id from the cache, fetch the rest a few at a time, and cache only what has rows.
+
+    `read_cache(id)` returns a frame or None; a cached frame with no rows counts as a miss, so a transient empty
+    answer is never kept. Returns (values, errors, empty): `errors` are ids whose fetch raised (type name), `empty`
+    are ids whose fetch worked but returned no rows (not cached).
+    """
+    values: Dict[int, object] = {}
+    todo: List[int] = []
+    for pid in ids:
+        cached = read_cache(pid)
+        if cached is not None and len(cached) > 0:
+            values[pid] = cached
+        else:
+            todo.append(pid)
+    fetched, errors = fetch_with_fallback(fetch_many, todo, batch_size)
+    empty: List[int] = []
+    for pid, frame in fetched.items():
+        values[pid] = frame
+        if len(frame) > 0:
+            write_cache(pid, frame)
+        else:
+            empty.append(pid)
+    return values, errors, empty
+
+
 def _load_series(
     client, candidates: Sequence[Candidate], raw_dir: Optional[Path], tvl_query: str = "v1"
-) -> Tuple[Dict[int, SeriesData], Dict[int, str]]:
+) -> Tuple[Dict[int, SeriesData], Dict[int, str], Dict[int, str]]:
     """Fetch 4h candles and daily TVL for the candidates' pairs only, a few at a time. Keeps raw files in `raw_dir`.
 
     `tvl_query` picks the data set's TVL query: "v1" (what the framework's liquidity loader and B03 used) or "v2".
+    Returns (series by pair id, fetch errors by pair id, empty answers by pair id); each of the last two names the
+    kind ("candles" or "tvl") of every failure, joined with "; " when a pool has both.
     """
     import pandas as pd
     from tradingstrategy.timebucket import TimeBucket
@@ -752,48 +820,47 @@ def _load_series(
     end = dt.datetime.now(dt.UTC).replace(tzinfo=None, minute=0, second=0, microsecond=0) + DAY
     query_type = {"v1": OHLCVCandleType.tvl_v1, "v2": OHLCVCandleType.tvl_v2}[tvl_query]
     suffix = "tvl" if tvl_query == "v1" else "tvl2"
-    errors: Dict[int, str] = {}
-    frames: Dict[Tuple[str, int], "pd.DataFrame"] = {}
-
-    def path(kind: str, pid: int) -> Optional[Path]:
-        name = f"{pid}-candles.parquet" if kind == "candles" else f"{pid}-{suffix}.parquet"
-        return raw_dir / name if raw_dir else None
-
-    def fetch(kind: str, ids: List[int]):
-        if kind == "candles":
-            return client.fetch_candles_by_pair_ids(ids, TimeBucket.h4, start, end)
-        return client.fetch_tvl_by_pair_ids(ids, TimeBucket.d1, start, end, query_type=query_type)
-
     columns = {"candles": ["timestamp", "volume"], "tvl": ["timestamp", "close"]}
-    for kind in ("candles", "tvl"):
-        todo: List[int] = []
-        for c in candidates:
-            p = path(kind, c.pair_id)
-            if p is not None and p.exists():
-                frames[(kind, c.pair_id)] = pd.read_parquet(p)
-            else:
-                todo.append(c.pair_id)
+    ids = [c.pair_id for c in candidates]
+    frames: Dict[str, Dict[int, "pd.DataFrame"]] = {}
+    errors: Dict[int, List[str]] = defaultdict(list)
+    empties: Dict[int, List[str]] = defaultdict(list)
 
-        def fetch_split(ids: List[int], kind=kind) -> Dict[int, "pd.DataFrame"]:
-            got = fetch(kind, ids)
+    for kind in ("candles", "tvl"):
+
+        def path(pid: int, kind=kind) -> Optional[Path]:
+            name = f"{pid}-candles.parquet" if kind == "candles" else f"{pid}-{suffix}.parquet"
+            return raw_dir / name if raw_dir else None
+
+        def read_cache(pid: int, path=path):
+            p = path(pid)
+            return pd.read_parquet(p) if p is not None and p.exists() else None
+
+        def write_cache(pid: int, frame, path=path):
+            p = path(pid)
+            if p is not None:
+                raw_dir.mkdir(parents=True, exist_ok=True)
+                frame.to_parquet(p)
+
+        def fetch_many(batch: List[int], kind=kind) -> Dict[int, "pd.DataFrame"]:
+            if kind == "candles":
+                got = client.fetch_candles_by_pair_ids(batch, TimeBucket.h4, start, end)
+            else:
+                got = client.fetch_tvl_by_pair_ids(batch, TimeBucket.d1, start, end, query_type=query_type)
             empty = pd.DataFrame({c: [] for c in columns[kind]})
             return {
                 pid: (got[got.pair_id == pid][columns[kind]].reset_index(drop=True) if len(got) else empty)
-                for pid in ids
+                for pid in batch
             }
 
-        values, errs = fetch_with_fallback(fetch_split, todo)
-        for pid, f in values.items():
-            p = path(kind, pid)
-            if p is not None:
-                raw_dir.mkdir(parents=True, exist_ok=True)
-                f.to_parquet(p)
-            frames[(kind, pid)] = f
-        for pid, name in errs.items():
-            errors[pid] = f"{kind}: {name}"
-            frames[(kind, pid)] = pd.DataFrame({c: [] for c in columns[kind]})
-    out = {c.pair_id: _to_series(frames[("candles", c.pair_id)], frames[("tvl", c.pair_id)]) for c in candidates}
-    return out, errors
+        values, errs, empty_ids = cached_fetch(ids, read_cache, write_cache, fetch_many)
+        for pid in errs:
+            errors[pid].append(f"{kind}: {errs[pid]}")
+        for pid in empty_ids:
+            empties[pid].append(f"{kind}: returned no rows")
+        frames[kind] = {pid: values.get(pid, pd.DataFrame({c: [] for c in columns[kind]})) for pid in ids}
+    out = {pid: _to_series(frames["candles"][pid], frames["tvl"][pid]) for pid in ids}
+    return out, {p: "; ".join(v) for p, v in errors.items()}, {p: "; ".join(v) for p, v in empties.items()}
 
 
 def _to_series(k, t) -> SeriesData:
@@ -859,10 +926,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     results: List[Tuple[CandidateStats, Verdict]] = []
     series: Dict[str, SeriesData] = {}
     errors: Dict[int, str] = {}
+    empty_answers: Dict[int, str] = {}
     for chain_id in chain_ids:  # one chain at a time
         chain_cands = [c for c in candidates if c.chain_id == chain_id]
-        data, errs = _load_series(client, chain_cands, args.raw_dir, args.tvl_query)
+        data, errs, empties = _load_series(client, chain_cands, args.raw_dir, args.tvl_query)
         errors.update(errs)
+        empty_answers.update(empties)
         for c in chain_cands:
             series[c.key] = data[c.pair_id]
             s = build_stats(c, data[c.pair_id])
@@ -870,9 +939,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if not any(series[c.key].candle_times for c in candidates):
         raise SystemExit("No candles were loaded for any pool: check the API key and the network, then run again.")
     print("\n## Survey\n\n" + format_survey(results))
+    by_id = {c.pair_id: c.name for c in candidates}
+    if empty_answers:
+        print(
+            "\nFetches that worked but returned no rows (not cached): "
+            + "; ".join(f"{by_id[p]} [{e}]" for p, e in sorted(empty_answers.items()))
+        )
     if errors:
-        by_id = {c.pair_id: c.name for c in candidates}
-        print("\nLoad errors (treated as no data): " + "; ".join(f"{by_id[p]}: {e}" for p, e in sorted(errors.items())))
+        print(
+            "\nFetch errors (the pool is treated as having no data, so the selection below is not valid): "
+            + "; ".join(f"{by_id[p]} [{e}]" for p, e in sorted(errors.items()))
+        )
 
     tvl_starts = sorted({s.tvl_first for s, _ in results if s.tvl_first is not None})
     print("\n## TVL series start\n")
@@ -927,6 +1004,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 x = max(last, key=lambda y: y.year)
                 share = gas_share_of_round_trip(s.candidate.fee_bps, x.median_tvl, notional, g)
                 print(f"| {s.candidate.name} ({x.year}) | ${g:g} | {_p(x.p_break_even)} | {share * 100:.1f}% |")
+    if errors:
+        raise SystemExit(f"{len(errors)} pool(s) failed to load: the selection above is not valid. Fix and run again.")
 
 
 if __name__ == "__main__":
