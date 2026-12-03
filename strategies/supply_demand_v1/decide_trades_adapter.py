@@ -271,29 +271,14 @@ def create_indicators(
     strategy_universe,
     execution_context
 ):
-    """Create indicators for Supply & Demand V1 strategy
-    
-    The S&D strategy does NOT use traditional indicators like moving averages.
-    Instead, it uses raw OHLC data for zone detection and MTF analysis.
-    
-    This function returns an empty IndicatorSet to satisfy the framework interface.
-    
-    Args:
-        timestamp: Current timestamp
-        parameters: Strategy parameters
-        strategy_universe: Trading universe with candle data
-        execution_context: Execution context
-    
-    Returns:
-        Empty IndicatorSet (S&D uses raw OHLC, not indicators)
+    """Create indicators for Supply & Demand V1 strategy (task B04)
+
+    One per-pair indicator, ``sd_mtf``: the 4h zones, the weekly curve and the daily trend as of
+    each decision time, from closed bars only. See ``framework_indicators.create_indicators``.
     """
     _check_tradeexecutor_available()
-    
-    from tradeexecutor.strategy.pandas_trader.indicator import IndicatorSet
-    
-    # S&D strategy doesn't use indicators - it works directly with OHLC data
-    indicators = IndicatorSet()
-    return indicators
+    from .framework_indicators import create_indicators as _create_indicators
+    return _create_indicators(timestamp, parameters, strategy_universe, execution_context)
 
 
 # Example of how to use this adapter in a notebook:
