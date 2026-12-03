@@ -13,6 +13,11 @@ This directory contains comprehensive documentation for the Trading Strategy AI 
   - Where key implementations live
   - Troubleshooting common issues
 
+### Environment and data
+
+- **[environment.md](./environment.md)** - Reproducible install with the pinned framework, API key rules, Binance host note
+- **[data-coverage.md](./data-coverage.md)** - Date range, candle count and gaps for the DEX and Binance series the supply/demand plan needs (2026-12-03)
+
 ### Repository Structure
 
 - **[REPO_MAP.md](./REPO_MAP.md)** - Complete map of repository structure
