@@ -483,6 +483,7 @@ class RandomRun:
     mean_net_r: Tuple[float, float, float]
     final_equity: Tuple[float, float, float]
     draws: Dict[str, int]
+    mean_gross_r: float = float("nan")
 
 
 def random_entry_run(seed, series: PriceSeries, model: DexCostModel, specs: Sequence[TradeSpec], n_trades: int,
@@ -538,7 +539,8 @@ def random_entry_run(seed, series: PriceSeries, model: DexCostModel, specs: Sequ
         acct = run_account(placed, series, model, m, equity, parameters)
         means.append(acct.mean_net_r)
         finals.append(acct.final_equity)
-    return RandomRun(tuple(placed), tuple(means), tuple(finals), dict(draws))
+    gross = float(np.mean([t.result.gross_r for t in placed])) if placed else float("nan")
+    return RandomRun(tuple(placed), tuple(means), tuple(finals), dict(draws), gross)
 
 
 # ---------------------------------------------------------------------------
@@ -609,6 +611,7 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
     random_mix: Counter = Counter()
     random_draws: Counter = Counter()
     random_exposure = []
+    random_cost_r = []
     for i in range(seeds):
         run = random_entry_run([base_seed, i], series, model, specs, n, parameters, max_draws, equity)
         for key, mean_r, final in zip(MULTIPLIER_KEYS, run.mean_net_r, run.final_equity):
@@ -617,6 +620,7 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
         holds = [p.result.hold / pd.Timedelta(hours=1) for p in run.placed]
         random_holds += holds
         random_exposure.append(_exposure(holds, window_days))
+        random_cost_r.append(run.mean_gross_r - run.mean_net_r[1])
         random_mix.update(p.result.reason for p in run.placed)
         random_draws.update(run.draws)
 
@@ -655,6 +659,8 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
             "mean_net_r": mean_block, "total_return": return_block, "holding_time": holding,
             "exit_mix": {k: v / total_random for k, v in sorted(random_mix.items())},
             "exposure": {"strategy": strat_exposure, "random_mean": float(np.mean(random_exposure))},
+            "cost_r_per_trade_1x": {"strategy": float(np.mean([p.result.gross_r for p in strat_placed]) - strat_mean["1x"]),
+                                    "random_mean": float(np.mean(random_cost_r))},
             "draws": {"trades_placed": total_random, **{k: int(v) for k, v in sorted(random_draws.items())}},
             "passes_p95": bool(strat_mean["1x"] > mean_block["1x"]["p95"]),
         },

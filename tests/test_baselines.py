@@ -551,6 +551,8 @@ def test_compare_reports_every_figure_the_task_asks_for():
     assert set(hold) >= {"strategy_median_hours", "random_median_hours", "ks_distance", "strategy_mean_hours",
                          "random_mean_hours"}
     assert out["random_entry"]["passes_p95"] in (True, False)
+    cost = out["random_entry"]["cost_r_per_trade_1x"]
+    assert cost["strategy"] > 0 and cost["random_mean"] > 0  # the same model charges both sides
     assert out["replay"]["total"] == len(rows)
     assert out["limits"]  # the stated limits travel with the numbers
 
