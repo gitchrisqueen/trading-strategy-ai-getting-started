@@ -138,6 +138,7 @@ def test_active_zone_manager_with_synthetic_candles():
         eq_min_setup_score_bonus=0.0,  # RELAXED: No bonus required
         entry_mode=EntryMode.LIMIT,
         ttl_bars=20,  # RELAXED: Longer TTL
+        entry_proximity_zone_width_mult=10.0,  # RELAXED: proximity trigger (PR #32) would reject every zone at the default 0.5x
         fees_bps=10.0,
         slippage_bps=5.0,
         htf_tf='4h',

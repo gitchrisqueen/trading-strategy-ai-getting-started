@@ -9,6 +9,8 @@ Tests cover:
 - Exit reason normalization (strings not dicts)
 """
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from strategies.supply_demand_v1.strategy import (
     SupplyDemandParameters,
@@ -288,6 +290,14 @@ class TestIntrabarExitDetection:
         assert exit_reason == "TARGET", "Target should win when configured"
 
 
+def _with_timestamps(candles):
+    """Give each candle a UTC hourly timestamp (the MTF runner maps timeframes by timestamp)."""
+    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    for i, candle in enumerate(candles):
+        candle['timestamp'] = start + timedelta(hours=i)
+    return candles
+
+
 class TestLifecycleSimulation:
     """Test complete lifecycle: fill on bar N, exit on bar N+K"""
     
@@ -322,7 +332,10 @@ class TestLifecycleSimulation:
             candles.append({'open': 110, 'high': 115, 'low': 109, 'close': 112, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
         
         # Candles 121-125: Return to zone and fill
-        candles.append({'open': 112, 'high': 112, 'low': 100, 'close': 101, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})  # Fill at 101
+        # The entry proximity trigger (PR #32) places the order only when a bar closes within
+        # 0.5x zone width of the proximal line, so approach the zone before touching it.
+        candles.append({'open': 112, 'high': 112, 'low': 100.4, 'close': 100.4, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
+        candles.append({'open': 100.4, 'high': 101, 'low': 100, 'close': 101, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})  # Fill at 101
         
         # Candles 126-130: Hold position (no exit yet)
         for i in range(5):
@@ -332,9 +345,11 @@ class TestLifecycleSimulation:
         # Entry ~101, Stop ~99, Risk ~2, Target ~107 (2R minimum)
         candles.append({'open': 103, 'high': 110, 'low': 103, 'close': 108, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})  # Target hit
         
-        trades, zones, final_capital, equity_curve = execute_backtest_for_symbol(
+        # execute_backtest_for_symbol takes candles per timeframe and returns
+        # (trades, zones, orders, final_capital, equity_curve, funnel).
+        trades, zones, orders, final_capital, equity_curve, funnel = execute_backtest_for_symbol(
             'TEST/USDT',
-            candles,
+            {'ltf': _with_timestamps(candles), 'itf': candles, 'htf': candles},
             params,
             10000.0
         )
@@ -382,7 +397,10 @@ class TestLifecycleSimulation:
             candles.append({'open': 110, 'high': 115, 'low': 109, 'close': 112, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
         
         # Return and fill
-        candles.append({'open': 112, 'high': 112, 'low': 100, 'close': 101, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
+        # The entry proximity trigger (PR #32) places the order only when a bar closes within
+        # 0.5x zone width of the proximal line, so approach the zone before touching it.
+        candles.append({'open': 112, 'high': 112, 'low': 100.4, 'close': 100.4, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
+        candles.append({'open': 100.4, 'high': 101, 'low': 100, 'close': 101, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
         
         # Hold for a few bars
         for i in range(3):
@@ -391,9 +409,11 @@ class TestLifecycleSimulation:
         # Hit stop (should be around 99 with buffer)
         candles.append({'open': 100, 'high': 100, 'low': 95, 'close': 96, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
         
-        trades, zones, final_capital, equity_curve = execute_backtest_for_symbol(
+        # execute_backtest_for_symbol takes candles per timeframe and returns
+        # (trades, zones, orders, final_capital, equity_curve, funnel).
+        trades, zones, orders, final_capital, equity_curve, funnel = execute_backtest_for_symbol(
             'TEST/USDT',
-            candles,
+            {'ltf': _with_timestamps(candles), 'itf': candles, 'htf': candles},
             params,
             10000.0
         )
@@ -436,15 +456,21 @@ class TestLifecycleSimulation:
             candles.append({'open': 110, 'high': 115, 'low': 109, 'close': 112, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
         
         # Return and fill
-        candles.append({'open': 112, 'high': 112, 'low': 100, 'close': 101, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
+        # The entry proximity trigger (PR #32) places the order only when a bar closes within
+        # 0.5x zone width of the proximal line, so approach the zone before touching it.
+        candles.append({'open': 112, 'high': 112, 'low': 100.4, 'close': 100.4, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
+        candles.append({'open': 100.4, 'high': 101, 'low': 100, 'close': 101, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
         
-        # Hold position to end (neither stop nor target hit)
+        # Hold position to end (neither stop nor target hit). Entry is at the 100 proximal
+        # line, so the 2R target sits above 104 and the stop below 99.
         for i in range(10):
-            candles.append({'open': 101, 'high': 104, 'low': 100, 'close': 102, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
+            candles.append({'open': 101, 'high': 103, 'low': 100, 'close': 102, 'volume': 1000, 'timestamp': None, 'symbol': 'TEST/USDT'})
         
-        trades, zones, final_capital, equity_curve = execute_backtest_for_symbol(
+        # execute_backtest_for_symbol takes candles per timeframe and returns
+        # (trades, zones, orders, final_capital, equity_curve, funnel).
+        trades, zones, orders, final_capital, equity_curve, funnel = execute_backtest_for_symbol(
             'TEST/USDT',
-            candles,
+            {'ltf': _with_timestamps(candles), 'itf': candles, 'htf': candles},
             params,
             10000.0
         )

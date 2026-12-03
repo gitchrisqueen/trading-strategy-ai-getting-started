@@ -242,13 +242,15 @@ class TestRunnerWithHistoricalData:
         with tempfile.TemporaryDirectory() as tmpdir:
             data_dir = Path(tmpdir)
             
-            # Generate sample historical data
-            generate_sample_historical_data(
-                data_dir,
-                ['TESTUSDT'],
-                timeframe='15m',
-                num_candles=500,
-            )
+            # Generate sample historical data for every timeframe the MTF runner loads
+            # (LTF 15m, ITF 1h, HTF 4h)
+            for timeframe in ('15m', '1h', '4h'):
+                generate_sample_historical_data(
+                    data_dir,
+                    ['TESTUSDT'],
+                    timeframe=timeframe,
+                    num_candles=500,
+                )
             
             config = minimal_config_base.copy()
             config['data_source'] = 'historical'
@@ -278,10 +280,10 @@ class TestRunnerWithHistoricalData:
                 symbol_prov = result.run_manifest['symbol_data_provenance']['TESTUSDT']
                 assert 'first_timestamp' in symbol_prov
                 assert 'last_timestamp' in symbol_prov
-                assert 'candle_count' in symbol_prov
-                assert symbol_prov['candle_count'] > 0
-                assert 'checksum' in symbol_prov
-                assert len(symbol_prov['checksum']) == 32  # MD5 hash
+                assert 'candle_count_ltf' in symbol_prov
+                assert symbol_prov['candle_count_ltf'] > 0
+                assert 'checksum_ltf' in symbol_prov
+                assert len(symbol_prov['checksum_ltf']) == 32  # MD5 hash
                 
             finally:
                 Path(config_path).unlink(missing_ok=True)

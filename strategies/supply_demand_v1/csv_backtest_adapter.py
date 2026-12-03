@@ -733,6 +733,17 @@ def generate_synthetic_candles_mtf(
     }
 
 
+def _stable_symbol_seed(symbol: str, base_seed: int) -> int:
+    """Derive a per-symbol RNG seed that is identical in every process.
+
+    The built-in hash() of a str is salted per process (PYTHONHASHSEED), so a
+    parallel worker would generate different synthetic candles than the serial
+    run for the same config seed.
+    """
+    digest = hashlib.sha256(f"{symbol}{base_seed}".encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big") % (2**31)
+
+
 def load_candles_from_config(
     symbol: str,
     config: Dict[str, Any],
@@ -759,7 +770,7 @@ def load_candles_from_config(
         # Generate synthetic candles
         base_seed = config['data_generation']['seed']
         if base_seed is not None:
-            symbol_seed = hash(symbol + str(base_seed)) % (2**31)
+            symbol_seed = _stable_symbol_seed(symbol, base_seed)
         else:
             symbol_seed = None
         
@@ -885,15 +896,19 @@ def load_candles_from_config(
 def load_candles_mtf_from_config(
     symbol: str,
     config: Dict[str, Any],
-) -> Dict[str, List[Dict[str, Any]]]:
+    return_metadata: bool = False,
+) -> Any:
     """Load candles for all timeframes (HTF, ITF, LTF) based on config
     
     Args:
         symbol: Trading symbol
         config: Experiment configuration with 'timeframes' section
+        return_metadata: If True, also return the LTF window metadata
+            (available_*/used_* timestamps and counts) used for window provenance
     
     Returns:
-        Dict with keys 'ltf', 'itf', 'htf' containing candle lists
+        If return_metadata=False: Dict with keys 'ltf', 'itf', 'htf' containing candle lists
+        If return_metadata=True: Tuple of (that dict, LTF window metadata dict)
     
     Raises:
         HistoricalDataError: If historical data requested but unavailable
@@ -918,7 +933,7 @@ def load_candles_mtf_from_config(
         # Generate synthetic candles for all timeframes
         base_seed = config['data_generation']['seed']
         if base_seed is not None:
-            symbol_seed = hash(symbol + str(base_seed)) % (2**31)
+            symbol_seed = _stable_symbol_seed(symbol, base_seed)
         else:
             symbol_seed = None
         
@@ -935,6 +950,18 @@ def load_candles_mtf_from_config(
             volatility=config['data_generation']['volatility'],
             seed=symbol_seed
         )
+        
+        if return_metadata:
+            ltf_synth = candles_mtf['ltf']
+            metadata = {
+                'available_count': len(ltf_synth),
+                'used_count': len(ltf_synth),
+                'available_first_ts': ltf_synth[0]['timestamp'].isoformat() if ltf_synth else None,
+                'available_last_ts': ltf_synth[-1]['timestamp'].isoformat() if ltf_synth else None,
+                'used_first_ts': ltf_synth[0]['timestamp'].isoformat() if ltf_synth else None,
+                'used_last_ts': ltf_synth[-1]['timestamp'].isoformat() if ltf_synth else None,
+            }
+            return candles_mtf, metadata
         
         return candles_mtf
     
@@ -980,7 +1007,7 @@ def load_candles_mtf_from_config(
         
         # Load candles for each timeframe
         try:
-            ltf_candles = load_historical_candles(
+            ltf_candles, ltf_metadata = load_historical_candles(
                 symbol=symbol,
                 timeframe=ltf_tf,
                 start_date=start_date,
@@ -988,7 +1015,7 @@ def load_candles_mtf_from_config(
                 data_dir=data_dir,
                 exchange=exchange,
                 market_type=market_type,
-                return_metadata=False
+                return_metadata=True
             )
             
             itf_candles = load_historical_candles(
@@ -1013,11 +1040,14 @@ def load_candles_mtf_from_config(
                 return_metadata=False
             )
             
-            return {
+            candles_mtf = {
                 'ltf': ltf_candles,
                 'itf': itf_candles,
                 'htf': htf_candles,
             }
+            if return_metadata:
+                return candles_mtf, ltf_metadata
+            return candles_mtf
         
         except HistoricalDataError as e:
             raise HistoricalDataError(
@@ -2200,7 +2230,9 @@ def run_symbol_backtest(
     """
     try:
         # Load candles for all timeframes (HTF, ITF, LTF)
-        candles_by_tf = load_candles_mtf_from_config(symbol, config)
+        candles_by_tf, window_metadata = load_candles_mtf_from_config(
+            symbol, config, return_metadata=True
+        )
         ltf_candles = candles_by_tf['ltf']
         
         # Execute backtest with MTF data
@@ -2231,6 +2263,11 @@ def run_symbol_backtest(
             # For synthetic data, used window equals available window
             'used_first_ts': ltf_candles[0]['timestamp'].isoformat() if ltf_candles else None,
             'used_last_ts': ltf_candles[-1]['timestamp'].isoformat() if ltf_candles else None,
+            # Window provenance: what the LTF source offered versus what the run used
+            'available_first_ts': window_metadata.get('available_first_ts'),
+            'available_last_ts': window_metadata.get('available_last_ts'),
+            'available_count': window_metadata.get('available_count'),
+            'used_count': window_metadata.get('used_count'),
         }
         
         # Calculate metrics
