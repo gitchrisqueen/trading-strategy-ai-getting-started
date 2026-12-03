@@ -181,3 +181,12 @@ One issue and one PR per task. A task starts when the tasks it depends on are me
 | B10 | #53 | Only if B8 passes and the owner decides: live readiness. | B8 |
 
 Further variants may be added from a separate research pass. Any new variant goes through the same B5 to B8 harness and the same go/no-go gate.
+
+## 10. Amendment, 2026-12-03: which pools carry V1 (task B03b)
+
+This section amends sections 4 and 6 and leaves the earlier text as it was. Evidence: the cost model ([PR #62](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/pull/62)) and the venue survey ([PR #65](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/pull/65)); the universe itself is in [dex-universe.md](../dex-universe.md). It was written before any V1 result existed, and no strategy result is reported in it.
+
+- **V1 is tested on the native-USDC WETH/USDC 0.05% pool on Arbitrum** (pool contract `0xC6962004f452bE9203591991D15f6b388e09E8D0`). Signals come from Binance spot ETHUSDT, as section 4 says. The pools the plan first named were the bridged-USDC (USDC.e) pools, whose median TVL fell to $0.68M in 2026 (WETH) and $0.10M (WBTC); the data set also holds the native-USDC pool, which an earlier lookup by symbol missed.
+- **WBTC is dropped from the DEX track.** No Uniswap v3 pool for BTC in the data set meets the plan's own liquidity floor and history criteria: not among the pools of 0.05% or less with a dollar stablecoin on one side (dex-universe.md), and not in any fee tier the venue survey covered. This holds under both TVL queries, on Arbitrum, Base and Ethereum mainnet.
+- **Any further pair for the 100-trade gate (section 6, item 4) comes only from the universe file this task commits**, `strategies/supply_demand_v1/dex_universe.json`, which was fixed from liquidity alone. That file holds one pool, the one above, so there is no pair to add. The pools section 6 names as sources do not qualify: Base WETH/USDC 0.05% has a worst-year median TVL of $86k, and Ethereum mainnet WETH/USDC 0.05% fails the history criterion because the data set's mainnet TVL series is too short under one query and too sparse under the other (see dex-universe.md). A pair is added later only by a new dated amendment that applies the same criteria and is written before any result for that pair exists.
+- **The 100-trade gate is unchanged.** If WETH alone does not reach 100 out-of-sample trades, the answer is that the gate was not reached, not a lower gate.

@@ -173,6 +173,10 @@ class SeriesData:
     candle_volumes: Sequence[float]
     tvl_times: Sequence[dt.datetime]
     tvl_values: Sequence[float]
+    # The candles' `close` and `exchange_rate` columns, row for row with `candle_times`. The universe survey (B03b)
+    # reads them to tell a dollar stablecoin from an asset; the venue survey does not use them.
+    candle_closes: Sequence[float] = ()
+    candle_rates: Sequence[float] = ()
 
 
 @dataclass(frozen=True)
@@ -821,7 +825,8 @@ def _load_series(
     end = dt.datetime.now(dt.UTC).replace(tzinfo=None, minute=0, second=0, microsecond=0) + DAY
     query_type = {"v1": OHLCVCandleType.tvl_v1, "v2": OHLCVCandleType.tvl_v2}[tvl_query]
     suffix = "tvl" if tvl_query == "v1" else "tvl2"
-    columns = {"candles": ["timestamp", "volume"], "tvl": ["timestamp", "close"]}
+    columns = {"candles": ["timestamp", "volume", "close", "exchange_rate"], "tvl": ["timestamp", "close"]}
+    required = {"candles": ["timestamp", "volume"], "tvl": ["timestamp", "close"]}
     ids = [c.pair_id for c in candidates]
     frames: Dict[str, Dict[int, "pd.DataFrame"]] = {}
     errors: Dict[int, List[str]] = defaultdict(list)
@@ -833,9 +838,14 @@ def _load_series(
             name = f"{pid}-candles.parquet" if kind == "candles" else f"{pid}-{suffix}.parquet"
             return raw_dir / name if raw_dir else None
 
-        def read_cache(pid: int, path=path):
+        def read_cache(pid: int, path=path, kind=kind):
             p = path(pid)
-            return pd.read_parquet(p) if p is not None and p.exists() else None
+            if p is None or not p.exists():
+                return None
+            frame = pd.read_parquet(p)
+            # a file must hold the columns the venue survey reads; the price columns the universe survey reads are
+            # optional, so a cache from the first survey still loads (its peg test then has no prices: unknown)
+            return frame if set(required[kind]) <= set(frame.columns) else None
 
         def write_cache(pid: int, frame, path=path):
             p = path(pid)
@@ -871,15 +881,18 @@ def _to_series(k, t) -> SeriesData:
         k = k.sort_values("timestamp")
         ct = [x.to_pydatetime() for x in pd.to_datetime(k["timestamp"])]
         cv = [float(v) for v in k["volume"]]
+        has_prices = "close" in k.columns and "exchange_rate" in k.columns
+        cc = [float(v) for v in k["close"]] if has_prices else []
+        cr = [float(v) for v in k["exchange_rate"]] if has_prices else []
     else:
-        ct, cv = [], []
+        ct, cv, cc, cr = [], [], [], []
     if len(t):
         t = t.sort_values("timestamp")
         tt = [x.to_pydatetime() for x in pd.to_datetime(t["timestamp"])]
         tv = [float(v) for v in t["close"]]
     else:
         tt, tv = [], []
-    return SeriesData(ct, cv, tt, tv)
+    return SeriesData(ct, cv, tt, tv, cc, cr)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
