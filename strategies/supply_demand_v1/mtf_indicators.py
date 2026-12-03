@@ -51,6 +51,7 @@ from .strategy_core import (
     curve_location,
     detect_zones_dbr_rbd,
     find_active_zones,
+    find_confirmed_pivots,
     find_nearest_fresh_demand_below,
     find_nearest_fresh_supply_above,
     trend_direction_itf,
@@ -276,6 +277,9 @@ class MtfSnapshot:
     curve_demand: Optional[Zone]
     trend_idx: int
     trend: TrendDirection
+    # True when a bar the curve or the trend read was built from partial data (task B05)
+    curve_partial: bool = False
+    trend_partial: bool = False
 
     def demand_zones(self) -> List[Zone]:
         return [z for z in self.zones if z.zone_type == ZoneType.DEMAND]
@@ -323,6 +327,51 @@ class MtfIndicators:
 
         self._curve_cache: Dict[int, List[Zone]] = {}
         self._trend_cache: Dict[int, TrendDirection] = {}
+        self._trend_partial_cache: Dict[int, bool] = {}
+        # Running count of incomplete bars per series, for the partial-data flags (task B05)
+        self._incomplete = {
+            name: np.concatenate([[0], np.cumsum(~bars["complete"].to_numpy(dtype=bool))])
+            for name, bars in (("zones", self.zone_bars), ("trend", self.trend_bars), ("curve", self.curve_bars))
+        }
+
+    # -- partial-data flags (task B05) ------------------------------------------
+
+    def partial(self, series: str, first: int, last: int) -> bool:
+        """True when a bar from ``first`` to ``last`` (positions, inclusive) of a series is incomplete.
+
+        ``series`` is "zones", "trend" or "curve". A bar is incomplete when some of its base
+        candles are missing (``resample_bars``). An empty range is not partial.
+        """
+        counts = self._incomplete[series]
+        first = max(first, 0)
+        if last < first:
+            return False
+        return bool(counts[last + 1] - counts[first] > 0)
+
+    def zone_partial(self, zone: Zone, series: str = "zones") -> bool:
+        """True when a bar the zone was built from or counted visits on (leg-in to ``as_of_idx``) is incomplete."""
+        first = zone.legin_start_idx if zone.legin_start_idx >= 0 else zone.base_start_idx
+        return self.partial(series, first, zone.as_of_idx)
+
+    def trend_partial(self, trend_idx: int) -> bool:
+        """True when a daily bar the trend read is incomplete.
+
+        The trend reads the bars from the older of its two confirmed pivot highs and lows, less
+        ``pivot_len`` bars to the left, and the last ``atr_period`` bars for the tolerance, up to
+        ``trend_idx``. Conservative reading: every bar from the earliest of those to ``trend_idx``.
+        """
+        if trend_idx < 0:
+            return False
+        if trend_idx not in self._trend_partial_cache:
+            self._trend_partial_cache[trend_idx] = self._trend_partial(trend_idx)
+        return self._trend_partial_cache[trend_idx]
+
+    def _trend_partial(self, trend_idx: int) -> bool:
+        p = self.parameters
+        highs = find_confirmed_pivots(self._trend_candles, p.pivot_len, 2, "high", trend_idx)
+        lows = find_confirmed_pivots(self._trend_candles, p.pivot_len, 2, "low", trend_idx)
+        first = min(highs + lows + [trend_idx - p.atr_period + 1]) - p.pivot_len
+        return self.partial("trend", first, trend_idx)
 
     # -- closed-bar lookups --------------------------------------------------
 
@@ -378,6 +427,7 @@ class MtfIndicators:
             demand = find_nearest_fresh_demand_below(price, weekly)
             curve = curve_location(price, supply, demand)
 
+        curve_partial = any(self.zone_partial(z, "curve") for z in (supply, demand) if z is not None)
         trend_idx = self._last_closed(self.trend_bars, decision_time)
         return MtfSnapshot(
             decision_time=decision_time,
@@ -391,6 +441,8 @@ class MtfIndicators:
             curve_demand=demand,
             trend_idx=trend_idx,
             trend=self.trend_at_idx(trend_idx),
+            curve_partial=curve_partial,
+            trend_partial=self.trend_partial(trend_idx),
         )
 
     def decision_times(self, start=None, end=None) -> pd.DatetimeIndex:

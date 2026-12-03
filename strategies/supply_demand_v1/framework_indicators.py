@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from .mtf_indicators import TIMEFRAMES, MtfIndicators, MtfSnapshot
-from .strategy_core import SupplyDemandParameters, Zone
+from .strategy_core import SupplyDemandParameters, Zone, average_true_range
 from .types import DistalSpan, ZoneType
 
 INDICATOR_NAME = "sd_mtf"
@@ -76,10 +76,14 @@ def _parameters(values: Dict[str, Any]) -> SupplyDemandParameters:
     return SupplyDemandParameters(**values)
 
 
-def zones_to_json(zones: List[Zone], base_index: pd.DatetimeIndex) -> str:
-    """Zones as a JSON list; indexes become zone-bar open times (ISO strings)."""
+def zones_to_json(zones: List[Zone], base_index: pd.DatetimeIndex, partial: Optional[List[bool]] = None) -> str:
+    """Zones as a JSON list; indexes become zone-bar open times (ISO strings).
+
+    ``partial`` (one flag per zone, task B05) adds a ``partial`` field: True when a bar the zone
+    rests on was built from partial data (``MtfIndicators.zone_partial``).
+    """
     rows = []
-    for zone in zones:
+    for i, zone in enumerate(zones):
         row = {}
         for name in ZONE_FIELDS:
             value = getattr(zone, name)
@@ -89,6 +93,8 @@ def zones_to_json(zones: List[Zone], base_index: pd.DatetimeIndex) -> str:
                 value = base_index[value].isoformat()
             row[name] = value
         row["as_of_bar"] = base_index[zone.as_of_idx].isoformat()
+        if partial is not None:
+            row["partial"] = bool(partial[i])
         rows.append(row)
     return json.dumps(rows, separators=(",", ":"))
 
@@ -101,13 +107,36 @@ def zones_from_json(text: Optional[str]) -> List[dict]:
 
 
 # Columns of the indicator rows that are numbers; missing values are NaN.
-FLOAT_COLUMNS = ("price", "curve_supply_proximal", "curve_demand_proximal")
+FLOAT_COLUMNS = ("price", "curve_supply_proximal", "curve_demand_proximal", "atr",
+                 "bar_open", "bar_high", "bar_low", "bar_close", "prev_bar_close")
+
+
+def _bar_columns(snap: MtfSnapshot, ind: MtfIndicators) -> Dict[str, Any]:
+    """The last closed zone bar, the one before it and ATR as of it (task B05: confirmation and stop)."""
+    nan = float("nan")
+    i = snap.zone_idx
+    if i < 0:
+        return {"bar_time": None, "bar_open": nan, "bar_high": nan, "bar_low": nan, "bar_close": nan,
+                "prev_bar_close": nan, "atr": nan}
+    bars = ind.zone_bars
+    return {
+        "bar_time": bars.index[i].isoformat(),
+        "bar_open": float(bars["open"].iloc[i]),
+        "bar_high": float(bars["high"].iloc[i]),
+        "bar_low": float(bars["low"].iloc[i]),
+        "bar_close": float(bars["close"].iloc[i]),
+        "prev_bar_close": float(bars["close"].iloc[i - 1]) if i >= 1 else nan,
+        "atr": average_true_range(ind.zone_timeline.candles, i, ind.parameters.atr_period),
+    }
 
 
 def _row(snap: MtfSnapshot, ind: MtfIndicators) -> Dict[str, Any]:
     fresh_demand = [z for z in snap.demand_zones() if z.freshness_touches == 0]
     fresh_supply = [z for z in snap.supply_zones() if z.freshness_touches == 0]
     return {
+        **_bar_columns(snap, ind),
+        "curve_partial": bool(snap.curve_partial),
+        "trend_partial": bool(snap.trend_partial),
         "price": snap.price,
         "curve": snap.curve.value,
         "trend": snap.trend.value,
@@ -117,7 +146,7 @@ def _row(snap: MtfSnapshot, ind: MtfIndicators) -> Dict[str, Any]:
         "supply_zones": len(snap.supply_zones()),
         "fresh_demand_zones": len(fresh_demand),
         "fresh_supply_zones": len(fresh_supply),
-        "zones": zones_to_json(snap.zones, ind.zone_bars.index),
+        "zones": zones_to_json(snap.zones, ind.zone_bars.index, [ind.zone_partial(z) for z in snap.zones]),
     }
 
 
