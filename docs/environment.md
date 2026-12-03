@@ -58,33 +58,30 @@ the data; later runs use the cache (`TS_CACHE_PATH` sets where).
 
 ### Other dependencies of this repository
 
-The uv environment above holds the framework and what it needs, not the other packages in `pyproject.toml`. Do not run `poetry install` into it: Poetry's lock no
-longer contains the framework, so it would manage a different set of packages. The repository's helper scripts (`jupyter-execute-agent`,
-`notebook-static-server`) need both the framework and those other packages (for example `nbclient ^0.10`, while the framework environment holds 0.11.0).
-The way to add the other packages to the uv environment is:
-
-```shell
-uv pip install --python .venv/bin/python -e .
-```
-
-This was only dry-run on 2026-12-03: it resolved with one change to the framework environment (nbclient 0.11.0 to 0.10.4) and would add lightgbm and torch-geometric.
-It was not installed, and the helper scripts were not run against it. Treat it as untested until you have run them.
+This change covers the framework only. The other packages in `pyproject.toml` (lightgbm, torch-geometric, and `nbclient ^0.10` for the helper scripts
+`jupyter-execute-agent` and `notebook-static-server`) are installed by `poetry install`, which gives a separate environment without the framework (the lock
+no longer contains it). Those two helper scripts need both sets of packages, and no environment holding both has been built or tested here, so they are
+not covered by this change. For information only: a dry run on 2026-12-03 of `uv pip install -e .` into the framework environment resolved with one
+change to it (nbclient 0.11.0 to 0.10.4) and would add lightgbm and torch-geometric. Nothing was installed.
 
 ## Roll back this change
 
-The previous setup was a path dependency on a sibling `../trade-executor` checkout, listed in `pyproject.toml` and `poetry.lock` (the lock recorded
-`trade-executor` version 0.3.2, the version the pinned commit also declares). To go back to it, revert the squash-merge commit of the pull request that
-introduced `requirements-framework.txt`. The revert restores the old `pyproject.toml` and `poetry.lock`, so no `poetry lock` is needed:
+The previous setup was a path dependency on a sibling `../trade-executor` checkout, listed in `pyproject.toml` and `poetry.lock`. The old lock recorded only
+`trade-executor` version 0.3.2 and that path, no commit. The pinned commit declares the same version string, so it is a valid checkout for the old setup.
+To go back, revert the commit that added `requirements-framework.txt` (find it with the first command). The revert restores the old `pyproject.toml` and
+`poetry.lock`, so no `poetry lock` is needed:
 
 ```shell
-git revert <squash merge commit sha>
+git log --oneline --diff-filter=A -- requirements-framework.txt     # the squash-merge commit of the pull request
+git revert <sha from the line above>
 git clone --recursive https://github.com/tradingstrategy-ai/trade-executor.git ../trade-executor
 git -C ../trade-executor checkout 28a607a061d3b50c14eecd31ccfa37cbf7442805
 git -C ../trade-executor submodule update --init --recursive
 poetry install
 ```
 
-The rollback commands were not run as part of this change; they follow the old README. Do not run `poetry lock` against the pinned git commit: it fails with
+The rollback commands were not run as part of this change; they follow the old README. Only if you later change the sibling checkout's version and need a new
+lock, run `poetry lock` and then `poetry install` (not tried here). Never run `poetry lock` against the pinned git commit: it fails with
 `Source ... does not appear to be a Python project` (Poetry 2.4.1, 2026-12-03), which is why the lock was changed in the first place. To stay on the
 pin and move it instead, change the commit in `requirements-framework.txt`, delete `.venv` and run the install steps again. If the pinned upstream commit
 ever disappears, install any commit that declares `Python >=3.11,<3.15` the same way.
