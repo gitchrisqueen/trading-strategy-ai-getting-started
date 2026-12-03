@@ -44,8 +44,7 @@ The framework brings Jupyter, pandas and the data client. Start Jupyter from the
 ### Run the data smoke notebook without a browser
 
 Run from the repository root. The key goes in the environment, never in a file; use your own way of supplying it (a shell prompt that does not
-save history, or a secrets manager's run command) in place of the placeholder. `--output-dir` keeps the committed notebook unchanged; without it
-`nbconvert` would write the new outputs into a copy named like the input.
+save history, or a secrets manager's run command) in place of the placeholder. `--output-dir` writes the executed copy there and leaves the committed notebook unchanged. Without `--output-dir`, `nbconvert` writes the executed copy beside the input (the committed notebook itself is only overwritten if you add `--inplace`). The coverage numbers drift as new candles arrive, so a later run prints slightly different counts and end dates than `docs/data-coverage.md`.
 
 ```shell
 TRADING_STRATEGY_API_KEY=<your key> \
@@ -59,52 +58,33 @@ the data; later runs use the cache (`TS_CACHE_PATH` sets where).
 
 ### Other dependencies of this repository
 
-`poetry install` and the uv environment above are two separate routes. Do not run `poetry install` into the uv environment. The repository's own helper
-scripts (`jupyter-execute-agent`, `notebook-static-server`) need both the framework and the packages in `pyproject.toml`
-(for example `nbclient ^0.10`, which the framework environment holds at 0.11.0). To add them to the uv environment:
+The uv environment above holds the framework and what it needs, not the other packages in `pyproject.toml`. Do not run `poetry install` into it: Poetry's lock no
+longer contains the framework, so it would manage a different set of packages. The repository's helper scripts (`jupyter-execute-agent`,
+`notebook-static-server`) need both the framework and those other packages (for example `nbclient ^0.10`, while the framework environment holds 0.11.0).
+The way to add the other packages to the uv environment is:
 
 ```shell
 uv pip install --python .venv/bin/python -e .
 ```
 
-A dry run of that command on 2026-12-03 resolved with one change to the framework environment (nbclient 0.11.0 to 0.10.4) and added lightgbm and torch-geometric.
-It was only a dry run: those two helper scripts were not run against it.
+This was only dry-run on 2026-12-03: it resolved with one change to the framework environment (nbclient 0.11.0 to 0.10.4) and would add lightgbm and torch-geometric.
+It was not installed, and the helper scripts were not run against it. Treat it as untested until you have run them.
 
 ## Roll back this change
 
-The previous setup was a path dependency on a sibling `../trade-executor` checkout, listed in `pyproject.toml` and `poetry.lock`.
-To go back to it, revert the merge commit of the pull request that introduced `requirements-framework.txt`:
+The previous setup was a path dependency on a sibling `../trade-executor` checkout, listed in `pyproject.toml` and `poetry.lock` (the lock recorded
+`trade-executor` version 0.3.2, the version the pinned commit also declares). To go back to it, revert the squash-merge commit of the pull request that
+introduced `requirements-framework.txt`. The revert restores the old `pyproject.toml` and `poetry.lock`, so no `poetry lock` is needed:
 
 ```shell
 git revert <squash merge commit sha>
 git clone --recursive https://github.com/tradingstrategy-ai/trade-executor.git ../trade-executor
+git -C ../trade-executor checkout 28a607a061d3b50c14eecd31ccfa37cbf7442805
+git -C ../trade-executor submodule update --init --recursive
 poetry install
 ```
 
-The revert restores the old `pyproject.toml` and `poetry.lock`. To stay on the pin and move it instead, change the commit in `requirements-framework.txt`
-and rebuild the virtual environment from scratch (`rm -r .venv` and the install steps above). If the pinned upstream commit ever disappears, install any
-commit that declares `Python >=3.11,<3.15` the same way.
-
-## Trading Strategy API key
-
-Notebooks that download data read the key from the `TRADING_STRATEGY_API_KEY` environment variable. Get a free key at
-https://tradingstrategy.ai/trading-view/api. Rules:
-
-- Pass the key in the environment only. Never write it into a notebook cell, a `.env` file inside the repo or a settings file.
-- The client can cache the key in `~/.tradingstrategy/settings.json`. The notebooks create the client with `settings_path=None`, which turns that off.
-- `TS_CACHE_PATH` (optional) moves the downloaded-data cache.
-
-## Binance data
-
-The framework's Binance loader calls `https://api.binance.com`, which answers HTTP 451 from some regions. The framework reads `BASE_BINANCE_API_URL`
-once, when it is imported. Where the default host refuses you, start Jupyter with
-`BASE_BINANCE_API_URL=https://data-api.binance.vision`, Binance's public market-data host.
-
-## Tests that need no framework or key
-
-```shell
-pip install -r .github/unit-test-requirements.txt
-python -m pytest tests -q --ignore=tests/test_notebooks.py --ignore=tests/test_jupyter_execute_agent.py --ignore=tests/test_notebook_static_server.py
-```
-
-This is what the `unit-tests` CI check runs.
+The rollback commands were not run as part of this change; they follow the old README. Do not run `poetry lock` against the pinned git commit: it fails with
+`Source ... does not appear to be a Python project` (Poetry 2.4.1, 2026-12-03), which is why the lock was changed in the first place. To stay on the
+pin and move it instead, change the commit in `requirements-framework.txt`, delete `.venv` and run the install steps again. If the pinned upstream commit
+ever disappears, install any commit that declares `Python >=3.11,<3.15` the same way.
