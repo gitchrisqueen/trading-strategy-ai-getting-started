@@ -528,3 +528,12 @@ def test_without_a_baseline_runner_each_fold_and_the_pooled_span_get_the_baselin
     assert asked == [folds[0].test, folds[1].test, pooled] * 3  # three series: selected, limit, confirmation
     assert all(s == 1000 and base == 49 for _, s, base in seen)
     assert result["series"]["limit"]["pooled"]["baselines"] == {"status": "recorded"}
+
+
+def test_the_command_refuses_loaded_data_at_or_after_the_window_it_was_loaded_for():
+    from strategies.supply_demand_v1 import run_walk_forward as cli
+
+    cli._before(pd.date_range("2024-03-01", "2024-03-10 23:45", freq="15min"), T("2024-03-11"), "15m candles")
+    with pytest.raises(SystemExit, match="window end"):
+        cli._before(pd.date_range("2024-03-01", "2024-03-11", freq="15min"), T("2024-03-11"), "15m candles")
+    assert cli.LOAD_MARGIN == pd.Timedelta(seconds=1)

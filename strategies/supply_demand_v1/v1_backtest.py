@@ -141,11 +141,14 @@ def pool_fee_bps(client, address: str) -> Tuple[float, int]:
     return float(row.iloc[0]["fee"]), int(row.iloc[0]["pair_id"])
 
 
-def load_universe(client, pools: Sequence[V1Pool], start: pd.Timestamp, end: pd.Timestamp):
+def load_universe(client, pools: Sequence[V1Pool], start: pd.Timestamp, end: pd.Timestamp,
+                  drop_end_candles: bool = False):
     """4h candles and 15m stop candles of the execution pools, from ``start`` to ``end`` only.
 
     Refuses a window that touches the final holdout before it loads anything, and refuses loaded candles that
-    reach it (``holdout``)."""
+    reach it (``holdout``). The data client returns the candles that open at ``end`` too; with
+    ``drop_end_candles`` they are dropped before the universe is built (the walk-forward runner, task B07, whose
+    last fold ends at the holdout start). The backtest itself never decides at ``end``."""
     holdout.check_window(start, end, "universe window")
     from tradingstrategy.timebucket import TimeBucket
     from tradeexecutor.strategy.execution_context import notebook_execution_context
@@ -157,6 +160,10 @@ def load_universe(client, pools: Sequence[V1Pool], start: pd.Timestamp, end: pd.
                                 pairs=pair_rows(client, pools), universe_options=options,
                                 stop_loss_time_bucket=TimeBucket.m15, start_at=options.start_at,
                                 end_at=options.end_at)
+    if drop_end_candles:
+        for name in ("candles", "backtest_stop_loss_candles"):
+            frame = getattr(dataset, name)
+            setattr(dataset, name, frame[pd.to_datetime(frame["timestamp"]) < end])
     universe = TradingStrategyUniverse.create_from_dataset(dataset, reserve_asset="USDC")
     holdout.check_times(universe.data_universe.candles.df["timestamp"], "4h candles")
     holdout.check_times(universe.backtest_stop_loss_candles.df["timestamp"], "15m candles")

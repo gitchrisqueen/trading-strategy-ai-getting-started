@@ -34,7 +34,7 @@ from . import baselines, holdout, trial_ledger, v1_backtest, walk_forward as wf
 from .types import EntryMode
 
 DEFAULT_LOG_DIR = wf.REPO / "docs" / "results" / "walk-forward"
-LOAD_MARGIN = pd.Timedelta(seconds=1)  # data is requested up to a window's end less this: nothing at the end itself
+LOAD_MARGIN = pd.Timedelta(seconds=1)  # signals and TVL are requested up to a window's end less this
 UNIVERSE_LEAD = pd.Timedelta(days=7)  # as v1_backtest: candles from a week before the first window
 
 
@@ -49,7 +49,8 @@ class _Data:
 
 class FrameworkBacktester:
     """``walk_forward.Backtester`` on the framework: one data load per window end, reused by every window ending
-    there. Every load stops before the window's end, so a window ending at the holdout start reads nothing in it."""
+    there. No data at or after a window's end reaches a backtest (candles that open at the end are dropped, signals
+    and TVL are requested up to one second before it), so a window ending at the holdout start uses nothing in it."""
 
     def __init__(self, client, pools, work_dir: Path, history_start: pd.Timestamp, initial_cash: float):
         self.client, self.pools, self.work = client, tuple(pools), Path(work_dir)
@@ -70,7 +71,7 @@ class FrameworkBacktester:
         start = wf.PRICED_START - UNIVERSE_LEAD
         holdout.check_window(start, end, "data window")
         load_end = end - LOAD_MARGIN
-        universe = v1_backtest.load_universe(self.client, self.pools, start, load_end)
+        universe = v1_backtest.load_universe(self.client, self.pools, start, end, drop_end_candles=True)
         _before(universe.data_universe.candles.df["timestamp"], end, "4h candles")
         _before(universe.backtest_stop_loss_candles.df["timestamp"], end, "15m candles")
         signal_dir = self.work / f"signals-{end:%Y%m%d}"
