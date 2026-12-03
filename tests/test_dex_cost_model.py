@@ -184,10 +184,10 @@ def test_max_swap_within_impact_is_inverse_of_price_impact():
 def test_gas_is_a_parameter_divided_by_the_swap_size():
     t = D(2024, 6, 1)
     model = DexCostModel(DexCostParams(pool_fee_bps=5, gas_usd=0.05, stop_slippage_penalty=0.0), flat_series(1e15))
-    # impact ~ 0 at this depth; fee 0.0005; gas 0.05 / 5000 = 1e-5
-    assert model.swap_cost_fraction(t, 5_000) == pytest.approx(0.0005 + 1e-5, abs=1e-12)
+    # impact is 1e-11 at this depth (below the tolerance); fee 0.0005; gas 0.05 / 5000 = 1e-5
+    assert model.swap_cost_fraction(t, 5_000) == pytest.approx(0.0005 + 1e-5, abs=1e-9)
     bigger_gas = DexCostModel(DexCostParams(pool_fee_bps=5, gas_usd=5.0, stop_slippage_penalty=0.0), flat_series(1e15))
-    assert bigger_gas.swap_cost_fraction(t, 5_000) == pytest.approx(0.0005 + 1e-3, abs=1e-12)
+    assert bigger_gas.swap_cost_fraction(t, 5_000) == pytest.approx(0.0005 + 1e-3, abs=1e-9)
 
 
 def test_stop_penalty_applies_only_to_the_forced_stop_swap():
