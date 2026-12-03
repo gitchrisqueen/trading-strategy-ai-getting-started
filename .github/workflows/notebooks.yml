@@ -3,6 +3,7 @@ name: Notebook tests (manual)
 # The upstream notebook suite (about 11 minutes, inside the trade-executor image).
 # It never runs automatically: start it from the Actions tab ("Run workflow").
 # Needs the TRADING_STRATEGY_API_KEY secret and the BASE_BINANCE_API_URL variable.
+# Known failures when last run: issues #57 (missing `lighter` module in the image) and #58 (empty variable).
 
 on:
   workflow_dispatch:

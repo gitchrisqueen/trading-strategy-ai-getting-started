@@ -332,7 +332,7 @@ Pull requests and pushes to `master` run only this fork's own unit tests (the `u
 Actions tab with the "Notebook tests (manual)" workflow (`.github/workflows/notebooks.yml`), which needs the
 `TRADING_STRATEGY_API_KEY` secret and the `BASE_BINANCE_API_URL` variable.
 
-Run the unit tests locally with `pip install -r .github/unit-test-requirements.txt`, then
+Run the unit tests locally (Python 3.14, as in CI) with `pip install -r .github/unit-test-requirements.txt`, then
 `python -m pytest tests --ignore=tests/test_notebooks.py --ignore=tests/test_jupyter_execute_agent.py --ignore=tests/test_notebook_static_server.py`.
 Run the notebook suite locally with `poetry run pytest tests/test_notebooks.py` (needs the trade-executor checkout and an API key).
 
