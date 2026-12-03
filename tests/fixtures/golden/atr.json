@@ -1,0 +1,61 @@
+[
+ {
+  "rule": "atr.simple.default",
+  "name": "default ATR(14) is the simple mean of the last 14 true ranges",
+  "kind": "atr",
+  "bars": {
+   "LTF": [
+    [100, 108, 92, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100]
+   ]
+  },
+  "expected": {
+   "atr": 2
+  }
+ },
+ {
+  "rule": "atr.simple.too_few_bars",
+  "name": "fewer bars than atr_period: the mean of the bars there are",
+  "kind": "atr",
+  "bars": {
+   "LTF": [
+    [100, 108, 92, 100],
+    [100, 101, 99, 100],
+    [100, 101, 99, 100]
+   ]
+  },
+  "expected": {
+   "atr": 6.666666666666667
+  }
+ },
+ {
+  "rule": "atr.true_range.gap",
+  "name": "the true range includes the gap from the previous close",
+  "kind": "atr",
+  "bars": {
+   "LTF": [
+    [100, 101, 99, 100],
+    [105, 106, 104, 105]
+   ]
+  },
+  "params": {
+   "atr_period": 1
+  },
+  "expected": {
+   "atr": 6
+  }
+ }
+]

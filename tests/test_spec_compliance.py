@@ -227,6 +227,10 @@ def test_entry_only_on_retest():
     )
     
     params = SupplyDemandParameters(
+        # This test checks order handling, not the curve and trend gate, so it turns the gate
+        # off. Before task B02 the gate never ran (plan section 2, defect 1); the gate has its
+        # own tests in tests/test_gating_case_regression.py.
+        mtf_gating_enabled=False,
         min_setup_score=5.0,
         ttl_bars=20,
         entry_proximity_zone_width_mult=0.5,  # Standard proximity

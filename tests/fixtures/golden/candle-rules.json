@@ -1,0 +1,57 @@
+[
+ {
+  "rule": "candle.boring.small_body",
+  "name": "body 2 of range 10",
+  "kind": "candle",
+  "bar": [100, 105, 95, 102],
+  "expected": {
+   "class": "boring",
+   "body": 2,
+   "range": 10
+  }
+ },
+ {
+  "rule": "candle.boring.body_equals_half",
+  "name": "body exactly half of the range",
+  "kind": "candle",
+  "bar": [100, 110, 100, 105],
+  "expected": {
+   "class": "boring",
+   "body": 5,
+   "range": 10
+  }
+ },
+ {
+  "rule": "candle.exciting.body_above_half",
+  "name": "body 6 of range 10",
+  "kind": "candle",
+  "bar": [100, 110, 100, 106],
+  "expected": {
+   "class": "exciting",
+   "body": 6,
+   "range": 10
+  }
+ },
+ {
+  "rule": "candle.body.absolute_value",
+  "name": "a falling candle has a positive body",
+  "kind": "candle",
+  "bar": [108, 109, 99, 100],
+  "expected": {
+   "class": "exciting",
+   "body": 8,
+   "range": 10
+  }
+ },
+ {
+  "rule": "candle.zero_range.boring",
+  "name": "open = high = low = close",
+  "kind": "candle",
+  "bar": [5, 5, 5, 5],
+  "expected": {
+   "class": "boring",
+   "body": 0,
+   "range": 0
+  }
+ }
+]

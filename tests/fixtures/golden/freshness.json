@@ -1,0 +1,296 @@
+[
+ {
+  "rule": "freshness.zero_retracements",
+  "name": "price never came back: fresh, score 3",
+  "expected": {
+   "fresh": true,
+   "freshnessScore": 3
+  },
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111]
+   ]
+  },
+  "price": 110,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.first_retracement.wick_touch",
+  "name": "one wick into the zone: not fresh, score 1.5",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 1.5
+  },
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 90, 110]
+   ]
+  },
+  "price": 110,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.first_retracement.single_bar_visit",
+  "name": "one bar inside the zone: score 1.5",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 1.5
+  },
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 104, 105],
+    [93, 93.5, 89, 92],
+    [100, 110, 99, 109]
+   ]
+  },
+  "price": 110,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.first_retracement.multi_bar_visit",
+  "name": "three consecutive bars inside the zone: one visit",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 1.5
+  },
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 104, 105],
+    [93, 93.5, 89, 92],
+    [92, 93, 89.5, 91],
+    [91, 93, 89, 92.5],
+    [100, 110, 99, 109]
+   ]
+  },
+  "price": 110,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.second_retracement",
+  "name": "two separate visits: score 0",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 0
+  },
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 104, 105],
+    [93, 93.5, 89, 92],
+    [100, 110, 99, 109],
+    [93, 93.5, 89, 92],
+    [100, 110, 99, 109]
+   ]
+  },
+  "price": 110,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.third_retracement",
+  "name": "three separate visits: still score 0",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 0
+  },
+  "bars": {
+   "LTF": [
+    [110, 111, 100, 101],
+    [101, 102, 91, 92],
+    [92, 94, 89, 91],
+    [91, 93, 88, 92],
+    [92, 102, 91, 101],
+    [101, 112, 100, 111],
+    [111, 112, 104, 105],
+    [93, 93.5, 89, 92],
+    [100, 110, 99, 109],
+    [93, 93.5, 89, 92],
+    [100, 110, 99, 109],
+    [93, 93.5, 89, 92],
+    [100, 110, 99, 109]
+   ]
+  },
+  "price": 110,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.supply.zero_retracements",
+  "name": "supply: price never came back: fresh, score 3",
+  "expected": {
+   "fresh": true,
+   "freshnessScore": 3
+  },
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89]
+   ]
+  },
+  "price": 90,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.supply.first_retracement.wick_touch",
+  "name": "supply: one wick into the zone: not fresh, score 1.5",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 1.5
+  },
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89],
+    [89, 110, 88, 90]
+   ]
+  },
+  "price": 90,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.supply.first_retracement.single_bar_visit",
+  "name": "supply: one bar inside the zone: score 1.5",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 1.5
+  },
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89],
+    [89, 96, 88, 95],
+    [107, 111, 106.5, 108],
+    [100, 101, 90, 91]
+   ]
+  },
+  "price": 90,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.supply.first_retracement.multi_bar_visit",
+  "name": "supply: three consecutive bars inside the zone: one visit",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 1.5
+  },
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89],
+    [89, 96, 88, 95],
+    [107, 111, 106.5, 108],
+    [108, 110.5, 107, 109],
+    [109, 111, 107, 107.5],
+    [100, 101, 90, 91]
+   ]
+  },
+  "price": 90,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.supply.second_retracement",
+  "name": "supply: two separate visits: score 0",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 0
+  },
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89],
+    [89, 96, 88, 95],
+    [107, 111, 106.5, 108],
+    [100, 101, 90, 91],
+    [107, 111, 106.5, 108],
+    [100, 101, 90, 91]
+   ]
+  },
+  "price": 90,
+  "base": [2, 3],
+  "kind": "freshness"
+ },
+ {
+  "rule": "freshness.supply.third_retracement",
+  "name": "supply: three separate visits: still score 0",
+  "expected": {
+   "fresh": false,
+   "freshnessScore": 0
+  },
+  "bars": {
+   "LTF": [
+    [90, 100, 89, 99],
+    [99, 109, 98, 108],
+    [108, 111, 106, 109],
+    [109, 112, 107, 108],
+    [108, 109, 98, 99],
+    [99, 100, 88, 89],
+    [89, 96, 88, 95],
+    [107, 111, 106.5, 108],
+    [100, 101, 90, 91],
+    [107, 111, 106.5, 108],
+    [100, 101, 90, 91],
+    [107, 111, 106.5, 108],
+    [100, 101, 90, 91]
+   ]
+  },
+  "price": 90,
+  "base": [2, 3],
+  "kind": "freshness"
+ }
+]

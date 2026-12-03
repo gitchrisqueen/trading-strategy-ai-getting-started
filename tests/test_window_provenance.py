@@ -403,11 +403,13 @@ class TestDecisionFunnel:
         # Orders filled should be <= orders placed
         assert agg['orders_filled'] <= agg['orders_placed']
         
-        # Sum of rejections + orders placed should relate to candidates evaluated
-        # (May not be exact due to logic flow, but should be reasonable)
+        # Outcomes after scoring should relate to candidates scored (may not be exact due to
+        # logic flow, but should be reasonable). The curve and trend rejections are not in this
+        # sum: the gate runs before proximity and scoring, once per active zone per candle.
+        # Before task B02 the gate never rejected anything (plan section 2, defect 1), so
+        # those counts were always 0 and this test could include them.
         total_outcomes = (
-            agg['rejected_curve'] + agg['rejected_trend'] + 
-            agg['rejected_min_setup_score'] + agg['rejected_min_reward_risk'] + 
+            agg['rejected_min_setup_score'] + agg['rejected_min_reward_risk'] +
             agg['orders_placed']
         )
         # Total outcomes should not exceed candidates evaluated

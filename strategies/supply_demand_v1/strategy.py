@@ -16,6 +16,7 @@ from typing import Dict, List, Tuple, Optional, Any
 
 # Re-export everything from strategy_core for backward compatibility
 from .strategy_core import *
+from .types import coerce_curve, coerce_trend
 
 # Explicitly list what we're exporting for clarity
 from .strategy_core import (
@@ -131,6 +132,16 @@ class SupplyDemandParameters:
     max_attempts_per_zone: int = 1  # Maximum order placement attempts per zone (1 = no retries)
     cooldown_bars: Optional[int] = None  # Cooldown period before allowing retry (None = no cooldown)
 
+    # Zone polarity flip (PR #29). Off by default since task B02: the rulebook fixes a zone's
+    # type at detection and removes a zone that price closes beyond, never re-typing it
+    # (spec section 4 and 5.1, image2). With it off, the CSV backtester removes an active zone
+    # whose distal line a close crosses. True restores the PR #29 flip, for comparison only.
+    enable_polarity_flip: bool = False
+
+    # Curve + trend gate in the CSV backtester. Before task B02 the gate never ran (plan section
+    # 2, defect 1). False switches it off on purpose, for tests that isolate order handling.
+    mtf_gating_enabled: bool = True
+
 
 @dataclass
 class Zone:
@@ -191,6 +202,8 @@ class Zone:
     flip_count: int = 0  # Number of times polarity flipped
     last_flip_idx: Optional[int] = None  # Index of most recent flip
     last_polarity_check_idx: int = -1  # Last index where polarity was updated
+    # Visit start indexes, set by zone_freshness_precompute (read them by decision index)
+    visit_start_idxs: Optional[List[int]] = None
 
 
 def initialize_zone_polarity(zone: Zone) -> None:
@@ -1205,69 +1218,58 @@ def classify_trend(
 
 def should_allow_trade(
     zone: Zone,
-    curve_state: str,
-    trend_state: str,
+    curve_state: Any,
+    trend_state: Any,
     base_score: float,
     parameters: SupplyDemandParameters
 ) -> Tuple[bool, float]:
-    """Determine if a trade should be allowed based on curve + trend gating
-    
+    """Legacy curve + trend gate used by the CSV backtester
+
     Implements the multi-timeframe gating logic:
     - LOW curve: favor demand LONGs, restrict supply SHORTs
     - HIGH curve: favor supply SHORTs, restrict demand LONGs
     - EQ curve: require trend alignment and higher score threshold
-    
-    Args:
-        zone: Zone to evaluate
-        curve_state: "LOW", "EQ", or "HIGH"
-        trend_state: "UP", "DOWN", or "SIDEWAYS"
-        base_score: Base odds enhancer score before EQ bonus
-        parameters: Strategy parameters
-    
+
+    ``curve_state`` and ``trend_state`` may be enum members or strings of any case
+    ("low", "LOW", "EQ", "equilibrium", CurveLocation.LOW, ...). They are turned into enum
+    members first and compared as members. Before task B02 this function compared upper-case
+    strings while the CSV adapter passed lower-case enum values, so no branch matched and
+    every trade was allowed (plan section 2, defect 1). An unknown curve now blocks.
+
+    The rulebook gate (the image5 decision table) is ``strategy_core.should_allow_trade``.
+
     Returns:
         Tuple of (allow_trade: bool, final_score: float)
     """
+    curve = coerce_curve(curve_state)
+    trend = coerce_trend(trend_state)
     is_long = zone.zone_type == ZoneType.DEMAND
     is_short = zone.zone_type == ZoneType.SUPPLY
-    
+
     final_score = base_score
-    
+
     # Rule 1: LOW curve - allow demand LONGs, restrict supply SHORTs
-    if curve_state == "LOW":
-        if is_short:
-            return False, final_score  # Block supply SHORTs in LOW curve
-        # Allow demand LONGs in LOW curve
-        return True, final_score
-    
+    if curve == CurveLocation.LOW:
+        return (not is_short), final_score
+
     # Rule 2: HIGH curve - allow supply SHORTs, restrict demand LONGs
-    elif curve_state == "HIGH":
-        if is_long:
-            return False, final_score  # Block demand LONGs in HIGH curve
-        # Allow supply SHORTs in HIGH curve
-        return True, final_score
-    
+    if curve == CurveLocation.HIGH:
+        return (not is_long), final_score
+
     # Rule 3: EQ curve - require trend alignment and higher threshold
-    elif curve_state == "EQ":
-        # Check if EQ trades are allowed at all
+    if curve == CurveLocation.EQUILIBRIUM:
         if not parameters.allow_eq_trades:
             return False, final_score
-        
-        # Check trend alignment if required
         if parameters.eq_requires_trend_alignment:
-            # LONG trades require UP trend
-            if is_long and trend_state != "UP":
+            if is_long and trend != TrendDirection.UP:
                 return False, final_score
-            # SHORT trades require DOWN trend
-            if is_short and trend_state != "DOWN":
+            if is_short and trend != TrendDirection.DOWN:
                 return False, final_score
-        
-        # Apply EQ score bonus requirement
         final_score = base_score + parameters.eq_min_setup_score_bonus
-        
         return True, final_score
-    
-    # Default: allow trade
-    return True, final_score
+
+    # Unknown curve: no trade
+    return False, final_score
 
 
 # ============================================================================

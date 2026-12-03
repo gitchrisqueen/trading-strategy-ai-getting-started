@@ -45,6 +45,10 @@ def test_order_lifecycle_expiry_and_fill():
     
     # Configure parameters with short TTL to force expiries
     params = SupplyDemandParameters(
+        # This test checks order handling, not the curve and trend gate, so it turns the gate
+        # off. Before task B02 the gate never ran (plan section 2, defect 1); the gate has its
+        # own tests in tests/test_gating_case_regression.py.
+        mtf_gating_enabled=False,
         min_base_candles=1,
         max_base_candles=6,
         stop_buffer_pct=0.01,

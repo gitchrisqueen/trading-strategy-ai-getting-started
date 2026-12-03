@@ -8,6 +8,7 @@ from strategies.supply_demand_v1.strategy import (
 from strategies.supply_demand_v1.zone_freshness_precompute import (
     precompute_zone_freshness,
     is_zone_fresh_at_idx,
+    zone_visits_at_idx,
     build_zone_creation_index,
     cache_zone_metrics,
     get_active_zones_at_idx
@@ -43,8 +44,11 @@ class TestZoneFreshnessPrecompute:
         
         # Zone should be first touched at index 2
         assert zone.first_touch_idx == 2
-        assert zone.is_fresh == False
-        assert zone.freshness_touches == 1
+        # Task B02: the precompute no longer writes end-of-data state (is_fresh,
+        # freshness_touches) onto the zone; that read candles after the decision time (plan
+        # section 2, defect 2). Freshness is read at an index.
+        assert zone_visits_at_idx(zone, 1) == 0
+        assert zone_visits_at_idx(zone, 3) == 1
         
         # Verify is_fresh_at_idx
         assert is_zone_fresh_at_idx(zone, 0) == True
@@ -77,8 +81,10 @@ class TestZoneFreshnessPrecompute:
         
         # Zone should never be touched
         assert zone.first_touch_idx is None
-        assert zone.is_fresh == True
-        assert zone.freshness_touches == 0
+        # Task B02: the precompute no longer writes end-of-data state (is_fresh,
+        # freshness_touches) onto the zone; that read candles after the decision time (plan
+        # section 2, defect 2). Freshness is read at an index.
+        assert zone_visits_at_idx(zone, 2) == 0
         
         # Always fresh
         assert is_zone_fresh_at_idx(zone, 0) == True
@@ -110,8 +116,12 @@ class TestZoneFreshnessPrecompute:
         
         # Zone should be touched at index 2
         assert zone.first_touch_idx == 2
-        assert zone.is_fresh == False
-        assert zone.freshness_touches >= 1
+        # Task B02: the precompute no longer writes end-of-data state (is_fresh,
+        # freshness_touches) onto the zone; that read candles after the decision time (plan
+        # section 2, defect 2). Freshness is read at an index.
+        assert is_zone_fresh_at_idx(zone, 1) == True
+        assert is_zone_fresh_at_idx(zone, 2) == False
+        assert zone_visits_at_idx(zone, 2) == 1
     
     def test_precompute_multiple_touches(self):
         """Test counting multiple touches"""
@@ -140,9 +150,13 @@ class TestZoneFreshnessPrecompute:
         
         # First touch at index 2
         assert zone.first_touch_idx == 2
-        assert zone.is_fresh == False
-        # Should count both touches
-        assert zone.freshness_touches == 2
+        # Task B02: the precompute no longer writes end-of-data state (is_fresh,
+        # freshness_touches) onto the zone; that read candles after the decision time (plan
+        # section 2, defect 2). Freshness is read at an index.
+        # Two separate visits, counted only once they have happened
+        assert zone_visits_at_idx(zone, 2) == 1
+        assert zone_visits_at_idx(zone, 3) == 1
+        assert zone_visits_at_idx(zone, 4) == 2
     
     def test_precompute_multiple_zones(self):
         """Test precomputing for multiple zones"""
@@ -184,11 +198,11 @@ class TestZoneFreshnessPrecompute:
         
         # Zone 1 touched at index 2
         assert zones[0].first_touch_idx == 2
-        assert zones[0].is_fresh == False
+        assert is_zone_fresh_at_idx(zones[0], 3) == False
         
         # Zone 2 touched at index 3
         assert zones[1].first_touch_idx == 3
-        assert zones[1].is_fresh == False
+        assert is_zone_fresh_at_idx(zones[1], 3) == False
     
     def test_build_zone_creation_index(self):
         """Test building zone creation index"""
@@ -309,8 +323,8 @@ class TestCorrectness:
         # All zones should have first_touch_idx computed
         for zone in zones:
             assert hasattr(zone, 'first_touch_idx')
-            # If is_fresh is False, must have a touch index
-            if not zone.is_fresh:
+            # Not fresh at the last candle only if a visit has started by then
+            if not is_zone_fresh_at_idx(zone, len(candles) - 1):
                 assert zone.first_touch_idx is not None
     
     def test_deterministic_output(self):
@@ -339,5 +353,4 @@ class TestCorrectness:
         
         # Results should be identical
         assert zone1.first_touch_idx == zone2.first_touch_idx
-        assert zone1.is_fresh == zone2.is_fresh
-        assert zone1.freshness_touches == zone2.freshness_touches
+        assert zone1.visit_start_idxs == zone2.visit_start_idxs

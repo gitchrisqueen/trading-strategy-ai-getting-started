@@ -1,13 +1,21 @@
-"""Vectorized zone freshness precomputation using NumPy
+"""Zone freshness events for the CSV backtester, read strictly by time
 
-This module implements O(Z + C) freshness computation by precomputing
-when each zone is first touched, eliminating the need for per-candle freshness checks.
+Before task B02, ``precompute_zone_freshness`` scanned every candle up to the end of the
+dataset and wrote the final state onto each zone (``freshness_touches`` = all touches to the
+end of the data, ``ever_touched``, ``is_fresh``). The score then read that final count, so a
+decision at time T used candles after T (plan section 2, defect 2). It also counted candles,
+not visits.
 
-Key optimization:
-- Instead of checking each zone against every candle: O(Z × C)
-- Precompute first touch index for all zones once: O(Z + C)
-- Then O(1) lookup during backtest loop
+Now it is strictly time-relative. It records, for each zone, the index of the first candle of
+each visit (a run of consecutive candles whose range overlaps the zone). Each such index depends
+only on candles at or before it. It writes no end-of-data state. Every read takes the decision
+index and counts only the events at or before it:
+
+- ``zone_visits_at_idx(zone, idx)``: visits up to and including candle ``idx``
+- ``is_zone_fresh_at_idx(zone, idx)``: True while there are no visits up to ``idx``
 """
+
+from bisect import bisect_right
 
 import numpy as np
 from typing import List, Dict, Any, Optional
@@ -18,86 +26,43 @@ def precompute_zone_freshness(
     zones: List[Zone],
     candles: List[Dict[str, Any]]
 ) -> None:
-    """Precompute first touch index for all zones using vectorized operations
-    
-    This function computes when each zone is first touched by price action
-    and stores it in the zone object. This eliminates the need to check
-    freshness during the backtest loop.
-    
-    IMPORTANT: This sets FINAL state fields (ever_touched, is_fresh for backward compat)
-    NOT time-relative freshness. Use is_zone_fresh_at_idx(zone, idx) for time-relative checks.
-    
-    Args:
-        zones: List of all zones detected
-        candles: List of all candle dictionaries
-    
+    """Record each zone's visit start indexes (time-ordered events, no end-of-data state)
+
+    A visit starts at a candle after the zone's creation candle whose wick reaches the zone
+    when the candle before it did not. Consecutive candles that reach the zone are one visit.
+
     Side effects:
-        Updates zone.first_touch_idx (index of first touch, or None if never touched)
-        Updates zone.ever_touched (final state: True if touched at any point)
-        Updates zone.freshness_touches (total touch count)
-        Updates zone.is_fresh (DEPRECATED: set to !ever_touched for backward compat)
-    
-    Complexity: O(Z + C) where Z = zones, C = candles
+        Sets zone.visit_start_idxs (sorted list of indexes) and zone.first_touch_idx (the
+        first of them, or None). Nothing else: ``freshness_touches``, ``ever_touched`` and
+        ``is_fresh`` are not written, because their value depends on the candle the caller
+        is at. Read them with ``zone_visits_at_idx`` and ``is_zone_fresh_at_idx``.
     """
-    if not candles or not zones:
+    if not zones:
         return
-    
-    # Convert candle data to numpy arrays for vectorized operations
     lows = np.array([c['low'] for c in candles], dtype=np.float64)
     highs = np.array([c['high'] for c in candles], dtype=np.float64)
-    num_candles = len(candles)
-    
-    # Process each zone
     for zone in zones:
-        # Define zone bounds based on type
-        if zone.zone_type == ZoneType.DEMAND:
-            # For demand zones: proximal is top, distal is bottom
-            zone_top = zone.proximal
-            zone_bottom = zone.distal
-        else:  # SUPPLY
-            # For supply zones: proximal is bottom, distal is top
-            zone_top = zone.distal
-            zone_bottom = zone.proximal
-        
-        # Only check candles after zone creation
-        if zone.created_at + 1 >= num_candles:
-            # Zone created at or after last candle - never touched
-            zone.first_touch_idx = None
-            zone.ever_touched = False
-            zone.is_fresh = True  # DEPRECATED field, kept for backward compat
-            zone.freshness_touches = 0
-            zone.last_checked_idx = num_candles - 1
-            continue
-        
-        # Create mask for candles after zone creation
-        start_idx = zone.created_at + 1
-        
-        # Vectorized overlap check: candle overlaps zone if:
-        # candle's low <= zone_top AND candle's high >= zone_bottom
-        overlaps = (lows[start_idx:] <= zone_top) & (highs[start_idx:] >= zone_bottom)
-        
-        # Find first touch using argmax (first True in boolean array)
-        if overlaps.any():
-            # Find first touch relative to start_idx
-            first_touch_relative = np.argmax(overlaps)
-            first_touch_idx = start_idx + first_touch_relative
-            
-            # Count total touches
-            touch_count = np.sum(overlaps)
-            
-            # Update zone with final state
-            zone.first_touch_idx = first_touch_idx
-            zone.ever_touched = True
-            zone.is_fresh = False  # DEPRECATED field, kept for backward compat
-            zone.freshness_touches = int(touch_count)
-            zone.last_checked_idx = num_candles - 1
+        start = zone.created_at + 1
+        if start >= len(candles):
+            starts: List[int] = []
         else:
-            # Zone never touched
-            zone.first_touch_idx = None
-            zone.ever_touched = False
-            zone.is_fresh = True  # DEPRECATED field, kept for backward compat
-            zone.freshness_touches = 0
-            zone.last_checked_idx = num_candles - 1
+            # Part of the candle's range lies inside the zone (same rule as
+            # strategy_core.zone_reached)
+            bottom = min(zone.proximal, zone.distal)
+            top = max(zone.proximal, zone.distal)
+            reached = (lows[start:] <= top) & (highs[start:] >= bottom)
+            # A visit starts where a reaching candle follows a candle that did not reach
+            # (the first candle after creation counts as following a non-reaching one)
+            previous = np.concatenate(([False], reached[:-1]))
+            starts = (np.flatnonzero(reached & ~previous) + start).tolist()
+        zone.visit_start_idxs = starts
+        zone.first_touch_idx = starts[0] if starts else None
+
+
+def zone_visits_at_idx(zone: Zone, idx: int) -> int:
+    """Visits that started at or before candle ``idx``. Never reads a later candle's event."""
+    starts = zone.visit_start_idxs or []
+    return bisect_right(starts, idx)
 
 
 def is_zone_fresh_at_idx(zone: Zone, idx: int) -> bool:
@@ -110,11 +75,9 @@ def is_zone_fresh_at_idx(zone: Zone, idx: int) -> bool:
     Returns:
         True if zone is fresh at this index, False otherwise
     """
-    # If first_touch_idx is None, zone is never touched (always fresh)
+    # Fresh while no visit has started at or before idx
     if zone.first_touch_idx is None:
         return True
-    
-    # Zone is fresh if we're before the first touch
     return idx < zone.first_touch_idx
 
 

@@ -9,7 +9,12 @@ from strategies.supply_demand_v1.strategy import Zone, ZoneType
 from strategies.supply_demand_v1.zone_freshness_precompute import (
     precompute_zone_freshness,
     is_zone_fresh_at_idx,
+    zone_visits_at_idx,
 )
+
+# Task B02: precompute_zone_freshness no longer writes end-of-data state (ever_touched,
+# freshness_touches, is_fresh) onto a zone. Those values read candles after the decision
+# time (plan section 2, defect 2). The tests read the same facts at an index instead.
 
 
 class TestTimeRelativeFreshness:
@@ -41,8 +46,8 @@ class TestTimeRelativeFreshness:
         
         # Verify precomputed state
         assert zone.first_touch_idx == 3
-        assert zone.ever_touched is True
-        assert zone.freshness_touches == 1
+        assert zone_visits_at_idx(zone, 2) == 0
+        assert zone_visits_at_idx(zone, 4) == 1
         
         # Verify time-relative freshness
         assert is_zone_fresh_at_idx(zone, 0) == True, "Should be fresh at creation"
@@ -76,8 +81,7 @@ class TestTimeRelativeFreshness:
         
         # Verify precomputed state
         assert zone.first_touch_idx is None
-        assert zone.ever_touched is False
-        assert zone.freshness_touches == 0
+        assert zone_visits_at_idx(zone, len(candles) - 1) == 0
         
         # Verify time-relative freshness - should be fresh at ALL indices
         for idx in range(len(candles)):
@@ -112,7 +116,7 @@ class TestTimeRelativeFreshness:
         
         # Verify precomputed state
         assert zone.first_touch_idx == 7
-        assert zone.ever_touched is True
+        assert zone_visits_at_idx(zone, 7) == 1
         
         # Verify time-relative freshness
         # Zone is fresh from creation (idx 5) until first touch (idx 7)
@@ -169,7 +173,7 @@ class TestTimeRelativeFreshness:
         assert is_zone_fresh_at_idx(zone2, 5) == False  # Touched at idx 5
     
     def test_deprecated_is_fresh_field(self):
-        """Test that deprecated is_fresh field matches ever_touched (inverted)"""
+        """The precompute leaves the deprecated end-of-data fields alone (task B02)"""
         zone = Zone(
             zone_type=ZoneType.DEMAND,
             proximal=100,
@@ -190,10 +194,15 @@ class TestTimeRelativeFreshness:
         
         precompute_zone_freshness([zone], candles)
         
-        # Deprecated is_fresh should be opposite of ever_touched
-        assert zone.is_fresh == (not zone.ever_touched)
-        assert zone.is_fresh is False  # Ever touched, so not fresh
-        assert zone.ever_touched is True
+        # The end-of-data fields keep their defaults: writing them would put the last
+        # candle's state on the zone for every earlier decision
+        assert zone.is_fresh is True
+        assert zone.ever_touched is False
+        assert zone.freshness_touches == 0
+        # The time-relative reads give the answer at each index
+        assert is_zone_fresh_at_idx(zone, 1) is True
+        assert is_zone_fresh_at_idx(zone, 2) is False
+        assert zone_visits_at_idx(zone, 2) == 1
 
 
 class TestDecisionFunnelConsistency:
@@ -313,7 +322,7 @@ class TestWindowCorrectness:
         
         # Touch should be at idx 2 (relative to sliced window)
         assert zone.first_touch_idx == 2
-        assert zone.ever_touched is True
+        assert zone_visits_at_idx(zone, 2) == 1
         
         # Freshness should be relative to sliced window
         assert is_zone_fresh_at_idx(zone, 0) == True
@@ -343,7 +352,7 @@ class TestWindowCorrectness:
         
         precompute_zone_freshness([zone], window1)
         assert zone.first_touch_idx == 2
-        assert zone.ever_touched is True
+        assert zone_visits_at_idx(zone, 2) == 1
         
         # Window 2: Extended, touch at idx 4
         window2 = [
@@ -357,7 +366,7 @@ class TestWindowCorrectness:
         # Re-run precompute with new window
         precompute_zone_freshness([zone], window2)
         assert zone.first_touch_idx == 4  # Different result!
-        assert zone.ever_touched is True
+        assert zone_visits_at_idx(zone, 4) == 1
         
         # Verify freshness with new window
         assert is_zone_fresh_at_idx(zone, 2) == True  # Now fresh
