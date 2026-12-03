@@ -23,7 +23,7 @@ Why not Poetry: `poetry lock` cannot lock that commit. It tries to build the che
 
 ## Install
 
-Needs Python 3.14, `git` and network access. The first install clones the framework and its submodules and builds about 300 packages.
+Needs Python 3.14, `git` and network access. The first install clones the framework and its submodules and builds about 260 packages.
 It took about 10 minutes on the machine used for the proof below.
 
 ```shell
@@ -35,7 +35,7 @@ uv pip install --python .venv/bin/python -r requirements-framework.txt
 
 With `pip` instead of `uv`: `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-framework.txt`.
 
-The framework brings Jupyter, pandas and the data client. Run a notebook from the repository root so that `data_tools` imports:
+The framework brings Jupyter, pandas and the data client. Start Jupyter from the repository root:
 
 ```shell
 .venv/bin/python -m jupyter lab
