@@ -1,0 +1,319 @@
+{
+  "buy_and_hold": {
+    "asset": {
+      "0x": {
+        "annualised_return": 2.220446049250313e-16,
+        "calmar": null,
+        "marks": 2190,
+        "max_drawdown": 0.0,
+        "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined",
+        "sharpe": null,
+        "total_return": 2.220446049250313e-16
+      },
+      "1x": {
+        "annualised_return": -0.06689787407990222,
+        "calmar": null,
+        "marks": 2190,
+        "max_drawdown": 0.06689787407990219,
+        "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined",
+        "sharpe": null,
+        "total_return": -0.06689787407990222
+      },
+      "2x": {
+        "annualised_return": -0.13355000796617822,
+        "calmar": null,
+        "marks": 2190,
+        "max_drawdown": 0.1335500079661782,
+        "note": "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined",
+        "sharpe": null,
+        "total_return": -0.13355000796617822
+      }
+    },
+    "costs": {
+      "0x": {
+        "entry_fraction": 0.0,
+        "exit_fraction": 0.0
+      },
+      "1x": {
+        "entry_fraction": 0.06576591998425488,
+        "exit_fraction": 0.0012116386244745102
+      },
+      "2x": {
+        "entry_fraction": 0.13153183996850976,
+        "exit_fraction": 0.0023238249720006015
+      }
+    },
+    "entry": {
+      "cost_fraction": 0.06576591998425488,
+      "price": 1753.0794281343867,
+      "time": "2023-06-11T00:00:00"
+    },
+    "exit": {
+      "cost_fraction": 0.0012116386244745102,
+      "price": 3704.826771180339,
+      "time": "2024-06-10T00:00:00"
+    },
+    "usd": {
+      "0x": {
+        "annualised_return": 1.113325107649564,
+        "calmar": 3.770154741139921,
+        "marks": 2190,
+        "max_drawdown": 0.29529957895387227,
+        "sharpe": 1.7251357363009874,
+        "total_return": 1.113325107649564
+      },
+      "1x": {
+        "annualised_return": 0.9719481507081276,
+        "calmar": 3.291397008256325,
+        "marks": 2190,
+        "max_drawdown": 0.29529957895387227,
+        "sharpe": 1.5800126150819933,
+        "total_return": 0.9719481507081276
+      },
+      "2x": {
+        "annualised_return": 0.8310905226878404,
+        "calmar": 2.814397926444935,
+        "marks": 2190,
+        "max_drawdown": 0.29529957895387227,
+        "sharpe": 1.4150114163591152,
+        "total_return": 0.8310905226878404
+      }
+    }
+  },
+  "limits": [
+    "One in-sample window with default parameters: this proves nothing about an edge.",
+    "Random entries test the whole entry rule (gate, zone and trigger) against random timing, not each part; the window's market direction helps random longs as it helps the strategy.",
+    "Few trades make the random-entry distribution wide; the gate needs at least 100 out-of-sample trades.",
+    "Stop distances and target R are the strategy's own, resampled: they test entry timing and price, not the distances.",
+    "Random trades still open at the end of the window are redrawn, as the strategy's open trades are left out of its figures; this slightly favours short holds near the end.",
+    "Breakeven is supported, the technical trail is not (it is off by default and absent from the logs replayed).",
+    "Costs use one pool's TVL with a constant-product impact approximation (docs/dex-cost-model.md)."
+  ],
+  "random_entry": {
+    "base_seed": 49,
+    "cost_r_per_trade_1x": {
+      "random_mean": 0.20018834205284364,
+      "strategy": 0.19089291932695485
+    },
+    "draws": {
+      "overlap": 7170,
+      "total": 29416,
+      "trades_placed": 22000,
+      "unpriced": 0,
+      "unresolved": 246
+    },
+    "exit_mix": {
+      "breakeven_stop": 0.17454545454545456,
+      "stop": 0.6190909090909091,
+      "target": 0.20636363636363636
+    },
+    "exposure": {
+      "random_mean": 0.22031087328767124,
+      "strategy": 0.3011415525114155
+    },
+    "holding_time": {
+      "ks_critical_5pct": 0.2899529742436302,
+      "ks_distance": 0.24681818181818183,
+      "median_difference_hours": -61.5,
+      "random_mean_hours": 87.72378409090909,
+      "random_median_hours": 44.5,
+      "random_p05_hours": 2.5,
+      "random_p95_hours": 314.75,
+      "random_single_trade_mean_hours": 114.1997305490064,
+      "random_single_trade_median_hours": 54.0,
+      "single_trade_draws": 3000,
+      "strategy_mean_hours": 119.9090909090909,
+      "strategy_median_hours": 106.0
+    },
+    "mean_net_r": {
+      "0x": {
+        "max": 2.854004428117064,
+        "mc_se_of_percentile": 1.2122664723566352,
+        "mean": 0.26478294317975254,
+        "median": 0.2027210427076071,
+        "min": -1.065090415403477,
+        "p05": -0.5657616367283472,
+        "p50": 0.2027210427076071,
+        "p95": 1.3328711447284607,
+        "p_value": 0.1798201798201798,
+        "std": 0.583459327984375,
+        "strategy": 0.8067901163203351,
+        "strategy_percentile": 82.1
+      },
+      "1x": {
+        "max": 2.6955921528319524,
+        "mc_se_of_percentile": 1.1988494484296184,
+        "mean": 0.06459460112690889,
+        "median": 0.004606390801543526,
+        "min": -1.3464723341454574,
+        "p05": -0.7876134126899362,
+        "p50": 0.004606390801543526,
+        "p95": 1.1473129637917858,
+        "p_value": 0.17482517482517482,
+        "std": 0.5895136816814625,
+        "strategy": 0.6158971969933803,
+        "strategy_percentile": 82.6
+      },
+      "2x": {
+        "max": 2.5393728082242575,
+        "mc_se_of_percentile": 1.1961229033840959,
+        "mean": -0.132546695154513,
+        "median": -0.17908549867351709,
+        "min": -2.1686719465394124,
+        "p05": -1.0238876236606456,
+        "p50": -0.17908549867351709,
+        "p95": 0.9464189551158549,
+        "p_value": 0.17382617382617382,
+        "std": 0.6025879352150476,
+        "strategy": 0.42787507905038547,
+        "strategy_percentile": 82.7
+      }
+    },
+    "passes_p95": false,
+    "resampling_pool_size": 22,
+    "seeds": 1000,
+    "total_return": {
+      "0x": {
+        "max": 0.7258253964428423,
+        "mean": 0.05555590895428702,
+        "median": 0.03783177294622453,
+        "min": -0.20097625485625836,
+        "p05": -0.11236593493134397,
+        "p50": 0.03783177294622453,
+        "p95": 0.2841641365201947,
+        "std": 0.1260248679286914,
+        "strategy": 0.18666865200479044,
+        "strategy_percentile": 85.6
+      },
+      "1x": {
+        "max": 0.6703684421069975,
+        "mean": 0.013366946458905982,
+        "median": -0.0047758712744260245,
+        "min": -0.24575854239554928,
+        "p05": -0.15080727284318227,
+        "p50": -0.0047758712744260245,
+        "p95": 0.2294732861387954,
+        "std": 0.12222302104428023,
+        "strategy": 0.1410252743992113,
+        "strategy_percentile": 85.4
+      },
+      "2x": {
+        "max": 0.6173204820340934,
+        "mean": -0.026623141216864106,
+        "median": -0.04441990554526293,
+        "min": -0.34810671683860606,
+        "p05": -0.19454476299401655,
+        "p50": -0.04441990554526293,
+        "p95": 0.17855973969862537,
+        "std": 0.11969003533941765,
+        "strategy": 0.09765558473836666,
+        "strategy_percentile": 85.5
+      }
+    },
+    "trades_per_seed": 22
+  },
+  "replay": {
+    "entry_price_differs_from_series_open": [
+      {
+        "position_id": 2,
+        "relative_difference": 9.999999999998899e-05
+      }
+    ],
+    "max_abs_gross_r_difference": 0.0,
+    "not_reproduced": [],
+    "reproduced": 22,
+    "tolerance_gross_r": 1e-06,
+    "total": 22
+  },
+  "starting_equity": 10000.0,
+  "strategy": {
+    "asset": {
+      "0x": {
+        "annualised_return": -0.43848267939966845,
+        "calmar": -0.823459205023001,
+        "marks": 2190,
+        "max_drawdown": 0.5324886487696991,
+        "sharpe": -0.9866825353893757,
+        "total_return": -0.43848267939966845
+      },
+      "1x": {
+        "annualised_return": -0.4600805762118365,
+        "calmar": -0.8558356294080112,
+        "marks": 2190,
+        "max_drawdown": 0.5375805357976019,
+        "sharpe": -1.0707429447050496,
+        "total_return": -0.4600805762118365
+      },
+      "2x": {
+        "annualised_return": -0.48060259125999927,
+        "calmar": -0.8822131472762056,
+        "marks": 2190,
+        "max_drawdown": 0.5447692462346981,
+        "sharpe": -1.1531827081493973,
+        "total_return": -0.48060259125999927
+      }
+    },
+    "excluded": {
+      "open_at_end": 0,
+      "unpriced": 0
+    },
+    "exit_mix": {
+      "breakeven_stop": 2,
+      "stop": 12,
+      "target": 8
+    },
+    "exposure": 0.3011415525114155,
+    "logged_mean_net_r_1x": 0.6148017473540531,
+    "mean_gross_r": 0.8067901163203351,
+    "mean_net_r": {
+      "0x": 0.8067901163203351,
+      "1x": 0.6158971969933803,
+      "2x": 0.42787507905038547
+    },
+    "total_return": {
+      "0x": 0.18666865200479044,
+      "1x": 0.1410252743992113,
+      "2x": 0.09765558473836666
+    },
+    "trades": 22,
+    "usd": {
+      "0x": {
+        "annualised_return": 0.18666865200479044,
+        "calmar": 2.270167743242379,
+        "marks": 2190,
+        "max_drawdown": 0.08222681013790635,
+        "sharpe": 1.7265880583176232,
+        "total_return": 0.18666865200479044
+      },
+      "1x": {
+        "annualised_return": 0.1410252743992113,
+        "calmar": 1.3857091438256315,
+        "marks": 2190,
+        "max_drawdown": 0.10177119421314651,
+        "sharpe": 1.3078949121625638,
+        "total_return": 0.1410252743992113
+      },
+      "2x": {
+        "annualised_return": 0.09765558473836666,
+        "calmar": 0.8089978169931205,
+        "marks": 2190,
+        "max_drawdown": 0.12071180253777755,
+        "sharpe": 0.910625161678236,
+        "total_return": 0.09765558473836666
+      }
+    }
+  },
+  "trade_log_rows": 22,
+  "warnings": [
+    "22 trades, below the gate's 100: with this few the random-entry mean net R spans -0.79 to 1.15 R (5th to 95th percentile).",
+    "Fewer than 30 trades (22): the strategy's own mean net R is a weak estimate.",
+    "Buy-and-hold pays 6.6% to enter at 1x costs (the cost pool was thin at the window start); the 0x rows show it with no costs."
+  ],
+  "window": {
+    "candles": 35034,
+    "days": 365.0,
+    "decision_times": 2189,
+    "end": "2024-06-10T00:00:00",
+    "first_decision": "2023-06-11T00:00:00"
+  }
+}
