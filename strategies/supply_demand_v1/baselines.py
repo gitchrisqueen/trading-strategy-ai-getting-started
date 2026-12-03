@@ -38,10 +38,13 @@ V1_DEFAULTS = SupplyDemandParameters(long_only=True)  # the same defaults as v1_
 N_SEEDS = 1000
 BASE_SEED = 49  # fixed: the seed of run i is the pair (BASE_SEED, i)
 MAX_DRAWS = 1000  # draws per trade before a window is called too crowded
+SINGLE_TRADE_DRAWS = 3000  # lone random trades for the holding-time diagnostic
+SINGLE_TRADE_STREAM = 10**9  # its random stream: the pair (base seed, this), apart from the seeds 0 to N - 1
 MULTIPLIERS = (0.0, 1.0, 2.0)
 MULTIPLIER_KEYS = ("0x", "1x", "2x")
 PERIODS_PER_YEAR = 6 * 365  # 4h marks, every day of the year (crypto trades every day)
 REPLAY_GROSS_R_TOLERANCE = 1e-6
+_NOISE = 1e-12  # below this a curve's drawdown or return volatility is float noise
 START_EQUITY = 10_000.0
 
 _NS_15M = int(rules.M15.value)
@@ -225,6 +228,7 @@ class ReplayReport:
     rows: Tuple[ReplayRow, ...]
     max_abs_gross_r_difference: float
     tolerance: float = REPLAY_GROSS_R_TOLERANCE
+    entry_price_differences: Tuple[Tuple[Any, float], ...] = ()
 
     @property
     def not_reproduced(self) -> List[ReplayRow]:
@@ -233,6 +237,8 @@ class ReplayReport:
     def to_dict(self) -> Dict[str, Any]:
         return {"total": self.total, "reproduced": self.reproduced, "tolerance_gross_r": self.tolerance,
                 "max_abs_gross_r_difference": self.max_abs_gross_r_difference,
+                "entry_price_differs_from_series_open": [{"position_id": p, "relative_difference": d}
+                                                         for p, d in self.entry_price_differences],
                 "not_reproduced": [dataclasses.asdict(r) for r in self.not_reproduced]}
 
 
@@ -241,11 +247,14 @@ def replay_exits(rows: Sequence[Mapping[str, Any]], series: PriceSeries,
                  tolerance: float = REPLAY_GROSS_R_TOLERANCE) -> ReplayReport:
     """Feed each logged entry (time, entry price, initial stop, target) through the simulator and compare the exit.
 
-    A trade reproduces when the exit reason and the exit time are the same and the gross R differs by at most
+    The simulator starts from the logged entry price, not the candle's open (the framework's price at a
+    decision time can differ from the 15m open by a basis point; the report lists such entries). A trade
+    reproduces when the exit reason and the exit time are the same and the gross R differs by at most
     ``tolerance``. Every row is reported; one that does not reproduce says why and is never dropped.
     """
     out: List[ReplayRow] = []
     worst = 0.0
+    off: List[Tuple[Any, float]] = []
     for row in rows:
         pid = row.get("position_id")
         expected_reason = str(row["exit_reason"])
@@ -262,6 +271,9 @@ def replay_exits(rows: Sequence[Mapping[str, Any]], series: PriceSeries,
         except KeyError:
             fail("entry time is not in the price series")
             continue
+        gap = abs(float(series.open[entry_index]) / float(row["entry_price"]) - 1.0)
+        if gap > 1e-9:
+            off.append((pid, gap))
         try:
             got = simulate_long_exit(series, entry_index, float(row["initial_stop"]), float(row["target"]),
                                      parameters, entry_price=float(row["entry_price"]))
@@ -285,7 +297,7 @@ def replay_exits(rows: Sequence[Mapping[str, Any]], series: PriceSeries,
         else:
             out.append(ReplayRow(pid, True, "", expected_reason, got.reason, expected_time,
                                  got.exit_time.isoformat(), expected_r, got.gross_r))
-    return ReplayReport(len(out), sum(1 for r in out if r.reproduced), tuple(out), worst, tolerance)
+    return ReplayReport(len(out), sum(1 for r in out if r.reproduced), tuple(out), worst, tolerance, tuple(off))
 
 
 # ---------------------------------------------------------------------------
@@ -383,9 +395,10 @@ def equity_metrics(values: Sequence[float], days: float) -> Dict[str, Optional[f
                                        "marks": int(len(v))}
     if len(v) > 1:
         peak = np.maximum.accumulate(v)
-        out["max_drawdown"] = float(((peak - v) / peak).max())
+        drawdown = float(((peak - v) / peak).max())
+        out["max_drawdown"] = drawdown if drawdown > _NOISE else 0.0  # float noise on a flat curve is no drawdown
         r = v[1:] / v[:-1] - 1.0
-        if len(r) >= 2 and r.std(ddof=1) > 0:
+        if len(r) >= 2 and r.std(ddof=1) > _NOISE:
             out["sharpe"] = float(r.mean() / r.std(ddof=1) * math.sqrt(PERIODS_PER_YEAR))
     if days > 0 and v[0] > 0 and v[-1] > 0:
         out["annualised_return"] = float((v[-1] / v[0]) ** (365.0 / days) - 1.0)
@@ -436,6 +449,14 @@ def _first_priced_decision(series: PriceSeries, model: DexCostModel) -> int:
     raise LiquidityUnavailable("no decision time in the series has usable pool liquidity")
 
 
+def _constant_quantity(metrics: Dict[str, Any]) -> Dict[str, Any]:
+    """Asset-terms buy-and-hold: the quantity held never changes, so its only moves are the two swap costs.
+    Sharpe and Calmar of two steps and a flat line say nothing, so they are left undefined."""
+    metrics = dict(metrics, sharpe=None, calmar=None)
+    metrics["note"] = "quantity of the asset is constant between the two swaps; Sharpe and Calmar are undefined"
+    return metrics
+
+
 def buy_and_hold(series: PriceSeries, model: DexCostModel, equity: float = START_EQUITY,
                  multiplier: float = 1.0) -> Dict[str, Any]:
     """Buy the asset at the first decision time that has liquidity data, hold, sell at the last close.
@@ -463,7 +484,7 @@ def buy_and_hold(series: PriceSeries, model: DexCostModel, equity: float = START
     days = float((series.end_time - series.times_ts[idx[0]]) / pd.Timedelta(days=1))
     return {"entry": {"time": series.times_ts[idx[0]].isoformat(), "price": p0, "cost_fraction": c_in},
             "exit": {"time": series.end_time.isoformat(), "price": float(series.close[-1]), "cost_fraction": c_out},
-            "usd": equity_metrics(usd, days), "asset": equity_metrics(asset, days)}
+            "usd": equity_metrics(usd, days), "asset": _constant_quantity(equity_metrics(asset, days))}
 
 
 # ---------------------------------------------------------------------------
@@ -546,6 +567,22 @@ def random_entry_run(seed, series: PriceSeries, model: DexCostModel, specs: Sequ
 # ---------------------------------------------------------------------------
 # The comparison
 # ---------------------------------------------------------------------------
+
+def single_trade_holds(series: PriceSeries, specs: Sequence[TradeSpec], rng: np.random.Generator, draws: int,
+                       parameters: SupplyDemandParameters = V1_DEFAULTS) -> List[float]:
+    """Holding times (hours) of lone random trades, with no one-position rule: each draw is one spec and one decision
+    time, kept when it exits before the series ends. It shows what the overlap redraw does to holding times."""
+    out = []
+    for _ in range(draws):
+        spec = specs[int(rng.integers(len(specs)))]
+        i = int(series.decision_indices[int(rng.integers(len(series.decision_indices)))])
+        entry = float(series.open[i])
+        stop = entry * (1.0 - spec.stop_distance)
+        result = simulate_long_exit(series, i, stop, entry + spec.target_r * (entry - stop), parameters)
+        if result is not None:
+            out.append(result.hold / pd.Timedelta(hours=1))
+    return out
+
 
 def _is_blank(value) -> bool:
     return value is None or value == "" or (isinstance(value, float) and math.isnan(value))
@@ -642,7 +679,12 @@ def compare(rows: Sequence[Mapping[str, Any]], series: PriceSeries, model: DexCo
                "random_p05_hours": float(np.percentile(random_holds, 5)),
                "random_p95_hours": float(np.percentile(random_holds, 95)),
                "ks_distance": ks_distance(holds_strategy, random_holds),
-               "median_difference_hours": float(np.median(random_holds) - np.median(holds_strategy))}
+               "median_difference_hours": float(np.median(random_holds) - np.median(holds_strategy)),
+               "ks_critical_5pct": float(1.36 / math.sqrt(len(holds_strategy)))}
+    lone = single_trade_holds(series, specs, np.random.default_rng([base_seed, SINGLE_TRADE_STREAM]), SINGLE_TRADE_DRAWS, parameters)
+    holding["random_single_trade_median_hours"] = float(np.median(lone))
+    holding["random_single_trade_mean_hours"] = float(np.mean(lone))
+    holding["single_trade_draws"] = SINGLE_TRADE_DRAWS
     bh = {key: buy_and_hold(series, model, equity, m) for key, m in zip(MULTIPLIER_KEYS, MULTIPLIERS)}
     out = {
         "window": {"first_decision": series.times_ts[series.decision_indices[0]].isoformat(),
@@ -693,6 +735,10 @@ def _warnings(out: Dict[str, Any], series: PriceSeries) -> List[str]:
     if h["ks_distance"] > 0.25:
         w.append(f"Holding times differ (KS distance {h['ks_distance']:.2f}; median {h['strategy_median_hours']:.0f} h "
                  f"for the strategy, {h['random_median_hours']:.0f} h random).")
+    c_in = out["buy_and_hold"]["costs"]["1x"]["entry_fraction"]
+    if c_in > 0.01:
+        w.append(f"Buy-and-hold pays {c_in * 100:.1f}% to enter at 1x costs (the cost pool was thin at the window "
+                 "start); the 0x rows show it with no costs.")
     entry = pd.Timestamp(out["buy_and_hold"]["entry"]["time"])
     if entry != series.times_ts[series.decision_indices[0]]:
         w.append(f"Buy-and-hold starts at {entry.isoformat()}, the first decision time with pool liquidity data.")

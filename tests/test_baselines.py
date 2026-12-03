@@ -261,6 +261,10 @@ def test_replay_reproduces_every_logged_exit_and_reports_a_tampered_one():
     report = b.replay_exits(rows, s)
     assert report.total == 12 and report.reproduced == 12 and report.not_reproduced == []
     assert report.max_abs_gross_r_difference <= b.REPLAY_GROSS_R_TOLERANCE
+    assert report.entry_price_differences == ()
+    shifted = [dict(r, entry_price=r["entry_price"] * 1.0001) if r["position_id"] == 2 else r for r in rows]
+    flagged = b.replay_exits(shifted, s).entry_price_differences
+    assert [pid for pid, _ in flagged] == [2] and flagged[0][1] == pytest.approx(1e-4, rel=1e-3)
 
     rows[3] = dict(rows[3], exit_reason="target" if rows[3]["exit_reason"] != "target" else "stop")
     rows[5] = dict(rows[5], gross_r=rows[5]["gross_r"] + 0.01)
@@ -352,6 +356,30 @@ def test_buy_and_hold_applies_the_cost_model_to_the_entry_and_the_exit():
     assert two["usd"]["total_return"] < bh["usd"]["total_return"]
     zero = b.buy_and_hold(s, m, equity=10_000.0, multiplier=0.0)
     assert zero["usd"]["total_return"] == pytest.approx(0.0)
+
+
+def test_buy_and_hold_in_the_asset_has_no_sharpe_or_calmar_and_no_float_noise_drawdown():
+    opens = np.concatenate([np.linspace(100, 137, 16 * 7), [140.0]])
+    s = series_from(opens)
+    free = b.buy_and_hold(s, zero_cost_model(), equity=10_000.0)["asset"]
+    assert free["max_drawdown"] == 0.0 and free["total_return"] == pytest.approx(0.0, abs=1e-12)
+    assert free["sharpe"] is None and free["calmar"] is None and "constant" in free["note"]
+    costly = b.buy_and_hold(s, model(tvl=1_000_000.0), equity=10_000.0)["asset"]
+    assert costly["total_return"] < 0 and costly["max_drawdown"] == pytest.approx(-costly["total_return"])
+    assert costly["sharpe"] is None and costly["calmar"] is None
+
+
+def test_a_flat_curve_with_float_noise_has_no_sharpe_and_no_drawdown():
+    noisy = 100.0 * (1 + np.array([0.0, 1e-16, -1e-16, 2e-16, 0.0]))
+    m = b.equity_metrics(noisy, days=1.0)
+    assert m["sharpe"] is None and m["max_drawdown"] == 0.0 and m["calmar"] is None
+
+
+def test_single_trade_holds_have_no_one_position_rule_and_skip_unresolved_trades():
+    s = series_from(np.concatenate([np.full(96 * 5, 100.0), np.full(96 * 5, 90.0)]))
+    holds = b.single_trade_holds(s, [b.TradeSpec(0.03, 4.0)], np.random.default_rng(1), 200)
+    assert 0 < len(holds) < 200  # entries on the last five days never exit
+    assert all(h > 0 for h in holds)
 
 
 def test_buy_and_hold_drawdown_in_usd_follows_the_marks():
@@ -549,7 +577,7 @@ def test_compare_reports_every_figure_the_task_asks_for():
         assert set(out["strategy"]["usd"][mult]) >= {"total_return", "max_drawdown", "sharpe", "calmar"}
     hold = out["random_entry"]["holding_time"]
     assert set(hold) >= {"strategy_median_hours", "random_median_hours", "ks_distance", "strategy_mean_hours",
-                         "random_mean_hours"}
+                         "random_mean_hours", "ks_critical_5pct", "random_single_trade_median_hours"}
     assert out["random_entry"]["passes_p95"] in (True, False)
     cost = out["random_entry"]["cost_r_per_trade_1x"]
     assert cost["strategy"] > 0 and cost["random_mean"] > 0  # the same model charges both sides
