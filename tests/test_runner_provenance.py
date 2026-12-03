@@ -293,10 +293,13 @@ class TestDataProvenance:
             assert 'last_timestamp' in symbol_prov
             assert 'first_close' in symbol_prov
             assert 'last_close' in symbol_prov
-            assert 'candle_count' in symbol_prov
-            assert symbol_prov['candle_count'] == 100
-            assert 'checksum' in symbol_prov
-            assert len(symbol_prov['checksum']) == 32  # MD5 hash length
+            # The MTF runner records one count per timeframe and checksums the LTF series
+            assert 'candle_count_ltf' in symbol_prov
+            assert symbol_prov['candle_count_ltf'] == 100
+            assert 'candle_count_itf' in symbol_prov
+            assert 'candle_count_htf' in symbol_prov
+            assert 'checksum_ltf' in symbol_prov
+            assert len(symbol_prov['checksum_ltf']) == 32  # MD5 hash length
             
         finally:
             Path(config_path).unlink(missing_ok=True)

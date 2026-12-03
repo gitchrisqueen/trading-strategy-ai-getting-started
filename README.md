@@ -28,6 +28,7 @@
   * [Develop a trading strategy](#develop-a-trading-strategy)
   * [Add indicators](#add-indicators)
   * [Visualise indicators](#visualise-indicators)
+- [Continuous integration and tests](#continuous-integration-and-tests)
 - [Learning resources](#learning-resources)
 - [Troubleshooting](#troubleshooting)
 
@@ -323,6 +324,17 @@ Each strategy backtest notebook will consist of following phases.
 
 This is a rough skeleton. You mix and match can easily add your own trading signals and output charts using with all tools available in Pandas and Jupyter notebook ecosystem.
 There aren't any limitations on what you can do.
+
+# Continuous integration and tests
+
+Pull requests and pushes to `master` run only this fork's own unit tests (the `unit-tests` check in
+`.github/workflows/test.yml`). The upstream notebook suite does not run automatically; start it by hand from the
+Actions tab with the "Notebook tests (manual)" workflow (`.github/workflows/notebooks.yml`), which needs the
+`TRADING_STRATEGY_API_KEY` secret and the `BASE_BINANCE_API_URL` variable.
+
+Run the unit tests locally (Python 3.14, as in CI) with `pip install -r .github/unit-test-requirements.txt`, then
+`python -m pytest tests --ignore=tests/test_notebooks.py --ignore=tests/test_jupyter_execute_agent.py --ignore=tests/test_notebook_static_server.py`.
+Run the notebook suite locally with `poetry run pytest tests/test_notebooks.py` (needs the trade-executor checkout and an API key).
 
 # Learning resources
 

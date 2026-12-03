@@ -188,7 +188,9 @@ GitHub configuration and CI workflows.
 ```
 .github/
 ├── copilot-instructions.md    Instructions for GitHub Copilot
-└── workflows/                 CI/CD workflows (if present)
+└── workflows/
+    ├── test.yml               Unit tests on pull requests and pushes to master
+    └── notebooks.yml          Upstream notebook suite, manual run only
 ```
 
 ### `/getting_started/`
