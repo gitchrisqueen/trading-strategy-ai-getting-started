@@ -28,6 +28,8 @@ tmp/
 **/results/*
 # V1 trade logs and summaries (task B05) are committed with their trial ledger lines
 !docs/results/b05/
+# V1 walk-forward trade logs and summaries (task B07) are committed with their trial ledger lines
+!docs/results/walk-forward/
 
 # FinRL model policy files
 *.pt

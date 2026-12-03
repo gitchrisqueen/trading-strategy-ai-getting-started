@@ -1,0 +1,36 @@
+{
+  "kind": "demo",
+  "name": "v1-walk-forward-demo",
+  "source": "https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/50#issuecomment-7373005919",
+  "note": "A mechanics check, not a result. Every window lies inside the in-sample window already read by task B05 (2023-06-11 to 2024-06-09; B05's end, 2024-06-10 00:00, is exclusive), so it tests nothing out of sample. Six months of training and two test folds of about three months; fold 2 ends on 2024-06-09 to stay inside that window and is labelled short. Same rules as the pre-registration otherwise.",
+  "priced_window_start": "2023-06-11",
+  "holdout_start": "2025-12-03",
+  "train_start": "2023-06-11",
+  "anchored": true,
+  "folds": [
+    {"fold": 1, "test_start": "2023-12-11", "test_end": "2024-03-10", "short": false},
+    {"fold": 2, "test_start": "2024-03-11", "test_end": "2024-06-09", "short": true}
+  ],
+  "parameter_sets": [
+    {"name": "limit", "entry_mode": "limit"},
+    {"name": "confirmation", "entry_mode": "confirmation"}
+  ],
+  "other_parameters": "V1 defaults (v1_backtest.V1_DEFAULTS); only entry_mode differs between the two sets",
+  "selection": {
+    "on": "train",
+    "metric": "mean_net_r_1x",
+    "rule": "the mode with the higher mean net R at 1x costs on the fold's training window",
+    "min_train_trades": 10,
+    "fewer_than_min_in_either_mode": "limit",
+    "tie": "limit"
+  },
+  "reported_series": ["selected", "limit", "confirmation"],
+  "statistics": {
+    "cost_multipliers": [0, 1, 2],
+    "bootstrap": {"of": "per-trade net R", "resamples": 10000, "level": 0.95, "method": "percentile", "seed": 50},
+    "random_entry": {"seeds": 1000, "base_seed": 49},
+    "max_drawdown_risk_pct": 0.01
+  },
+  "initial_cash": 10000.0,
+  "history_start": "2017-08-01"
+}

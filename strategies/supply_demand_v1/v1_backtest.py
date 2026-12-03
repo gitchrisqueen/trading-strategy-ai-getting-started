@@ -44,7 +44,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
-from . import decision_funnel, trial_ledger, v1_rules as rules
+from . import decision_funnel, holdout, trial_ledger, v1_rules as rules
 from .dex_cost_model import (
     BreakEven,
     DexCostModel,
@@ -142,7 +142,11 @@ def pool_fee_bps(client, address: str) -> Tuple[float, int]:
 
 
 def load_universe(client, pools: Sequence[V1Pool], start: pd.Timestamp, end: pd.Timestamp):
-    """4h candles and 15m stop candles of the execution pools, from ``start`` to ``end`` only."""
+    """4h candles and 15m stop candles of the execution pools, from ``start`` to ``end`` only.
+
+    Refuses a window that touches the final holdout before it loads anything, and refuses loaded candles that
+    reach it (``holdout``)."""
+    holdout.check_window(start, end, "universe window")
     from tradingstrategy.timebucket import TimeBucket
     from tradeexecutor.strategy.execution_context import notebook_execution_context
     from tradeexecutor.strategy.trading_strategy_universe import TradingStrategyUniverse, load_partial_data
@@ -154,6 +158,8 @@ def load_universe(client, pools: Sequence[V1Pool], start: pd.Timestamp, end: pd.
                                 stop_loss_time_bucket=TimeBucket.m15, start_at=options.start_at,
                                 end_at=options.end_at)
     universe = TradingStrategyUniverse.create_from_dataset(dataset, reserve_asset="USDC")
+    holdout.check_times(universe.data_universe.candles.df["timestamp"], "4h candles")
+    holdout.check_times(universe.backtest_stop_loss_candles.df["timestamp"], "15m candles")
     for pair in universe.iterate_pairs():
         if pair.pool_address.lower() not in {p.price_pool for p in pools}:
             raise SystemExit(f"universe holds an unexpected pool {pair.pool_address}")
@@ -165,6 +171,7 @@ def load_universe(client, pools: Sequence[V1Pool], start: pd.Timestamp, end: pd.
 
 def load_signal_candles(pools: Sequence[V1Pool], out_dir: Path, history_start: pd.Timestamp, end: pd.Timestamp):
     """Binance 4h candles per pool, closed by ``end``, written to <out_dir>/<base>.parquet."""
+    holdout.check_window(history_start, end, "signal candle window")
     from tradingstrategy.timebucket import TimeBucket
     from tradeexecutor.utils.binance import create_binance_universe
 
@@ -177,6 +184,7 @@ def load_signal_candles(pools: Sequence[V1Pool], out_dir: Path, history_start: p
         rows = df[df.base_token_symbol == pool.signal_symbol.removesuffix("USDT")]
         frame = rows.set_index("timestamp")[["open", "high", "low", "close", "volume"]].sort_index()
         frame = frame[frame.index + pd.Timedelta(hours=4) <= end]
+        holdout.check_times(frame.index, f"{pool.signal_symbol} signal candles")
         frame.to_parquet(out_dir / f"{pool.base}.parquet")
         out[pool.base] = frame
     return out
@@ -184,6 +192,7 @@ def load_signal_candles(pools: Sequence[V1Pool], out_dir: Path, history_start: p
 
 def load_liquidity(client, pair_id: int, end: pd.Timestamp) -> LiquiditySeries:
     """Daily TVL of the cost pool up to ``end``; samples under $1,000 are dropped (pool not launched)."""
+    holdout.check_window(pd.Timestamp("2021-01-01"), end, "TVL window")
     from tradingstrategy.timebucket import TimeBucket
     from tradingstrategy.transport.cache import OHLCVCandleType
 
@@ -191,6 +200,7 @@ def load_liquidity(client, pair_id: int, end: pd.Timestamp) -> LiquiditySeries:
                                        query_type=OHLCVCandleType.tvl_v1)
     tvl = tvl.reset_index(drop=True).sort_values("timestamp")
     tvl = tvl[(tvl["close"] >= TVL_FLOOR_USD) & (pd.to_datetime(tvl["timestamp"]) < end)]
+    holdout.check_times(tvl["timestamp"], "TVL samples")
     return LiquiditySeries([pd.Timestamp(t).to_pydatetime() for t in tvl["timestamp"]],
                            [float(v) for v in tvl["close"]])
 
@@ -387,6 +397,8 @@ def git_state() -> Dict[str, Any]:
 
 
 def check_window(start: pd.Timestamp, end: pd.Timestamp):
+    """Refuse a window in the last 12 months, or one that touches the fixed holdout start (``holdout``)."""
+    holdout.check_window(start, end)
     today = pd.Timestamp(dt.datetime.now(dt.UTC).date())
     if end > today - HOLDOUT:
         raise SystemExit(f"--end {end.date()} is inside the last 12 months (the final holdout)")
