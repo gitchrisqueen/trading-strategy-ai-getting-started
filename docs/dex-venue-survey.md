@@ -2,13 +2,15 @@
 
 Task B03a of the [supply/demand DEX backtest plan](./plans/supply-demand-dex-backtest-plan.md). [B03](./dex-cost-model.md) priced the two pools the plan names (WETH/USDC and WBTC/USDC 0.05%, Uniswap v3, Arbitrum) and found that variant V1 cannot be tested on them on recent data. This survey asks which pools in the Trading Strategy data set could carry V1 instead. It runs no strategy and reports no strategy result.
 
+The pools that may be added if WETH alone cannot reach the plan's trade count are fixed in [dex-universe.md](./dex-universe.md) (task B03b).
+
 Code: `strategies/supply_demand_v1/dex_venue_survey.py`. It calls the B03 cost model and sweep (`dex_cost_model.py`, `dex_cost_sweep.py`) and does not copy their logic. Tests: `tests/test_dex_venue_survey.py` (synthetic data, no network). The tables below were measured on 2026-12-03 and are not reproduced by CI, which has no API key.
 
 ## Result
 
 - **WETH: one pool qualifies, Uniswap v3 WETH/USDC 0.05% on Arbitrum, the native-USDC pool** (pool contract `0xC6962004f452bE9203591991D15f6b388e09E8D0`). Priced window 2023-06-11 to 2026-12-03 (41.8 months, room for 5 test folds); median TVL in each calendar year of the window is $23.0M (2023), $39.4M, $77.3M and $56.5M (2026). Break-even win rate at 3R, 1x costs, concentration factor 1: 28.9% (2023), 28.0%, 27.5% and 27.6% (2026), against the plan's own assumed 27.9%.
 - **WBTC (or any BTC): no pool qualifies.** No Arbitrum or Base dollar pool for BTC has a worst-year median TVL above $0.23M (the deepest BTC cross pool on Base, cbBTC/WETH 0.3%, is $3.3M in its worst year, and on Arbitrum WBTC/WETH 0.3% is $1.2M). The two Ethereum mainnet WBTC dollar pools that reach $20M in every year of a series (WBTC/USDC 0.3% under `v1` and `v2`, WBTC/USDT 0.3% under `v2` only) have a TVL series that is too short in this data set under that query (see "Ethereum mainnet").
-- **The earlier finding that the data set has no native-USDC pool was wrong.** (Statements that rest on it are still in `docs/data-coverage.md`, lines 61 and 62 "The data set only has USDC.e pools", and in `docs/dex-cost-model.md`, lines 43, 111 to 113 and 115. This change does not edit those files; they should be corrected or pointed here in a follow-up.) The data set lists the four Arbitrum native-USDC WETH pools with the quote token as the base (base `USDC`, quote `WETH`), so a lookup for base `WETH` and quote `USDC` returns the bridged USDC.e pools instead. A lookup by token contract address finds them (next section). There is still no WBTC pool against native USDC on Arbitrum.
+- **The earlier finding that the data set has no native-USDC pool was wrong.** (Statements that rested on it in `docs/data-coverage.md` ("The data set only has USDC.e pools") and `docs/dex-cost-model.md` (the passages saying no native-USDC pool exists) were corrected in task B03b, which keeps their measured numbers.) The data set lists the four Arbitrum native-USDC WETH pools with the quote token as the base (base `USDC`, quote `WETH`), so a lookup for base `WETH` and quote `USDC` returns the bridged USDC.e pools instead. A lookup by token contract address finds them (next section). There is still no WBTC pool against native USDC on Arbitrum.
 - The choice of where V1 is tested stays with the lane. The sections below give the evidence and the limits.
 
 ## Criteria

@@ -40,8 +40,9 @@ It gives no tick data and no in-range liquidity. Uniswap v3 liquidity is concent
   TVL includes out-of-range single-sided positions that add no depth at the current price, and the model prices one pool, with no routing across fee tiers or
   other venues, so real cost can be above or below it. Any other value is an assumption. The data cannot tell us the true factor, so the sweep prints 1, 10 and 50 side by side. The values 10 and 50 are
   sensitivity points, not estimates.
-- The TVL is for the pools the data set lists, which are quoted in USDC.e (`docs/data-coverage.md`). If trading moved to native-USDC pools, these pools' TVL
-  understates the liquidity a real swap would find.
+- The TVL is for the bridged-USDC (USDC.e) pools, which are the pools the plan's symbol lookup returned (`docs/data-coverage.md`). Trading moved to native-USDC pools, so
+  these pools' TVL understates the liquidity a real swap would find. Correction (2026-12-03, task B03b): this note first said the data set lists only USDC.e pools.
+  It also lists native-USDC pools, found by token address; see [dex-venue-survey.md](./dex-venue-survey.md).
 
 ## Liquidity as it was at each time (no lookahead)
 
@@ -67,6 +68,10 @@ so a $5,000 swap each way, priced at every 4h bar close. The key is read from th
 ## Results, measured on 2026-12-03 (not reproduced by CI)
 
 A later run reads newer data, so the 2026 rows will drift.
+
+**Which pools these rows are.** The "WETH/USDC 0.05%" and "WBTC/USDC 0.05%" rows below are the Arbitrum **USDC.e** pools (bridged USDC), the ones the symbol lookup returned. They are not the
+native-USDC pools. The native-USDC WETH/USDC 0.05% pool has a median TVL of $23.0M to $77.3M in each calendar year of its window and a break-even of 27.5% to 28.9% at 1x and factor 1
+([dex-venue-survey.md](./dex-venue-survey.md)). The numbers in this section are unchanged and still describe the USDC.e pools.
 
 Break-even win rate at 3R (gross 25.0%), reference trade $5,000, 2% stop, default assumptions, 7-day staleness. "Usable" is the share of 4h bars that had a
 liquidity sample; the rest are skipped and counted, never filled. The 2026 rows and the 2025 rows include the plan's final 12-month holdout window
@@ -102,17 +107,19 @@ Selected quarters, factor 1 (multiply by the factor for the others):
 
 ## What this shows, and its limits
 
-- **TVL history is short and patchy.** The TVL series starts on 2023-08-28 for every pool, though WETH price candles start in 2021. Before that date no trade can be
+- **TVL history is short and patchy.** The TVL series starts on 2023-08-28 for each of these USDC.e pools (the survey found other start dates for other pools), though WETH price candles start in 2021. Before that date no trade can be
   priced, and the model refuses rather than backfilling: all of 2021 and 2022 are unusable. After that the series has gaps (one of 136 days), so only 159 of
   2190 bars in 2023 and 344 of 2196 in 2024 have a sample no older than 7 days. With a 30-day limit the usable bars are 385 and 1306
   (`--max-staleness-days 30`). The 2025 and 2026 break-even figures hardly change (WETH 2025 at 1x and factor 1: 40.8% becomes 40.0%); the 2023 and
   2024 figures do (WBTC 2023: 71.3% becomes 80.7%), because the extra bars come from other days.
-- **Recent liquidity in these pools is thin, and the cause is probably the data set, not the market.** The same WETH pool's median TVL falls from $28.5M (2023) to
-  $0.68M (2026). That is more consistent with liquidity moving to native-USDC pools than with the market thinning (`docs/data-coverage.md`, "The data set only has USDC.e pools").
-  These figures describe USDC.e pools that probably are no longer where trading happens. Checked on 2026-12-03: the pair listing has no Arbitrum Uniswap v3 WETH or WBTC pool
-  quoted in native USDC, so a native-USDC pool's TVL could not be read. In 2026 the WETH pool's median TVL is $0.68M and the WBTC pool's is $0.10M. The reference $5,000 swap is 0.7% of the WETH pool's TVL and 4.8%
+- **Recent liquidity in these pools is thin, because liquidity moved to native-USDC pools.** The same WETH/USDC.e pool's median TVL falls from $28.5M (2023) to
+  $0.68M (2026). That is what a move to native-USDC pools looks like, not the market thinning (`docs/data-coverage.md`, point 2 of the history section).
+  These figures describe USDC.e pools that are no longer where trading happens. Correction (2026-12-03, task B03b): this paragraph first said that the pair listing has no Arbitrum
+  Uniswap v3 WETH pool quoted in native USDC and that a native-USDC pool's TVL could not be read. That was wrong: the listing has the native-USDC WETH pools with USDC as the base token,
+  so a base/quote symbol lookup missed them, and a lookup by token address reads their TVL ([dex-venue-survey.md](./dex-venue-survey.md)). There is still no WBTC pool against native USDC on Arbitrum.
+  In 2026 the WETH/USDC.e pool's median TVL is $0.68M and the WBTC/USDC.e pool's is $0.10M. The reference $5,000 swap is 0.7% of the WETH pool's TVL and 4.8%
   of the WBTC pool's. At the baseline (factor 1) the break-even win rate is 65.2% at 1x costs and not reachable at 2x for WETH in 2026, and above 100% for WBTC in 2024 and later
-  at 1x. The first next step is to find and price native-USDC pools, or to add tick data.
+  at 1x. The next step this paragraph named, finding and pricing native-USDC pools, was done in the venue survey; adding tick data is still open.
 - **Out of scope:** MEV and sandwich cost, aggregator routing, and the delay between a 4h bar close and the swap are not modelled. Arbitrum gas is mostly L1 data cost, so $0.05 is the
   figure to vary first (`--gas-usd`).
 - **The answer depends on a number the data does not hold.** The break-even rate in 2026 ranges from 65.2% to 27.9% for WETH, and from 271.9% to 32.1% for WBTC, across

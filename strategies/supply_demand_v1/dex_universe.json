@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "measured_on": "2026-12-03",
+  "note": "Liquidity only. No strategy was run. Measured from the Trading Strategy data set; CI cannot rerun it.",
+  "tvl_query": "v1",
+  "max_fee_bps": 5,
+  "criteria": {
+    "train_months": 12,
+    "test_fold_months": 3,
+    "min_test_folds": 4,
+    "holdout_months": 12,
+    "liquidity_floor_usd": 20000000.0,
+    "min_year_samples": 30,
+    "dust_tvl_usd": 1000.0,
+    "min_window_months": 36
+  },
+  "pools_checked": 710,
+  "qualifying_before_exclusions": 2,
+  "universe": [
+    {
+      "chain": "arbitrum",
+      "chain_id": 42161,
+      "pool_address": "0xc6962004f452be9203591991d15f6b388e09e8d0",
+      "pair_id": 3149345,
+      "fee_bps": 5,
+      "asset": {
+        "symbol": "WETH",
+        "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      },
+      "quote": {
+        "symbol": "USDC",
+        "address": "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+      },
+      "underlying": "ETH",
+      "listed_with_quote_as_base": true,
+      "tvl_query": "v1",
+      "priced_window": {
+        "start": "2023-06-11T00:00:00",
+        "end": "2026-12-03T08:00:00",
+        "months": 41.76
+      },
+      "yearly_median_tvl_usd": {
+        "2023": 23025701.12,
+        "2024": 39434712.97,
+        "2025": 77290717.41,
+        "2026": 56476460.94
+      },
+      "yearly_daily_samples": {
+        "2023": 204,
+        "2024": 366,
+        "2025": 365,
+        "2026": 337
+      },
+      "binance": {
+        "symbol": "ETHUSDT",
+        "status": "TRADING",
+        "first_day": "2017-08-17"
+      }
+    }
+  ],
+  "excluded_but_qualifying": [
+    {
+      "chain": "ethereum",
+      "pool_address": "0xc63b0708e2f7e69cb8a1df0e1389a98c35a76d52",
+      "pair": "FRAX/USDC",
+      "fee_bps": 5,
+      "reason": "the pool's prices keep the other token within 5% of one dollar (treated as a dollar stablecoin)",
+      "worst_year_median_tvl_usd": 85282052.86,
+      "priced_window_months": 43.07
+    }
+  ],
+  "v2_only": []
+}
