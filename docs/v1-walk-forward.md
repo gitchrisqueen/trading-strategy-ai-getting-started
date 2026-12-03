@@ -21,13 +21,15 @@ folds, the holdout, the parameter sets, the selection rule or the statistics of 
 judged, which the issue comment does not say. Reviewers asked for these additions; the readings of plan items 3 and 6 are the
 B07 builder's (the plan leaves their computation open), posted on issue #50
 ([comment](https://github.com/gitchrisqueen/trading-strategy-ai-getting-started/issues/50#issuecomment-7374382571)) so the owner can
-change them before B08 runs. No owner acknowledgment has been given yet.
+change them before B08 runs. The owner had not replied when this was merged. Readings where the plan is silent are
+within the builder's remit for this task; changing one later means a pull request that changes the file, `PREREG_SHA256`, the
+test's `PINNED` and this table together, before B08 runs.
 
 | sha256 | Commit | What changed |
 |---|---|---|
-| `c7fd75e6...9414f` | `eaaab66` | First version: the issue comment's design |
-| `d1762dd9...7a7552` | `b3e383b` | Added the primary series (selected, pooled), the gate list with rules for items 1, 2, 4 and 5 (3 and 6 without a rule) and the `open_at_end` sensitivity |
-| `995d9489...b8c288` | `d8c375c` | Rules for gate items 3 and 6 |
+| `c7fd75e6a1bce20b324118336f03334914eee79e289b70d7e4dd489eeed9414f` | `eaaab66` | First version: the issue comment's design |
+| `d1762dd90e0a770f4dc85c21752a24501d9c8ec4b5cc49aca2ff670c057a7552` | `b3e383b` | Added the primary series (selected, pooled), the gate list with rules for items 1, 2, 4 and 5 (3 and 6 without a rule) and the `open_at_end` sensitivity |
+| `995d94893764715e053dd7e60e301f804647126fd0a736c38923e94484b8c288` | `d8c375c` | Rules for gate items 3 and 6 |
 
 | File | What it holds | Needs the framework |
 |---|---|---|
@@ -188,9 +190,13 @@ TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binanc
 ```shell
 TRADING_STRATEGY_API_KEY=<your key> BASE_BINANCE_API_URL=https://data-api.binance.vision \
 .venv/bin/python -m strategies.supply_demand_v1.run_walk_forward \
-  --config strategies/supply_demand_v1/walk_forward_prereg.json --out-dir "$(mktemp -d)" \
+  --config strategies/supply_demand_v1/walk_forward_prereg.json --out-dir <a folder kept until B08 is merged> \
   --purpose "B08: the one out-of-sample run of the design pre-registered in B07"
 ```
+
+Use a folder that survives a failure for `--out-dir` (and, if you like, `TS_CACHE_PATH`), so a retry reuses the downloads. An
+agent whose runs are killed after a fixed time should start the command in the background (for example with
+`systemd-run --user` or `nohup`, writing a log) and check the ledger and the log, not wait on it.
 
 Then commit the ledger file (`strategies/supply_demand_v1/trials/<branch>.jsonl`) and the new folder in
 `docs/results/walk-forward/`. `--out-dir` holds the Binance candle files and the indicator cache.
