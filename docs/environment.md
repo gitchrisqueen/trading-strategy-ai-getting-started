@@ -80,7 +80,7 @@ git -C ../trade-executor submodule update --init --recursive
 poetry install
 ```
 
-The rollback commands were not run as part of this change; they follow the old README. Only if you later change the sibling checkout's version and need a new
+A rollback does not touch the committed smoke notebook or its outputs, and a headless smoke run never overwrites them unless you pass `--inplace` (see the smoke notebook section; use `--output-dir`). The rollback commands were not run as part of this change; they follow the old README. Only if you later change the sibling checkout's version and need a new
 lock, run `poetry lock` and then `poetry install` (not tried here). Never run `poetry lock` against the pinned git commit: it fails with
 `Source ... does not appear to be a Python project` (Poetry 2.4.1, 2026-12-03), which is why the lock was changed in the first place. To stay on the
 pin and move it instead, change the commit in `requirements-framework.txt`, delete `.venv` and run the install steps again. If the pinned upstream commit
