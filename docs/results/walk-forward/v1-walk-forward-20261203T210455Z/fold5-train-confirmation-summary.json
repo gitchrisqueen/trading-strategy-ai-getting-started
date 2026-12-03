@@ -1,0 +1,212 @@
+{
+  "trades": 41,
+  "open_at_end": 0,
+  "trades_per_month": 1.7071648426812585,
+  "unpriced": 0,
+  "exits": {
+    "stop": 21,
+    "target": 12,
+    "breakeven_stop": 8
+  },
+  "mean_r_gross": 0.5050177790330876,
+  "mean_r_net_1x": 0.3656531253637789,
+  "mean_r_net_2x": 0.22628847169447042,
+  "win_rate_net_1x": 0.2926829268292683,
+  "win_rate_gross": 0.2926829268292683,
+  "break_even": {
+    "target_r": 6.035974744786097,
+    "c_win": 0.10304261482878568,
+    "c_loss": 0.15130126745064962,
+    "p_break_even_1x": 0.16251599896071992,
+    "p_gross": 0.14212671822636017
+  },
+  "skipped": {
+    "table_not_buy": 115145,
+    "score_below_minimum": 102,
+    "zone_already_traded": 18
+  },
+  "cycles": 4386,
+  "funnel": {
+    "decisions": 4386,
+    "total": {
+      "no_price": 0,
+      "position_open": 1986,
+      "no_indicator_row": 0,
+      "no_demand_zone": 0,
+      "curve_unknown": 588,
+      "trend_unknown": 0,
+      "curve_high": 872,
+      "equilibrium_downtrend": 176,
+      "no_trigger": 641,
+      "zone_already_traded": 9,
+      "no_opposing_supply": 0,
+      "score_below_minimum": 73,
+      "partial_data": 0,
+      "fill_at_or_below_stop": 0,
+      "no_size": 0,
+      "entered": 41
+    },
+    "table_wait": 1636,
+    "by_month": {
+      "2023-06": {
+        "no_trigger": 19,
+        "entered": 2,
+        "position_open": 42,
+        "curve_high": 56,
+        "score_below_minimum": 1
+      },
+      "2023-07": {
+        "no_trigger": 57,
+        "curve_high": 11,
+        "score_below_minimum": 5,
+        "entered": 6,
+        "position_open": 107
+      },
+      "2023-08": {
+        "position_open": 61,
+        "no_trigger": 71,
+        "score_below_minimum": 16,
+        "entered": 3,
+        "zone_already_traded": 2,
+        "equilibrium_downtrend": 11,
+        "curve_high": 22
+      },
+      "2023-09": {
+        "curve_high": 180
+      },
+      "2023-10": {
+        "curve_high": 83,
+        "score_below_minimum": 2,
+        "no_trigger": 66,
+        "entered": 1,
+        "position_open": 34
+      },
+      "2023-11": {
+        "curve_high": 30,
+        "no_trigger": 11,
+        "entered": 1,
+        "position_open": 138
+      },
+      "2023-12": {
+        "position_open": 107,
+        "no_trigger": 72,
+        "score_below_minimum": 4,
+        "entered": 3
+      },
+      "2024-01": {
+        "no_trigger": 76,
+        "entered": 3,
+        "position_open": 54,
+        "curve_high": 8,
+        "score_below_minimum": 9,
+        "equilibrium_downtrend": 36
+      },
+      "2024-02": {
+        "no_trigger": 42,
+        "score_below_minimum": 2,
+        "equilibrium_downtrend": 18,
+        "entered": 3,
+        "position_open": 106,
+        "curve_high": 3
+      },
+      "2024-03": {
+        "curve_high": 102,
+        "curve_unknown": 84
+      },
+      "2024-04": {
+        "curve_unknown": 180
+      },
+      "2024-05": {
+        "curve_unknown": 102,
+        "curve_high": 84
+      },
+      "2024-06": {
+        "curve_unknown": 138,
+        "no_trigger": 6,
+        "entered": 1,
+        "position_open": 35
+      },
+      "2024-07": {
+        "position_open": 159,
+        "no_trigger": 20,
+        "score_below_minimum": 6,
+        "entered": 1
+      },
+      "2024-08": {
+        "position_open": 167,
+        "no_trigger": 13,
+        "score_below_minimum": 3,
+        "zone_already_traded": 1,
+        "entered": 2
+      },
+      "2024-09": {
+        "position_open": 180
+      },
+      "2024-10": {
+        "position_open": 186
+      },
+      "2024-11": {
+        "position_open": 136,
+        "curve_high": 26,
+        "equilibrium_downtrend": 11,
+        "no_trigger": 6,
+        "entered": 1
+      },
+      "2024-12": {
+        "curve_high": 54,
+        "curve_unknown": 84,
+        "no_trigger": 20,
+        "score_below_minimum": 1,
+        "entered": 1,
+        "position_open": 26
+      },
+      "2025-01": {
+        "position_open": 87,
+        "no_trigger": 77,
+        "entered": 2,
+        "zone_already_traded": 1,
+        "score_below_minimum": 7,
+        "equilibrium_downtrend": 12
+      },
+      "2025-02": {
+        "position_open": 160,
+        "equilibrium_downtrend": 2,
+        "no_trigger": 2,
+        "entered": 2,
+        "score_below_minimum": 2
+      },
+      "2025-03": {
+        "position_open": 77,
+        "no_trigger": 9,
+        "zone_already_traded": 1,
+        "entered": 4,
+        "equilibrium_downtrend": 1,
+        "curve_high": 90,
+        "score_below_minimum": 4
+      },
+      "2025-04": {
+        "curve_high": 65,
+        "equilibrium_downtrend": 61,
+        "no_trigger": 40,
+        "score_below_minimum": 8,
+        "entered": 1,
+        "position_open": 2,
+        "zone_already_traded": 3
+      },
+      "2025-05": {
+        "no_trigger": 29,
+        "entered": 4,
+        "position_open": 92,
+        "score_below_minimum": 3,
+        "curve_high": 58
+      },
+      "2025-06": {
+        "position_open": 30,
+        "no_trigger": 5,
+        "zone_already_traded": 1,
+        "equilibrium_downtrend": 24
+      }
+    }
+  },
+  "final_equity": 11945.271205569241
+}

@@ -1,0 +1,83 @@
+{
+  "trades": 8,
+  "open_at_end": 0,
+  "trades_per_month": 2.6467391304347827,
+  "unpriced": 0,
+  "exits": {
+    "stop": 5,
+    "target": 2,
+    "breakeven_stop": 1
+  },
+  "mean_r_gross": -0.03998316601224681,
+  "mean_r_net_1x": -0.15563414474697085,
+  "mean_r_net_2x": -0.2712851234816949,
+  "win_rate_net_1x": 0.25,
+  "win_rate_gross": 0.25,
+  "break_even": {
+    "target_r": 3.249088519422973,
+    "c_win": 0.0782600680577207,
+    "c_loss": 0.1300247551813331,
+    "p_break_even_1x": 0.2627443209317758,
+    "p_gross": 0.23534459106439146
+  },
+  "skipped": {
+    "table_not_buy": 17183,
+    "score_below_minimum": 36,
+    "zone_already_traded": 3
+  },
+  "cycles": 552,
+  "funnel": {
+    "decisions": 552,
+    "total": {
+      "no_price": 0,
+      "position_open": 151,
+      "no_indicator_row": 0,
+      "no_demand_zone": 0,
+      "curve_unknown": 0,
+      "trend_unknown": 0,
+      "curve_high": 207,
+      "equilibrium_downtrend": 85,
+      "no_trigger": 70,
+      "zone_already_traded": 3,
+      "no_opposing_supply": 0,
+      "score_below_minimum": 28,
+      "partial_data": 0,
+      "fill_at_or_below_stop": 0,
+      "no_size": 0,
+      "entered": 8
+    },
+    "table_wait": 292,
+    "by_month": {
+      "2025-03": {
+        "curve_high": 84,
+        "no_trigger": 2,
+        "entered": 3,
+        "position_open": 27,
+        "score_below_minimum": 10
+      },
+      "2025-04": {
+        "curve_high": 65,
+        "equilibrium_downtrend": 61,
+        "no_trigger": 36,
+        "score_below_minimum": 14,
+        "entered": 1,
+        "position_open": 2,
+        "zone_already_traded": 1
+      },
+      "2025-05": {
+        "no_trigger": 28,
+        "entered": 4,
+        "position_open": 92,
+        "score_below_minimum": 4,
+        "curve_high": 58
+      },
+      "2025-06": {
+        "position_open": 30,
+        "zone_already_traded": 2,
+        "no_trigger": 4,
+        "equilibrium_downtrend": 24
+      }
+    }
+  },
+  "final_equity": 9914.228159490121
+}

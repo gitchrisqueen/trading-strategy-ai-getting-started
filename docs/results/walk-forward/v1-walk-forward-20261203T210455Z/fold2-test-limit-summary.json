@@ -1,0 +1,82 @@
+{
+  "trades": 6,
+  "open_at_end": 0,
+  "trades_per_month": 2.006868131868132,
+  "unpriced": 0,
+  "exits": {
+    "breakeven_stop": 2,
+    "stop": 2,
+    "target": 2
+  },
+  "mean_r_gross": 1.6688426917382608,
+  "mean_r_net_1x": 1.5434632561879453,
+  "mean_r_net_2x": 1.4180838206376294,
+  "win_rate_net_1x": 0.3333333333333333,
+  "win_rate_gross": 0.3333333333333333,
+  "break_even": {
+    "target_r": 11.68906198443976,
+    "c_win": 0.08281414826282917,
+    "c_loss": 0.13849296934417685,
+    "p_break_even_1x": 0.08933041375395989,
+    "p_gross": 0.07880803176990324
+  },
+  "skipped": {
+    "table_not_buy": 14796,
+    "score_below_minimum": 38,
+    "zone_already_traded": 13
+  },
+  "cycles": 546,
+  "funnel": {
+    "decisions": 546,
+    "total": {
+      "no_price": 0,
+      "position_open": 181,
+      "no_indicator_row": 0,
+      "no_demand_zone": 0,
+      "curve_unknown": 12,
+      "trend_unknown": 0,
+      "curve_high": 117,
+      "equilibrium_downtrend": 65,
+      "no_trigger": 116,
+      "zone_already_traded": 11,
+      "no_opposing_supply": 0,
+      "score_below_minimum": 38,
+      "partial_data": 0,
+      "fill_at_or_below_stop": 0,
+      "no_size": 0,
+      "entered": 6
+    },
+    "table_wait": 194,
+    "by_month": {
+      "2024-09": {
+        "equilibrium_downtrend": 30,
+        "score_below_minimum": 1,
+        "no_trigger": 17,
+        "entered": 1,
+        "position_open": 71
+      },
+      "2024-10": {
+        "position_open": 36,
+        "no_trigger": 78,
+        "entered": 3,
+        "zone_already_traded": 4,
+        "score_below_minimum": 23,
+        "curve_high": 42
+      },
+      "2024-11": {
+        "position_open": 74,
+        "score_below_minimum": 14,
+        "no_trigger": 21,
+        "zone_already_traded": 7,
+        "entered": 2,
+        "equilibrium_downtrend": 35,
+        "curve_high": 27
+      },
+      "2024-12": {
+        "curve_high": 48,
+        "curve_unknown": 12
+      }
+    }
+  },
+  "final_equity": 10980.375907321479
+}
