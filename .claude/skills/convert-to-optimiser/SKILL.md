@@ -13,14 +13,14 @@ Convert a single backtesting notebook into an optimiser notebook that optimises 
 
 ## Reference files
 
-- Reference optimiser notebook: `getting-started/scratchpad/vault-of-vaults/32-waterfall-diversified-larger-universe-grid-search-4d-rebalance-profit.ipynb`
-- Reference backtest notebook: `getting-started/scratchpad/bnb-ath-2/11-bnb-ath-2h-rerun.ipynb`
+- Reference optimiser notebook: `.claude/skills/convert-to-optimiser/reference/32-waterfall-diversified-larger-universe-grid-search-4d-rebalance-profit.ipynb`
+- Reference backtest notebook: `.claude/skills/convert-to-optimiser/reference/11-bnb-ath-2h-rerun.ipynb`
 
 ## Steps
 
 1. **Read the input backtest notebook** and the cell-by-cell mapping section below.
 
-2. **Read the reference optimiser notebook** (`getting-started/scratchpad/vault-of-vaults/32-waterfall-diversified-larger-universe-grid-search-4d-rebalance-profit.ipynb`) — you will copy output cells from this.
+2. **Read the reference optimiser notebook** (`.claude/skills/convert-to-optimiser/reference/32-waterfall-diversified-larger-universe-grid-search-4d-rebalance-profit.ipynb`) — you will copy output cells from this.
 
 3. **Identify tunable parameters**: Look at the `Parameters` class in the backtest notebook. Identify strategy-specific parameters that could be searched (signal or indicator params, portfolio sizing, risk params). Exclude structural parameters like `chain_id`, `exchanges`, `candle_time_bucket`, `cycle_duration`, `routing`, `backtest_start/end`, `initial_cash`, `min_volume`, `min_tvl`, rolling window calculations, and yield settings.
 
@@ -125,7 +125,7 @@ Convert a single backtesting notebook into an optimiser notebook that optimises 
 
 ## Cell-by-cell mapping
 
-Reference notebooks (in `getting-started/scratchpad/bnb-ath-2/`):
+Reference notebooks (in `.claude/skills/convert-to-optimiser/reference/`, copied from upstream `scratchpad/bnb-ath-2/`):
 - Backtest: `11-bnb-ath-2h-rerun.ipynb`
 - Optimiser: `10-bnb-ath-optimise-sharpe.ipynb`
 

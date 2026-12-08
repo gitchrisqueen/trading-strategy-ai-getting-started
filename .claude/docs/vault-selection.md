@@ -131,26 +131,28 @@ When a task has custom criteria that the scripts do not expose, use a short one-
 
 ## Existing vault notebooks to look as an example
 
+`scratchpad/` is not tracked in this fork (see `docs/REPO_MAP.md`). The links below point at the upstream repository; a local copy, if your checkout has one, is at the same relative path.
+
 Cross-chain CCTP notebooks:
 
-- `scratchpad/xchain2/01-initial.ipynb`
-- `scratchpad/xchain2/02-initial-cleaned.ipynb`
-- `scratchpad/xchain/01-initial.ipynb`
-- `scratchpad/xchain/10-backtest-deposit-closed.ipynb`
-- `scratchpad/xchain/11-backtest-carry-first.ipynb`
+- [`scratchpad/xchain2/01-initial.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/xchain2/01-initial.ipynb)
+- [`scratchpad/xchain2/02-initial-cleaned.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/xchain2/02-initial-cleaned.ipynb)
+- [`scratchpad/xchain/01-initial.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/xchain/01-initial.ipynb)
+- [`scratchpad/xchain/10-backtest-deposit-closed.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/xchain/10-backtest-deposit-closed.ipynb)
+- [`scratchpad/xchain/11-backtest-carry-first.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/xchain/11-backtest-carry-first.ipynb)
 
 Vault-of-vaults research notebooks:
 
-- `scratchpad/vault-of-vaults/README.md`
-- `scratchpad/vault-of-vaults/06-cross-chain-universe.ipynb`
-- `scratchpad/vault-of-vaults/13-cross-chain-more-diversified.ipynb`
-- `scratchpad/vault-of-vaults/14-cross-hyperliquid.ipynb`
-- `scratchpad/vault-of-vaults/77-cross-chain-dual-signal-parameter-tuning.ipynb`
-- `scratchpad/vault-of-vaults/129-hyperliquid-final-age-ramp-backtest.ipynb`
-- `scratchpad/vault-of-vaults/158-backtest-hyperliquid-waterfall-release-candidate.ipynb`
+- [`scratchpad/vault-of-vaults/README.md`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/vault-of-vaults/README.md)
+- [`scratchpad/vault-of-vaults/06-cross-chain-universe.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/vault-of-vaults/06-cross-chain-universe.ipynb)
+- [`scratchpad/vault-of-vaults/13-cross-chain-more-diversified.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/vault-of-vaults/13-cross-chain-more-diversified.ipynb)
+- [`scratchpad/vault-of-vaults/14-cross-hyperliquid.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/vault-of-vaults/14-cross-hyperliquid.ipynb)
+- [`scratchpad/vault-of-vaults/77-cross-chain-dual-signal-parameter-tuning.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/vault-of-vaults/77-cross-chain-dual-signal-parameter-tuning.ipynb)
+- [`scratchpad/vault-of-vaults/129-hyperliquid-final-age-ramp-backtest.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/vault-of-vaults/129-hyperliquid-final-age-ramp-backtest.ipynb)
+- [`scratchpad/vault-of-vaults/158-backtest-hyperliquid-waterfall-release-candidate.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/vault-of-vaults/158-backtest-hyperliquid-waterfall-release-candidate.ipynb)
 
 Other useful examples:
 
-- `scratchpad/bnb-ath-2/04-vault-enabled.ipynb`
+- [`scratchpad/bnb-ath-2/04-vault-enabled.ipynb`](https://github.com/tradingstrategy-ai/getting-started/blob/master/scratchpad/bnb-ath-2/04-vault-enabled.ipynb)
 
 Before changing a notebook universe, read the notebook's existing `SOURCE_VAULTS` or `VAULTS` block and its routing assumptions. Some notebooks are USDC-only, some handle Hypercore native vaults, and some rely on CCTP bridge generation.

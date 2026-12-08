@@ -37,11 +37,8 @@ tmp/
 # Generated backtesting and research artefacts outside the research notebooks.
 **/_artifacts*/
 
-# Temporary review working files and research manifests.
-scratchpad/hyperliquid-ic/_review/
-scratchpad/hyperliquid-ic/**/*.jsonl
-scratchpad/hyperliquid-ic/**/*.err
-scratchpad/hyperliquid-ic/_build/manifest_*.json
+# Upstream research notebooks (about 6 GB). Not tracked in this fork: see docs/REPO_MAP.md.
+scratchpad/
 
 # Dotenv
 # May contain secrets

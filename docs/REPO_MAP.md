@@ -201,9 +201,37 @@ Helper modules for getting started (minimal usage in current examples).
 
 Data directory for cached market data (created at runtime).
 
-### `/scratchpad/`
+### `/scratchpad/` (not tracked)
 
-Temporary workspace for experiments and development.
+Upstream's research notebooks: about 1,350 files and 6 GB checked out. This fork does not track the folder, so a new clone or worktree does not pay for it. Browse it upstream: https://github.com/tradingstrategy-ai/getting-started/tree/master/scratchpad
+
+- **Why.** Every clone and worktree checked out the full 6 GB, and the fork never changed a file in it.
+- **Reference notebooks the skills need** live in each skill's own folder:
+  - `.claude/skills/convert-to-backtest/reference/`: backtest 30 and optimiser 33
+  - `.claude/skills/convert-to-optimiser/reference/`: optimiser 32, bnb-ath-2 optimiser 10 and backtest 11
+  - `.claude/skills/create-variant/reference/`: templates 67 (optimiser) and 40 (backtest), also used by `run-variant-cycle`
+- **Docs** that list other scratchpad notebooks as examples link to upstream.
+- **Local work.** `scratchpad/` stays in `.gitignore`, so it is still the place for local experiments. The notebook server serves it when it exists on disk.
+
+**Existing clones lose their copy on the first pull.** Git deletes files that a pulled commit stops tracking. To keep a local copy, restore it from the commit before the pull:
+
+```shell
+OLD=$(git rev-parse HEAD)
+git pull
+git archive "$OLD" scratchpad | tar -x
+```
+
+**Upstream sync recipe.** Upstream still tracks `scratchpad/`, so a merge re-adds its new files and raises modify/delete conflicts for files it changed. After the merge, drop them from the index again and keep the deletion:
+
+```shell
+git fetch upstream
+git merge upstream/master                          # stops on modify/delete conflicts under scratchpad/
+git rm -r -q --cached --ignore-unmatch scratchpad  # keeps the deletion; your local files stay on disk
+git status --short -- scratchpad                   # expect no output
+git commit                                         # after resolving any conflicts outside scratchpad/
+```
+
+If upstream changes one of the reference notebooks above, copy the new version into the skill folder by hand.
 
 ## Import Patterns
 

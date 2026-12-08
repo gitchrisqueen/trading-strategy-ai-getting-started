@@ -14,8 +14,8 @@ Convert an optimiser or grid search notebook into a standalone backtesting noteb
 
 ## Reference files
 
-- Reference backtest notebook: `getting-started/scratchpad/vault-of-vaults/30-waterfall-diversified-larger-universe.ipynb`
-- Reference optimiser notebook: `getting-started/scratchpad/vault-of-vaults/33-hyperliquid-only-grid-search-4d-rebalance-profit.ipynb`
+- Reference backtest notebook: `.claude/skills/convert-to-backtest/reference/30-waterfall-diversified-larger-universe.ipynb`
+- Reference optimiser notebook: `.claude/skills/convert-to-backtest/reference/33-hyperliquid-only-grid-search-4d-rebalance-profit.ipynb`
 
 ## Helper script
 
@@ -25,7 +25,7 @@ A Python script [build_backtest_notebook.py](build_backtest_notebook.py) (in the
 
 1. **Read the input optimiser notebook** and the cell-by-cell mapping section below.
 
-2. **Read the reference backtest notebook** (`getting-started/scratchpad/vault-of-vaults/30-waterfall-diversified-larger-universe.ipynb`) — you will copy output cells from this.
+2. **Read the reference backtest notebook** (`.claude/skills/convert-to-backtest/reference/30-waterfall-diversified-larger-universe.ipynb`) — you will copy output cells from this.
 
 3. **Determine best parameter values**: Check the optimiser notebook for saved cell outputs in the results table cell. If the notebook has outputs, extract the best row's parameter values. If there are no saved outputs, **ask the user** to provide the best parameter values for each `Categorical(...)` / `Integer(...)` / `Real(...)` parameter. List all searchable parameters found in the `Parameters` class so the user knows which values to provide.
 
@@ -192,7 +192,7 @@ A Python script [build_backtest_notebook.py](build_backtest_notebook.py) (in the
 
 ## Cell-by-cell mapping
 
-Reference notebooks (in `getting-started/scratchpad/vault-of-vaults/`):
+Reference notebooks (in `.claude/skills/convert-to-backtest/reference/`, copied from upstream `scratchpad/vault-of-vaults/`):
 - Optimiser: `33-hyperliquid-only-grid-search-4d-rebalance-profit.ipynb`
 - Backtest: `30-waterfall-diversified-larger-universe.ipynb`
 
