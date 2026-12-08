@@ -229,14 +229,14 @@ cp -a "$HOME/scratchpad.bak/." scratchpad/          # only if you made the backu
 
 ```shell
 git ls-files scratchpad | wc -l                     # 0
-ls .claude/skills/*/reference/*.ipynb | wc -l       # 7
+ls .claude/skills/{convert-to-backtest,convert-to-optimiser,create-variant}/reference/*.ipynb | wc -l   # 7
 ```
 
-**Rollback** (re-track the folder) is a revert of the untrack commit. Move the local folder aside first, or git refuses to overwrite the ignored files:
+**Rollback** (re-track the folder) is a revert of the untrack commit: `git revert -m 1 <sha>` if the PR was merged with a merge commit, `git revert <sha>` if it was squash-merged. Move the local folder aside first, or git refuses to overwrite the ignored files. The backup and aside copies can hold about 6 GB, so check free space first (`df -h .`):
 
 ```shell
 mv scratchpad "$HOME/scratchpad.aside"
-git revert -m 1 <merge commit of the untrack PR>    # or git pull, once the revert is on master
+git revert -m 1 <merge sha>                         # squash merge: git revert <sha>; or git pull once the revert is on master
 git ls-files scratchpad | wc -l                     # 1353 tracked again (1,346 plus the 7 moved notebooks)
 cp -an "$HOME/scratchpad.aside/." scratchpad/       # bring back local-only files; -n keeps the tracked versions
 ```
