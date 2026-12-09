@@ -15,6 +15,8 @@ The server only serves notebooks from these repository folders:
 
 Paths outside these folders are rejected.
 
+`scratchpad/` is not tracked in this fork (see `docs/REPO_MAP.md`). The server serves it only when the folder exists on disk; without it, the server lists and serves `notebooks/` only, and a `scratchpad/` path returns `403`. The `scratchpad/` examples below assume a local copy.
+
 ## Start the server
 
 Start from the repository root:
@@ -76,7 +78,7 @@ View an example notebook from `notebooks/`:
 http://127.0.0.1:8765/view/notebooks/single-backtest/moving-average.ipynb
 ```
 
-View an example notebook from `scratchpad/`:
+View an example notebook from a local `scratchpad/` copy:
 
 ```text
 http://127.0.0.1:8765/view/scratchpad/xchain2/04-backtest-3m-score-weightings.ipynb

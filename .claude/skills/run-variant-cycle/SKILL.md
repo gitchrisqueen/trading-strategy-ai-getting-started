@@ -22,8 +22,8 @@ Changes include
 
 For further examples you can use:
 
-- For search and optimiser use `scratchpad/vault-of-vaults/67-hyperliquid-dual-signal-parameter-tuning.ipynb`
-- For a single backtest use `scratchpad/vault-of-vaults/40-hyperliquid-august-start.ipynb`
+- For search and optimiser use `.claude/skills/create-variant/reference/67-hyperliquid-dual-signal-parameter-tuning.ipynb`
+- For a single backtest use `.claude/skills/create-variant/reference/40-hyperliquid-august-start.ipynb`
 
 ## 2. New notebook
 

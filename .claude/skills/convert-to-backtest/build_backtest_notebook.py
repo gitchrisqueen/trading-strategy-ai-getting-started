@@ -5,8 +5,8 @@ Usage:
 
 Example:
     python build_backtest_notebook.py \
-        scratchpad/vault-of-vaults/33-hyperliquid-only-grid-search-4d-rebalance-profit.ipynb \
-        scratchpad/vault-of-vaults/34-rerun.ipynb \
+        .claude/skills/convert-to-backtest/reference/33-hyperliquid-only-grid-search-4d-rebalance-profit.ipynb \
+        notebooks/34-rerun.ipynb \
         '{"max_assets_in_portfolio": 45, "max_concentration": 0.33, "rolling_returns_bars": 60, "volatility_window": 60, "waterfall": true, "weight_function": "weight_1_slash_n", "weighting_method": "rolling_returns"}'
 
 This script handles the mechanical parts of the conversion:
